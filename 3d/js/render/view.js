@@ -16,7 +16,7 @@ export const QUALITY = {
   /* near/far: densidade da malha dos campeões na escolha e na partida */
   baixa: { near: 0.42, far: 0.22, tex: 256, leaf: 0.5, shEvery: 2, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 0, parts: 900, fx: 0.5, bloom: false, aa: false },
   media: { near: 0.85, far: 0.4, tex: 512, leaf: 0.7, shEvery: 2, pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 2, parts: 1800, fx: 0.8, bloom: false, aa: true },
-  alta: { near: 1, far: 0.6, tex: 512, shEvery: 1, leafShadow: true, pr: 2, shadow: 2048, shR: 25, bump: 2, grass: 1.2, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
+  alta: { near: 1, far: 0.6, tex: 512, leaf: 0.8, shEvery: 2, leafShadow: true, pr: 2, shadow: 2048, shR: 25, bump: 2, grass: 1.05, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
 };
 const V3 = THREE.Vector3, _t = new V3(), _s = new THREE.Sphere(), _f = new THREE.Frustum(), _fm = new THREE.Matrix4();
 
@@ -25,7 +25,7 @@ export class View {
     this.canvas = canvas; this.over = over; this.ctx = over.getContext('2d'); this.Q = QUALITY[qual] || QUALITY.media; LOD.near = this.Q.near; LOD.far = this.Q.far;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: this.Q.aa && !this.Q.bloom, powerPreference: 'high-performance', stencil: false }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.shadowMap.enabled = this.Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    if (!this.Q.leafShadow) { // celular: quatro leituras com mistura no lugar de dezesseis
+    { // quatro leituras com mistura no lugar de dezesseis
       const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif', a + 10);
       if (a > 0 && b > a) C.shadowmap_pars_fragment = `${s.slice(0, a)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\n vec2 tx = 1.0/shadowMapSize, uv = shadowCoord.xy*shadowMapSize-0.5, f = fract(uv); uv = (floor(uv)+0.5)*tx; shadow = mix(mix(texture2DCompare(shadowMap,uv,shadowCoord.z),texture2DCompare(shadowMap,uv+vec2(tx.x,0.0),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.0,tx.y),shadowCoord.z),texture2DCompare(shadowMap,uv+tx,shadowCoord.z),f.x),f.y);\n${s.slice(b)}`;
     }
