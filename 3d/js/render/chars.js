@@ -16,7 +16,7 @@ const SCALE = { criatura: 1.17, lobisomem: 1.09, sereia: 0.98, helsing: 1.02, me
 export function setLod(c, det) { const { geo } = geoFor(c.id, false, det); if (c.mesh.geometry !== geo) { c.mesh.geometry = geo; c.line.geometry = geo.userData.line; } }
 const geos = {};
 function geoFor(id, mon, det) {
-  if (mon) det = Math.max(0.6, det * 1.8); // criaturas têm poucas peças: aceitam malha mais lisa
+  if (mon) det = Math.min(1, det * 1.15);
   const at = `${id}@${det}`; if (geos[at]) return geos[at]; setDetail(det);
   const def = mon ? MONSTER[id][0] : HUMAN, k = new Kit();
   k.bones = {}; def.forEach((b, i) => (k.bones[b[0]] = i));

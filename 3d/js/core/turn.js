@@ -88,7 +88,7 @@ function makeSim(S) {
   function hurt(def, raw, att, o = {}) {
     if (!def.alive || S.over) return 0; if (on(def, 'intocavel') && o.src !== 'nevoa') { emit('miss', { u: def.id }); return 0; }
     const sd = stats(def), sa = att ? stats(att) : null; let d = raw; if (!o.fixed) d *= 100 / (100 + sd.def * 1.7 * (1 - ((sa && sa.k.pierce) || 0)));
-    if (o.crit) d *= 1.5; if (on(def, 'escudo')) d *= 1 - def.fx.escudo.v; if (has(def, 'baluarte')) d *= 0.88; if (sd.full) d *= 0.9; if (def.stance === 'ofensiva') d *= 1.15; const g = def.guard > S.t && !o.fixed; if (g) d *= 0.42; else if (sd.block && att) d *= 1 - sd.block * 0.6;
+    if (o.crit) d *= 1.5; if (on(def, 'escudo')) d *= 1 - def.fx.escudo.v; if (has(def, 'baluarte')) d *= 0.93; if (sd.full) d *= 0.9; if (def.stance === 'ofensiva') d *= 1.15; const g = def.guard > S.t && !o.fixed; if (g) d *= 0.42; else if (sd.block && att) d *= 1 - sd.block * 0.6;
     if (att && att.kind === 'c' && !att.human && def.human) d *= lv.dmg; if (att && att.kind === 'm' && def.human) d *= 0.55 + lv.dmg * 0.4;
     d = Math.max(1, Math.round(d)); def.hp -= d; def.hurtAt = S.t; if (o.src !== 'nevoa') def.fightAt = S.t; def.seenAt = S.t; if (def.act) { def.act = null; def.free = Math.min(def.free, S.t + 1); emit('broke', { u: def.id }); }
     emit('hit', { u: def.id, by: att ? att.id : 0, d, crit: !!o.crit, guard: g, src: o.src || 'arma' });
@@ -239,7 +239,7 @@ function makeSim(S) {
   /* ações do jogador: devolvem custo em turnos, 0 se de graça, -1 se impossível */
   function cmd(c, a = {}) {
     const u = me(); if (!u.alive || S.over || u.free > S.t) return -1; let k = -1;
-    if (c === 'girar') { u.dir = (u.dir + a.d + 4) % 4; emit('turn', { u: u.id }); return 0; } if (c === 'virar') { u.dir = a.d; emit('turn', { u: u.id }); return 0; } if (c === 'postura') { u.stance = a.s; u.v++; emit('stance', { u: u.id }); return 0; } if (c === 'fixar') { u.pin = u.pin === a.id ? null : a.id; u.v++; return 0; } if (c === 'largar') { const s = u.inv[a.i]; if (!s) return -1; u.inv.splice(a.i, 1); u.v++; drop(u, new Array(s.n).fill(s.id), 'Largado'); return 0; }
+    if (c === 'girar') { u.dir = (u.dir + a.d + 4) % 4; emit('turn', { u: u.id }); return 0; } if (c === 'virar') { u.dir = a.d; emit('turn', { u: u.id }); return 0; } if (c === 'postura') { u.stance = a.s; u.v++; emit('stance', { u: u.id }); return 0; } if (c === 'fixar') { u.pin = u.pin === a.id ? null : a.id; u.v++; return 0; } if (c === 'trocar') { const b = boxAt(u), id = b && b.items[a.k]; if (!id) return -1; if (fits(u, id)) { b.items.splice(a.k, 1); give(u, id); } else { const s = u.inv[a.i]; if (!s) return -1; b.items.splice(a.k, 1); u.inv.splice(a.i, 1); for (let i = 0; i < s.n; i++) b.items.push(s.id); u.v++; give(u, id); } if (b.k === 'espolio' && !b.items.length) S.boxes.splice(S.boxes.indexOf(b), 1); emit('box', { reg: u.reg }); return 0; } if (c === 'largar') { const s = u.inv[a.i]; if (!s) return -1; u.inv.splice(a.i, 1); u.v++; drop(u, new Array(s.n).fill(s.id), 'Largado'); return 0; }
     if (c === 'passo') k = step(u, (u.dir + a.d) % 4); else if (c === 'atacar') { const v = aim(u); k = v ? attack(u, v) : -1; } else if (c === 'habil') k = cast(u, a.k); else if (c === 'defender') k = guard(u); else if (c === 'vasculhar') k = search(u); else if (c === 'usar') k = use(u, a.i); else if (c === 'forjar') k = craft(u, a.ri); else if (c === 'descansar') k = rest(u); else if (c === 'esperar') k = 1;
     if (c !== 'descansar') u.aid = c === 'descansar' ? u.aid : 0; if (k > 0) act(u, k); explore(u); return k;
   }

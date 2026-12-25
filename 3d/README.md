@@ -33,7 +33,11 @@ js/render/    desenho (three.js); só lê o estado
 js/ui/ js/input.js js/audio.js js/main.js
 ```
 
+O céu escurece com os sinos (`hall.night`), as regiões vizinhas e as criaturas são montadas nos momentos parados (`view.prepare`), e cada região tem som próprio (`AMB`, `ONE` e `FLOOR` em audio.js).
+
 ## Testes
+
+`node tests/bal.mjs 300` mede vitórias e colocação por campeão. `node tests/perf.mjs media pasta1 pasta2` compara o custo do quadro entre versões.
 
 `node tests/match.mjs 60` joga partidas inteiras sem tela: duração, vitórias por campeão, retomada idêntica.
 `node tests/nivel.mjs 60` põe a inteligência dos adversários no lugar do jogador e mede vitórias por dificuldade.

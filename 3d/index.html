@@ -17,16 +17,16 @@
     <div id="view"><div id="fog"></div><div id="hurt"></div><div id="veil"></div></div>
     <div class="me"><div class="face" id="face"><span class="lv" id="lv">1</span></div><div><div class="bar"><i id="hpI"></i><span id="hpT"></span></div><div class="bar vg"><i id="vgI"></i><span id="vgT"></span></div><div class="bar xp"><i id="xpI"></i></div></div></div>
     <div class="chips"><span class="chip" id="chT" title="Turnos até o sino" data-i="sino"><b id="cT"></b></span><span class="chip" title="Vivos" data-i="gente"><b id="cA"></b></span><span class="chip" title="Seus abates" data-i="cranio"><b id="cK"></b></span></div>
-    <div class="goal" id="goal"></div><div id="wnd"></div>
+    <div class="goal" id="goal"></div><div id="wnd"></div><div id="foe" hidden></div>
     <button class="mini" data-a="mapa" aria-label="Abrir mapa"><canvas id="mm" width="232" height="232"></canvas><b id="com">N</b></button>
     <div id="place"></div><div id="gate" hidden></div><p id="eye" hidden></p><div id="feed" aria-live="polite"></div><div id="loot"></div><p id="hint" hidden></p>
     <div id="deck">
       <button id="ctx" data-a="busca"></button>
       <div id="move"><button data-a="gl" data-i="girE" aria-label="Girar à esquerda"><kbd>A</kbd></button><button data-a="f" id="mF" data-i="frente" aria-label="Frente"><kbd>W</kbd></button><button data-a="gr" data-i="girD" aria-label="Girar à direita"><kbd>D</kbd></button><button data-a="tl" id="mL" data-i="ladoE" aria-label="Passo à esquerda"><kbd>Z</kbd></button><button data-a="b" id="mB" data-i="tras" aria-label="Recuar"><kbd>S</kbd></button><button data-a="tr" id="mR" data-i="ladoD" aria-label="Passo à direita"><kbd>C</kbd></button></div>
       <div id="acts">
-        <button class="act" id="bAtk" data-a="atk" aria-label="Atacar"><i id="bAi"></i><kbd>Espaço</kbd></button>
-        <button class="act" id="bD" data-a="def" aria-label="Defender" data-i="escudo"><kbd>X</kbd></button>
-        <button class="act" id="bZ" data-a="dorme" aria-label="Descansar" data-i="cama"><kbd>T</kbd></button>
+        <button class="act" id="bAtk" data-a="atk" aria-label="Atacar"><i id="bAi"></i><u>Atacar</u><kbd>Espaço</kbd></button>
+        <button class="act" id="bD" data-a="def" aria-label="Defender" data-i="escudo"><u>Defender</u><kbd>X</kbd></button>
+        <button class="act" id="bZ" data-a="dorme" aria-label="Descansar" data-i="cama"><u>Descansar</u><kbd>T</kbd></button>
         <button class="act" id="bQ" data-a="q" aria-label="Habilidade"><i></i><b id="bQn"></b><small id="bQs" hidden></small><kbd>Q</kbd></button>
         <button class="act" id="bW" data-a="w" aria-label="Habilidade da arma"><i id="bWi"></i><b id="bWn"></b><small id="bWs" hidden></small><kbd>E</kbd></button>
         <button class="act" id="bR" data-a="r" aria-label="Suprema"><i></i><b id="bRn"></b><small id="bRs" hidden></small><kbd>R</kbd></button>
@@ -34,6 +34,7 @@
       <div id="tools"><div id="quick"></div><button class="sq" id="bS" data-a="postura" aria-label="Postura"><i id="bSi"></i><small id="bSn"></small><kbd>V</kbd></button><button class="sq" data-a="mochila" aria-label="Mochila" data-i="mochila"><em class="q" id="nM"></em><kbd>I</kbd></button><button class="sq" data-a="forja" aria-label="Forja" data-i="forja"><em id="nF" hidden></em><kbd>G</kbd></button><button class="sq" data-a="pausa" aria-label="Pausa" data-i="pausa"></button></div>
     </div>
   </section>
+  <div id="intro" hidden></div>
   <div id="modal" hidden></div>
 </div>
 <div id="load"><h1>Última Chama</h1><div class="bar"><i id="bar"></i></div><p id="msg">Atravessando a névoa</p></div>

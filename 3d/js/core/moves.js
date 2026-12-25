@@ -10,7 +10,7 @@ export const HPX = 2;
 
 export const TW = {
   espada: { rng: 1, m: 1, crit: 0.06, d: 'Corte equilibrado: +6% de crítico, e ao defender devolve o golpe com força.' },
-  machado: { rng: 1, m: 1.1, sweep: 0.6, d: 'Acerta o alvo e fere também quem mais estiver encostado em você.' },
+  machado: { rng: 1, m: 1.24, sweep: 0.6, d: 'Acerta o alvo e fere também quem mais estiver encostado em você.' },
   martelo: { rng: 1, m: 1.08, pierce: 0.35, stun3: 1, d: 'Ignora 35% da defesa; o 3º golpe seguido atordoa por 1 turno.' },
   adaga: { rng: 1, m: 0.61, hits: 2, crit: 0.05, back: true, d: 'Dois golpes por turno. Pelas costas, sempre crítico.' },
   arco: { rng: 5, m: 0.92, near: 0.8, opener: 1.5, d: 'Alcança 5 casas. O primeiro virote em cada alvo causa +50%; de perto, −20%.' },
@@ -29,22 +29,22 @@ const W = {
   lanca: A({ d: 'Fere à frente e empurra uma casa para trás.', cd: 6, at: 'leque', r: 2, m: 1.4, push: 1 }),
 };
 const H = {
-  criatura: { q: A({ d: 'Avança com um soco carregado de relâmpago e atordoa por 1 turno.', cd: 7, vg: 10, at: 'alvo', r: 2, m: 1.7, dash: true, stun: 1 }), r: A({ d: 'Por 5 turnos, relâmpagos fulminam quem estiver a até 2 casas.', cd: 26, vg: 20, at: 'eu', aura: { r: 2, m: 0.7, dur: 5 } }) },
-  mumia: { q: A({ d: 'Recupera 18% da vida e atrasa quem estiver encostado.', cd: 11, vg: 12, at: 'volta', r: 1, m: 0.7, slow: 2, heal: 0.18 }), r: A({ d: 'Um enxame cobre a área do alvo e a devora por 5 turnos.', cd: 26, vg: 20, at: 'area', r: 5, zone: { m: 0.55, dur: 5, slow: 1 } }) },
+  criatura: { q: A({ d: 'Avança com um soco carregado de relâmpago e atordoa por 1 turno.', cd: 8, vg: 10, at: 'alvo', r: 2, m: 1.5, dash: true, stun: 1 }), r: A({ d: 'Por 5 turnos, relâmpagos fulminam quem estiver a até 2 casas.', cd: 26, vg: 20, at: 'eu', aura: { r: 2, m: 0.58, dur: 5 } }) },
+  mumia: { q: A({ d: 'Recupera 15% da vida e atrasa quem estiver encostado.', cd: 11, vg: 12, at: 'volta', r: 1, m: 0.7, slow: 2, heal: 0.15 }), r: A({ d: 'Um enxame cobre a área do alvo e a devora por 5 turnos.', cd: 26, vg: 20, at: 'area', r: 5, zone: { m: 0.48, dur: 5, slow: 1 } }) },
   dracula: { q: A({ d: 'Drena um alvo a até 2 casas e cura metade do dano.', cd: 7, vg: 10, at: 'alvo', r: 2, m: 1.55, drain: 0.5 }), r: A({ d: 'Vira morcegos: atravessa até 4 casas ferindo todos, intocável até o próximo turno.', cd: 24, vg: 20, at: 'linha', r: 4, m: 2.2, drain: 0.4, through: true, buff: ['intocavel', 1] }) },
-  lobisomem: { q: A({ d: 'Salta até 3 casas sobre o alvo e faz sangrar por 4 turnos.', cd: 6, vg: 10, at: 'alvo', r: 3, m: 1.5, dash: true, bleed: 4 }), r: A({ d: 'Por 7 turnos: +25% de dano e parte dele vira vida. Atrasa quem está perto.', cd: 26, vg: 18, at: 'volta', r: 1, m: 0.8, slow: 2, buff: ['fera', 7] }) },
-  sereia: { q: A({ d: 'Uma nota que fere tudo à frente, até 3 casas.', cd: 6, vg: 10, at: 'leque', r: 3, m: 1.6, slow: 1 }), r: A({ d: 'Uma onda corre até 6 casas, fere e empurra todos.', cd: 24, vg: 20, at: 'linha', r: 6, m: 2.2, push: 2, slow: 2 }) },
+  lobisomem: { q: A({ d: 'Salta até 3 casas sobre o alvo e faz sangrar por 4 turnos.', cd: 6, vg: 10, at: 'alvo', r: 3, m: 1.65, dash: true, bleed: 4 }), r: A({ d: 'Por 7 turnos: +25% de dano e parte dele vira vida. Atrasa quem está perto.', cd: 26, vg: 18, at: 'volta', r: 1, m: 0.8, slow: 2, buff: ['fera', 7] }) },
+  sereia: { q: A({ d: 'Uma nota que fere tudo à frente, até 3 casas.', cd: 6, vg: 10, at: 'leque', r: 3, m: 1.8, slow: 1 }), r: A({ d: 'Uma onda corre até 6 casas, fere e empurra todos.', cd: 24, vg: 20, at: 'linha', r: 6, m: 2.6, push: 2, slow: 2 }) },
   helsing: { q: A({ d: 'Dois disparos que atravessam até 6 casas em linha.', cd: 6, vg: 10, at: 'linha', r: 6, m: 1.75 }), r: A({ d: 'Estilhaça luz do dia no alvo: fere em volta e atordoa por 1 turno.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.1, stun: 1 }) },
-  fantasma: { q: A({ d: 'Laça um alvo a até 4 casas, puxa para perto e faz sangrar.', cd: 7, vg: 10, at: 'alvo', r: 4, m: 1.4, pull: true, bleed: 3 }), r: A({ d: 'O lustre despenca sobre o alvo e atordoa por 1 turno.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.6, stun: 1 }) },
-  medusa: { q: A({ d: 'Petrifica quem estiver à frente, até 2 casas, por 1 turno.', cd: 8, vg: 12, at: 'leque', r: 2, m: 1.15, stun: 1 }), r: A({ d: 'Todos a até 3 casas viram pedra por 2 turnos.', cd: 28, vg: 22, at: 'volta', r: 3, m: 1.4, stun: 2 }) },
-  morgana: { q: A({ d: 'Labaredas brotam sob o alvo e ferem em volta.', cd: 6, vg: 10, at: 'area', r: 5, m: 1.7 }), r: A({ d: 'O céu se fecha sobre a área do alvo e a consome por 4 turnos.', cd: 26, vg: 20, at: 'area', r: 6, zone: { m: 0.95, dur: 4, slow: 1 } }) },
-  noiva: { q: A({ d: 'Fere em volta e corta pela metade o dano recebido por 3 turnos.', cd: 8, vg: 12, at: 'volta', r: 1, m: 1.15, buff: ['escudo', 3, 0.5] }), r: A({ d: 'Almas perseguem todos os inimigos a até 4 casas.', cd: 24, vg: 20, at: 'volta', r: 4, m: 1.9, slow: 2 }) },
+  fantasma: { q: A({ d: 'Laça um alvo a até 4 casas, puxa para perto e faz sangrar.', cd: 7, vg: 10, at: 'alvo', r: 4, m: 1.6, pull: true, bleed: 3 }), r: A({ d: 'O lustre despenca sobre o alvo e atordoa por 1 turno.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.6, stun: 1 }) },
+  medusa: { q: A({ d: 'Petrifica quem estiver à frente, até 2 casas, por 1 turno.', cd: 7, vg: 11, at: 'leque', r: 2, m: 1.3, stun: 1 }), r: A({ d: 'Todos a até 3 casas viram pedra por 2 turnos.', cd: 28, vg: 22, at: 'volta', r: 3, m: 1.85, stun: 2 }) },
+  morgana: { q: A({ d: 'Labaredas brotam sob o alvo e ferem em volta.', cd: 6, vg: 10, at: 'area', r: 5, m: 1.5 }), r: A({ d: 'O céu se fecha sobre a área do alvo e a consome por 4 turnos.', cd: 26, vg: 20, at: 'area', r: 6, zone: { m: 0.85, dur: 4, slow: 1 } }) },
+  noiva: { q: A({ d: 'Fere em volta e corta pela metade o dano recebido por 3 turnos.', cd: 8, vg: 12, at: 'volta', r: 1, m: 1.4, buff: ['escudo', 3, 0.5] }), r: A({ d: 'Almas perseguem todos os inimigos a até 4 casas.', cd: 24, vg: 20, at: 'volta', r: 4, m: 2.3, slow: 2 }) },
 };
 /* junta nome e efeito visual */
 for (const k in W) Object.assign(W[k], { n: WSKILL[k].n, fx: WSKILL[k].fx });
 HEROES.forEach((h) => { const o = H[h.key]; h.tq = { n: h.q.n, fx: h.q.fx, ...o.q }; h.tr = { n: h.r.n, fx: h.r.fx, ...o.r }; });
 export const WS = W;
-export const PASSIVE = { regen: 'Recupera um pouco de vida a cada turno.', vampirismo: 'Recupera 8% do dano que causa.', precisao: 'Enxerga uma casa mais longe, erra menos e tem +10% de crítico.', saqueador: 'Vasculha em 1 turno e às vezes acha um item extra.', ferreiro: 'Forja em 1 turno; armaduras protegem 25% mais.', arcano: 'Todas as habilidades recarregam 20% mais rápido.' };
+export const PASSIVE = { baluarte: 'Recebe 7% menos dano.', regen: 'Recupera um pouco de vida a cada turno.', vampirismo: 'Recupera 8% do dano que causa.', precisao: 'Enxerga uma casa mais longe, erra menos e tem +10% de crítico.', saqueador: 'Vasculha em 1 turno e às vezes acha um item extra.', ferreiro: 'Forja em 1 turno; armaduras protegem 25% mais.', arcano: 'Todas as habilidades recarregam 20% mais rápido.' };
 
 /* Criaturas: heavy é o golpe anunciado (um turno de preparo, dá tempo de defender ou recuar) */
 export const TM = {
