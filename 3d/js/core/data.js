@@ -1,0 +1,348 @@
+/* Última Chama — dados do jogo.
+   Os amaldiçoados são releituras de figuras clássicas do terror e do mito (domínio público e folclore);
+   textos, itens, receitas e regiões foram escritos para este jogo. */
+
+export const RARITY = ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'];
+export const WTYPES = {
+  espada: 'Lâmina', machado: 'Foice', martelo: 'Maça', adaga: 'Punhal',
+  arco: 'Besta', cajado: 'Cetro', lanca: 'Lança',
+};
+export const SLOTS = ['arma', 'cabeca', 'corpo', 'maos', 'pes', 'amuleto'];
+export const SLOT_NAMES = {
+  arma: 'Arma', cabeca: 'Cabeça', corpo: 'Corpo', maos: 'Mãos', pes: 'Pés', amuleto: 'Amuleto',
+};
+export const INV_CAP = 12;
+
+export const ITEMS = {};
+const mat = (id, n, r = 0) => { ITEMS[id] = { id, n, t: 'material', r }; };
+const wep = (id, n, wt, atk, r, fx = {}) => { ITEMS[id] = { id, n, t: 'arma', wt, atk, r, ...fx }; };
+const mid = (id, n) => { ITEMS[id] = { id, n, t: 'material', r: 1, mid: true }; };
+const arm = (id, n, slot, r, bonus) => { ITEMS[id] = { id, n, t: 'armadura', slot, r, ...bonus }; };
+const con = (id, n, r, hp, vigor) => { ITEMS[id] = { id, n, t: 'consumivel', r, hp, vigor }; };
+
+/* Materiais */
+mat('galho', 'Estaca de Freixo');
+mat('pedra', 'Lasca de Lápide');
+mat('ferro', 'Ferro Frio');
+mat('couro', 'Couro Curtido');
+mat('pano', 'Linho de Mortalha');
+mat('corda', 'Corda de Forca');
+mat('osso', 'Osso Antigo');
+mat('carvao', 'Brasa de Fornalha');
+mat('carne', 'Carne de Caça');
+mat('agua', 'Água Benta');
+mat('cogumelo', 'Cogumelo de Cripta');
+mat('erva', 'Acônito');
+mat('pena', 'Pena de Corvo', 1);
+mat('prata', 'Prata Pura', 1);
+mat('cristal', 'Cristal de Lua', 1);
+mat('runa', 'Escaravelho de Ônix', 2);
+mat('essencia', 'Ectoplasma', 2);
+mat('escama', 'Escama da Serpe', 3);
+mat('estelar', 'Centelha da Chama', 3);
+
+/* Componentes: feitos de dois materiais brutos de regiões diferentes e usados em várias receitas.
+   São o ponto de disputa — e de escolha: o mesmo componente serve a mais de uma build. */
+mid('aco_frio', 'Aço Frio');             // ferro + brasa — peso e resistência
+mid('liga_prata', 'Liga de Prata');      // prata + brasa — o metal sagrado
+mid('amalgama', 'Amálgama Sombrio');     // ferro + ectoplasma — o metal profano
+mid('couro_reforcado', 'Couro Cravejado'); // couro + osso
+mid('haste', 'Haste Ferrada');           // estaca + ferro
+mid('empenagem', 'Empenagem de Corvo');  // pena + estaca
+mid('lente', 'Lente Lunar');             // cristal + prata
+mid('talisma', 'Talismã de Ônix');       // escaravelho + osso
+mid('linho_bento', 'Linho Bento');       // mortalha + água benta
+mid('resina', 'Resina Negra');           // cogumelo + brasa
+
+/* Armas. Cada tipo: inicial → 1º degrau → duas rotas (2º e 3º degraus) → lendária, alcançável pelas duas.
+   A primeira rota bate mais forte; a segunda bate um pouco menos e traz um efeito.
+   Quem fica sem material no meio do caminho pode trocar de rota sem voltar ao começo.
+   Efeitos de arma: crit, haste, thorns e leech (recupera parte do dano causado). */
+wep('espada_curta', 'Sabre Enferrujado', 'espada', 8, 0);
+wep('espada_longa', 'Sabre de Cavalaria', 'espada', 16, 1);
+wep('lamina_prata', 'Lâmina de Prata', 'espada', 28, 2);
+wep('lamina_runica', 'Lâmina Consagrada', 'espada', 44, 3, { crit: 0.05 });
+wep('lamina_sangue', 'Lâmina Sangrenta', 'espada', 26, 2, { leech: 0.06 });
+wep('lamina_voivoda', 'Lâmina do Voivoda', 'espada', 41, 3, { leech: 0.1 });
+wep('alvorada', 'Aurora Rubra, a Lâmina do Juramento', 'espada', 64, 4);
+
+wep('machadinha', 'Foice de Coveiro', 'machado', 9, 0);
+wep('machado_guerra', 'Gadanha de Ferro', 'machado', 17, 1);
+wep('machado_ossos', 'Gadanha Quebra-Ossos', 'machado', 29, 2);
+wep('machado_runico', 'Gadanha do Carrasco', 'machado', 45, 3);
+wep('foice_sombria', 'Foice Sombria', 'machado', 27, 2, { crit: 0.08 });
+wep('gadanha_espectral', 'Gadanha Espectral', 'machado', 42, 3, { crit: 0.13 });
+wep('ruina_wyrm', 'Ceifadora de Promessas', 'machado', 66, 4);
+
+wep('martelo_ferreiro', 'Marreta de Pedreiro', 'martelo', 8, 0);
+wep('malho_pedra', 'Malho de Lápide', 'martelo', 16, 1);
+wep('martelo_guerra', 'Maça de Guerra', 'martelo', 28, 2);
+wep('martelo_trovao', 'Maça Trovejante', 'martelo', 44, 3);
+wep('maca_espinhos', 'Maça de Espinhos', 'martelo', 26, 2, { thorns: 0.1 });
+wep('estrela_manha', 'Estrela da Manhã', 'martelo', 41, 3, { thorns: 0.18 });
+wep('bigorna_ceu', 'Primeiro Relâmpago', 'martelo', 65, 4);
+
+wep('faca', 'Estilete Enferrujado', 'adaga', 7, 0);
+wep('adaga_afiada', 'Punhal Afiado', 'adaga', 15, 1);
+wep('estilete_prata', 'Estilete de Prata', 'adaga', 27, 2);
+wep('punhal_sagrado', 'Punhal Sagrado', 'adaga', 43, 3, { crit: 0.06 });
+wep('punhal_veneno', 'Punhal Envenenado', 'adaga', 25, 2, { leech: 0.06 });
+wep('adaga_sombria', 'Punhal Profano', 'adaga', 40, 3, { leech: 0.1 });
+wep('presa_noite', 'Presa da Meia-Noite', 'adaga', 63, 4);
+
+wep('arco_curto', 'Besta de Mão', 'arco', 8, 0);
+wep('arco_longo', 'Besta de Caça', 'arco', 16, 1);
+wep('arco_composto', 'Besta de Repetição', 'arco', 28, 2, { haste: 0.06 });
+wep('arco_arcano', 'Besta Abençoada', 'arco', 44, 3, { haste: 0.06 });
+wep('besta_cacador', 'Besta do Caçador', 'arco', 26, 2, { crit: 0.08 });
+wep('besta_lunar', 'Besta de Mira Lunar', 'arco', 41, 3, { crit: 0.14 });
+wep('cantor_vento', 'Juízo de Prata', 'arco', 64, 4);
+
+wep('cajado_aprendiz', 'Cetro Rachado', 'cajado', 8, 0);
+wep('cajado_cristal', 'Cetro de Cristal', 'cajado', 16, 1);
+wep('cajado_sabio', 'Cetro do Vidente', 'cajado', 28, 2);
+wep('cajado_runico', 'Cetro dos Faraós', 'cajado', 44, 3);
+wep('cetro_profano', 'Cetro Profano', 'cajado', 26, 2, { leech: 0.06 });
+wep('cetro_almas', 'Cetro das Almas', 'cajado', 41, 3, { leech: 0.1 });
+wep('cetro_eclipse', 'Cetro do Eclipse', 'cajado', 64, 4);
+
+wep('lanca_caca', 'Arpão de Pescador', 'lanca', 8, 0);
+wep('pique', 'Lança de Ferro Frio', 'lanca', 16, 1);
+wep('alabarda', 'Alabarda', 'lanca', 28, 2);
+wep('lanca_radiante', 'Tridente Lunar', 'lanca', 44, 3);
+wep('lanca_ossea', 'Lança Farpada', 'lanca', 26, 2, { thorns: 0.1 });
+wep('arpao_farpado', 'Arpão do Naufrágio', 'lanca', 41, 3, { thorns: 0.16 });
+wep('ferrao_wyrm', 'Tridente do Abismo', 'lanca', 65, 4);
+
+/* Proteções: cada parte do corpo tem um caminho pesado (aguenta mais) e um ágil (bate melhor).
+   Efeitos além de defesa/vida/velocidade:
+     crit    chance de crítico          haste   ataca mais rápido
+     block   Defender apara mais        stun    atordoamentos duram menos
+     thorns  devolve parte do dano      regen   recupera vida com o tempo
+     mist    resiste à névoa            stride  viajar não gasta vigor */
+arm('capuz', 'Capuz de Mortalha', 'cabeca', 0, { def: 2 });
+arm('elmo_ferro', 'Elmo de Ferro Frio', 'cabeca', 1, { def: 5 });
+arm('elmo_runico', 'Máscara Selada', 'cabeca', 3, { def: 10, hp: 10, stun: 0.6 });
+arm('chapeu_cacador', 'Chapéu do Caçador', 'cabeca', 2, { def: 3, crit: 0.08 });
+arm('coroa_corvos', 'Coroa de Corvos', 'cabeca', 3, { def: 6, crit: 0.14 });
+
+arm('gibao', 'Casaco de Viajante', 'corpo', 0, { def: 4 });
+arm('cota_malha', 'Cota de Malha', 'corpo', 2, { def: 10, hp: 10 });
+arm('couraca_escamas', 'Couraça de Escamas', 'corpo', 4, { def: 17, hp: 30, thorns: 0.15 });
+arm('capa_crepusculo', 'Capa do Crepúsculo', 'corpo', 2, { def: 6, spd: 2 });
+arm('manto_meia_noite', 'Manto da Meia-Noite', 'corpo', 3, { def: 9, spd: 3, mist: 0.6 });
+
+arm('luvas', 'Luvas de Coveiro', 'maos', 0, { def: 2 });
+arm('manoplas', 'Manoplas de Ferro Frio', 'maos', 1, { def: 5 });
+arm('manoplas_prata', 'Manoplas do Guardião', 'maos', 3, { def: 8, block: 0.2 });
+arm('luvas_duelista', 'Luvas de Duelista', 'maos', 2, { def: 3, haste: 0.12 });
+
+arm('botas', 'Botas de Couro', 'pes', 0, { def: 2, spd: 1 });
+arm('botas_andarilho', 'Botas do Andarilho Noturno', 'pes', 2, { def: 3, spd: 3 });
+arm('botas_leguas', 'Botas de Sete Léguas', 'pes', 3, { def: 4, spd: 5, stride: true });
+arm('grevas', 'Grevas de Ferro Frio', 'pes', 1, { def: 6 });
+arm('grevas_runicas', 'Grevas do Sentinela', 'pes', 3, { def: 10, hp: 15, stun: 0.3 });
+
+arm('amuleto_osso', 'Amuleto de Osso', 'amuleto', 0, { hp: 15 });
+arm('colar_alho', 'Colar de Alho', 'amuleto', 1, { hp: 20, thorns: 0.08 });
+arm('espelho_bronze', 'Espelho de Bronze', 'amuleto', 3, { hp: 30, thorns: 0.22 });
+arm('amuleto_lunar', 'Medalhão Lunar', 'amuleto', 2, { hp: 35, def: 1, regen: 2 });
+arm('amuleto_chama', 'Relicário da Brasa Eterna', 'amuleto', 4, { hp: 60, def: 3, regen: 4, mist: 0.5 });
+
+/* Consumíveis */
+con('pao', 'Pão de Centeio', 0, 20, 0);
+con('maca', 'Maçã do Pomar Morto', 0, 12, 5);
+con('cantil', 'Cantil de Água Benta', 0, 0, 20);
+con('carne_assada', 'Carne Assada', 0, 45, 5);
+con('ensopado', 'Ensopado do Coveiro', 1, 75, 25);
+con('cha_lunar', 'Chá de Acônito', 1, 10, 45);
+con('pocao_cura', 'Tônico Vital', 2, 110, 0);
+con('elixir', 'Elixir da Meia-Noite', 3, 160, 60);
+
+/* Arremessos (só em combate; ignoram defesa) e armadilhas (armadas na região; ferem o próximo que passar) */
+const thr = (id, n, r, dmg, stun = 0) => { ITEMS[id] = { id, n, t: 'arremesso', r, dmg, stun }; };
+const trap = (id, n, r, dmg, bleed = 0) => { ITEMS[id] = { id, n, t: 'armadilha', r, dmg, bleed }; };
+thr('frasco_benta', 'Frasco de Água Benta', 1, 30);
+thr('bomba_brasa', 'Bomba de Brasa', 2, 50, 1.5);
+trap('armadilha_ferro', 'Armadilha de Ferro', 1, 30);
+trap('armadilha_prata', 'Armadilha de Prata', 2, 50, 3);
+
+/* Receitas */
+/* Receitas: sempre dois insumos. As linhas marcadas "troca de rota" convertem uma arma de 2º degrau
+   na sua irmã da outra rota, pelo mesmo componente que ela custaria a partir do 1º degrau. */
+export const RECIPES = [
+  // componentes
+  ['aco_frio', 'ferro', 'carvao'],
+  ['liga_prata', 'prata', 'carvao'],
+  ['amalgama', 'ferro', 'essencia'],
+  ['couro_reforcado', 'couro', 'osso'],
+  ['haste', 'galho', 'ferro'],
+  ['empenagem', 'pena', 'galho'],
+  ['lente', 'cristal', 'prata'],
+  ['talisma', 'runa', 'osso'],
+  ['linho_bento', 'pano', 'agua'],
+  ['resina', 'cogumelo', 'carvao'],
+  // lâmina
+  ['espada_longa', 'espada_curta', 'ferro'],
+  ['lamina_prata', 'espada_longa', 'liga_prata'],
+  ['lamina_runica', 'lamina_prata', 'talisma'],
+  ['lamina_sangue', 'espada_longa', 'amalgama'],
+  ['lamina_voivoda', 'lamina_sangue', 'resina'],
+  ['lamina_sangue', 'lamina_prata', 'amalgama'],   // troca de rota
+  ['lamina_prata', 'lamina_sangue', 'liga_prata'], // troca de rota
+  ['alvorada', 'lamina_runica', 'estelar'],
+  ['alvorada', 'lamina_voivoda', 'estelar'],
+  // foice
+  ['machado_guerra', 'machadinha', 'ferro'],
+  ['machado_ossos', 'machado_guerra', 'aco_frio'],
+  ['machado_runico', 'machado_ossos', 'talisma'],
+  ['foice_sombria', 'machado_guerra', 'resina'],
+  ['gadanha_espectral', 'foice_sombria', 'amalgama'],
+  ['foice_sombria', 'machado_ossos', 'resina'],    // troca de rota
+  ['machado_ossos', 'foice_sombria', 'aco_frio'],  // troca de rota
+  ['ruina_wyrm', 'machado_runico', 'escama'],
+  ['ruina_wyrm', 'gadanha_espectral', 'escama'],
+  // maça
+  ['malho_pedra', 'martelo_ferreiro', 'pedra'],
+  ['martelo_guerra', 'malho_pedra', 'aco_frio'],
+  ['martelo_trovao', 'martelo_guerra', 'talisma'],
+  ['maca_espinhos', 'malho_pedra', 'haste'],
+  ['estrela_manha', 'maca_espinhos', 'amalgama'],
+  ['maca_espinhos', 'martelo_guerra', 'haste'],    // troca de rota
+  ['martelo_guerra', 'maca_espinhos', 'aco_frio'], // troca de rota
+  ['bigorna_ceu', 'martelo_trovao', 'estelar'],
+  ['bigorna_ceu', 'estrela_manha', 'estelar'],
+  // punhal
+  ['adaga_afiada', 'faca', 'pedra'],
+  ['estilete_prata', 'adaga_afiada', 'liga_prata'],
+  ['punhal_sagrado', 'estilete_prata', 'linho_bento'],
+  ['punhal_veneno', 'adaga_afiada', 'resina'],
+  ['adaga_sombria', 'punhal_veneno', 'amalgama'],
+  ['punhal_veneno', 'estilete_prata', 'resina'],      // troca de rota
+  ['estilete_prata', 'punhal_veneno', 'liga_prata'],  // troca de rota
+  ['presa_noite', 'punhal_sagrado', 'escama'],
+  ['presa_noite', 'adaga_sombria', 'escama'],
+  // besta
+  ['arco_longo', 'arco_curto', 'corda'],
+  ['arco_composto', 'arco_longo', 'empenagem'],
+  ['arco_arcano', 'arco_composto', 'linho_bento'],
+  ['besta_cacador', 'arco_longo', 'haste'],
+  ['besta_lunar', 'besta_cacador', 'lente'],
+  ['besta_cacador', 'arco_composto', 'haste'],      // troca de rota
+  ['arco_composto', 'besta_cacador', 'empenagem'],  // troca de rota
+  ['cantor_vento', 'arco_arcano', 'estelar'],
+  ['cantor_vento', 'besta_lunar', 'estelar'],
+  // cetro
+  ['cajado_cristal', 'cajado_aprendiz', 'cristal'],
+  ['cajado_sabio', 'cajado_cristal', 'lente'],
+  ['cajado_runico', 'cajado_sabio', 'talisma'],
+  ['cetro_profano', 'cajado_cristal', 'resina'],
+  ['cetro_almas', 'cetro_profano', 'essencia'],
+  ['cetro_profano', 'cajado_sabio', 'resina'],  // troca de rota
+  ['cajado_sabio', 'cetro_profano', 'lente'],   // troca de rota
+  ['cetro_eclipse', 'cajado_runico', 'estelar'],
+  ['cetro_eclipse', 'cetro_almas', 'estelar'],
+  // lança
+  ['pique', 'lanca_caca', 'ferro'],
+  ['alabarda', 'pique', 'aco_frio'],
+  ['lanca_radiante', 'alabarda', 'lente'],
+  ['lanca_ossea', 'pique', 'haste'],
+  ['arpao_farpado', 'lanca_ossea', 'couro_reforcado'],
+  ['lanca_ossea', 'alabarda', 'haste'],     // troca de rota
+  ['alabarda', 'lanca_ossea', 'aco_frio'],  // troca de rota
+  ['ferrao_wyrm', 'lanca_radiante', 'escama'],
+  ['ferrao_wyrm', 'arpao_farpado', 'escama'],
+  // proteções
+  ['capuz', 'pano', 'corda'],
+  ['elmo_ferro', 'capuz', 'ferro'],
+  ['elmo_runico', 'elmo_ferro', 'talisma'],
+  ['chapeu_cacador', 'capuz', 'couro_reforcado'],
+  ['coroa_corvos', 'chapeu_cacador', 'essencia'],
+  ['gibao', 'couro', 'pano'],
+  ['cota_malha', 'gibao', 'aco_frio'],
+  ['couraca_escamas', 'cota_malha', 'escama'],
+  ['capa_crepusculo', 'gibao', 'empenagem'],
+  ['manto_meia_noite', 'capa_crepusculo', 'essencia'],
+  ['luvas', 'couro', 'corda'],
+  ['manoplas', 'luvas', 'ferro'],
+  ['manoplas_prata', 'manoplas', 'liga_prata'],
+  ['luvas_duelista', 'luvas', 'couro_reforcado'],
+  ['botas', 'couro', 'galho'],
+  ['botas_andarilho', 'botas', 'empenagem'],
+  ['botas_leguas', 'botas_andarilho', 'lente'],
+  ['grevas', 'botas', 'ferro'],
+  ['grevas_runicas', 'grevas', 'talisma'],
+  ['amuleto_osso', 'osso', 'corda'],
+  ['colar_alho', 'amuleto_osso', 'erva'],
+  ['espelho_bronze', 'colar_alho', 'lente'],
+  ['amuleto_lunar', 'amuleto_osso', 'linho_bento'],
+  ['amuleto_chama', 'amuleto_lunar', 'estelar'],
+  // sustento e utilidades
+  ['carne_assada', 'carne', 'carvao'],
+  ['ensopado', 'carne_assada', 'cogumelo'],
+  ['cantil', 'agua', 'couro'],
+  ['cha_lunar', 'erva', 'agua'],
+  ['pocao_cura', 'cha_lunar', 'cristal'],
+  ['elixir', 'pocao_cura', 'essencia'],
+  ['frasco_benta', 'agua', 'prata'],
+  ['bomba_brasa', 'carvao', 'corda'],
+  ['armadilha_ferro', 'ferro', 'corda'],
+  ['armadilha_prata', 'armadilha_ferro', 'prata'],
+].map(([out, ...ins]) => ({ out, ins }));
+
+/* Criaturas da noite */
+export const MONS = {
+  lobo: { n: 'Mastim Infernal', hp: 40, atk: 12, def: 1, spd: 6, xp: 22, drops: [['carne', 3], ['couro', 3]] },
+  goblin: { n: 'Ladrão de Túmulos', hp: 36, atk: 11, def: 2, spd: 7, xp: 22, drops: [['pano', 3], ['corda', 3], ['faca', 1], ['pao', 2], ['luvas', 1], ['botas', 1]] },
+  aranha: { n: 'Aranha de Cripta', hp: 46, atk: 13, def: 2, spd: 6, xp: 26, drops: [['corda', 4], ['cogumelo', 2], ['essencia', 1]] },
+  esqueleto: { n: 'Esqueleto Inquieto', hp: 62, atk: 17, def: 5, spd: 4, xp: 42, drops: [['osso', 5], ['ferro', 2], ['espada_curta', 1], ['elmo_ferro', 1]] },
+  ogro: { n: 'Gárgula de Pedra', hp: 115, atk: 23, def: 5, spd: 2, xp: 65, drops: [['carne', 3], ['couro', 3], ['pedra', 2], ['prata', 1]] },
+  espectro: { n: 'Alma Penada', hp: 72, atk: 21, def: 3, spd: 7, xp: 62, drops: [['essencia', 4], ['pano', 2], ['cristal', 2]] },
+  troll: { n: 'Abominação do Lodo', hp: 165, atk: 29, def: 8, spd: 3, xp: 105, drops: [['couro', 2], ['osso', 2], ['essencia', 3], ['runa', 1]] },
+  golem: { n: 'Sentinela do Sarcófago', hp: 185, atk: 31, def: 14, spd: 2, xp: 125, drops: [['runa', 5], ['ferro', 3], ['cristal', 2]] },
+  wyrm: { n: 'Serpe do Abismo', hp: 420, atk: 52, def: 16, spd: 5, xp: 300, drops: [['escama', 6], ['estelar', 2]] },
+};
+
+/* O campo de batalha: grade 4x4, vizinhas na horizontal e na vertical.
+   `loot` é o estoque de cada item numa partida — quantidades reais, que não se repõem (cerca de 240 no mapa todo,
+   para dez campeões). Regras da distribuição, conferidas por tools/check-distribution.js:
+     - cada material existe em duas ou três regiões, afastadas entre si;
+     - os ingredientes de um mesmo passo de forja nunca estão na mesma região;
+     - a arma inicial de um tipo nunca aparece onde está o material do seu primeiro aprimoramento;
+     - nenhuma arma chega ao terceiro degrau com menos de três regiões visitadas.
+   Cada amaldiçoado reconhece na ilha um pedaço do lugar onde sua história deu errado. */
+export const AREAS = [
+  { n: 'Recife da Sereia', d: 'Navios partidos contra a rocha onde alguém cantava. O cordame ainda balança sem vento.',
+    danger: 0.15, mons: ['goblin'], loot: [['corda', 5], ['galho', 4], ['agua', 4], ['erva', 3], ['lanca_caca', 2], ['cantil', 2]] },
+  { n: 'Vila dos Archotes', d: 'Os aldeões saíram com tochas atrás de um monstro e nunca voltaram para trancar as portas.',
+    danger: 0.15, mons: ['goblin', 'lobo'], loot: [['pano', 5], ['carvao', 4], ['pao', 3], ['machadinha', 2], ['faca', 2], ['capuz', 1]] },
+  { n: 'Charneca do Uivo', d: 'Capim alto e névoa baixa. Quem atravessa à noite jura ouvir alguém pedindo perdão.',
+    danger: 0.15, mons: ['lobo'], loot: [['couro', 5], ['carne', 4], ['pao', 2], ['maca', 2], ['arco_curto', 2], ['botas', 1]] },
+  { n: 'Castelo do Conde', d: 'Salões gelados, um único lugar posto à mesa e corvos em cada ameia.',
+    danger: 0.3, mons: ['ogro', 'lobo'], loot: [['pedra', 5], ['pena', 4], ['espada_curta', 2], ['cantil', 2], ['pao', 2], ['gibao', 1]] },
+  { n: 'Feira dos Horrores', d: 'Tendas rasgadas e jaulas abertas. O cartaz ainda anuncia "os monstros mais terríveis do mundo".',
+    danger: 0.2, mons: ['goblin', 'esqueleto'], loot: [['prata', 4], ['couro', 3], ['pao', 3], ['maca', 2], ['espada_curta', 1], ['luvas', 1], ['gibao', 1]] },
+  { n: 'Bosque da Lua Cheia', d: 'Troncos marcados por garras, da altura de um homem. A lua aqui nunca míngua.',
+    danger: 0.25, mons: ['lobo', 'aranha'], loot: [['galho', 5], ['cogumelo', 4], ['carne', 3], ['arco_curto', 2], ['maca', 2]] },
+  { n: 'Lago de Avalon', d: 'Águas imóveis onde uma feiticeira aprendeu tudo — menos a se contentar.',
+    danger: 0.2, mons: ['aranha', 'espectro'], loot: [['agua', 6], ['prata', 4], ['erva', 3], ['cajado_aprendiz', 2]] },
+  { n: 'Pedreira dos Condenados', d: 'Correntes presas à rocha e ferramentas largadas no meio do golpe.',
+    danger: 0.3, mons: ['goblin', 'esqueleto', 'golem'], loot: [['ferro', 8], ['pano', 3], ['corda', 3], ['martelo_ferreiro', 2]] },
+  { n: 'Pântano das Almas', d: 'Luzes pálidas dançam sobre o lodo. São bonitas até a gente entender o que são.',
+    danger: 0.35, mons: ['aranha', 'troll'], loot: [['cogumelo', 4], ['pena', 4], ['essencia', 4], ['lanca_caca', 1]] },
+  { n: 'Templo de Atena', d: 'Colunas partidas e um jardim de estátuas com expressão de espanto.',
+    danger: 0.3, mons: ['esqueleto', 'espectro', 'golem'], loot: [['cristal', 5], ['runa', 5], ['pedra', 2]] },
+  { n: 'Laboratório do Criador', d: 'Bobinas, fornalhas e uma mesa com correias. Aqui se forja mais rápido — tudo já foi feito às pressas.',
+    danger: 0.25, mons: ['esqueleto', 'ogro'], forge: true, loot: [['carvao', 6], ['couro', 3], ['cantil', 2], ['martelo_ferreiro', 1], ['luvas', 1]] },
+  { n: 'Capela do Altar Vazio', d: 'Flores secas, bancos enfeitados e ninguém à espera. Descansar aqui restaura mais.',
+    danger: 0.1, mons: ['lobo'], sanctuary: true, loot: [['cristal', 4], ['galho', 4], ['agua', 4], ['erva', 3], ['maca', 3]] },
+  { n: 'Cemitério da Vigília', d: 'Lápides tortas, covas abertas por dentro. Os mortos daqui dormem mal.',
+    danger: 0.35, mons: ['esqueleto', 'espectro'], loot: [['osso', 6], ['pedra', 5], ['machadinha', 2], ['amuleto_osso', 1], ['elmo_ferro', 1]] },
+  { n: 'Ópera Assombrada', d: 'O lustre caído no meio da plateia, cortinas em farrapos e um órgão que toca sozinho.',
+    danger: 0.3, mons: ['espectro', 'golem'], loot: [['pano', 4], ['essencia', 4], ['carvao', 3], ['faca', 2]] },
+  { n: 'Tumba do Faraó', d: 'Corredores de areia e ouro, armas de um exército enterrado junto com o rei.',
+    danger: 0.3, mons: ['esqueleto', 'ogro', 'troll'], loot: [['ferro', 6], ['runa', 5], ['corda', 3], ['cajado_aprendiz', 1], ['amuleto_osso', 1]] },
+  { n: 'Abismo da Serpe', d: 'Ossos calcinados cobrem o chão. A Serpe que mora aqui é única — e guarda os materiais das armas lendárias.',
+    danger: 0.45, mons: ['troll', 'wyrm'], loot: [['osso', 4], ['carne', 4], ['cogumelo', 2]] },
+];
+

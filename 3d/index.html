@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Última Chama 3D</title>
+<meta name="claude:search" content="Jogo de sobrevivência em 3D no navegador, em português. O jogador escolhe um entre dez amaldiçoados, vasculha uma ilha de 16 regiões, forja armas e luta em tempo real até ser o último de pé. Visual de fantasia gótica estilizada, com névoa que fecha o mapa. Gênero: battle royale com forja, visto de cima, para celular e computador.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1716">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="ui">
+  <section id="title" hidden></section>
+  <section id="select" hidden></section>
+  <section id="hud" hidden>
+    <div id="fog"></div><div id="hurt"></div><div id="pad"></div>
+    <div class="me"><div class="face" id="face"><span class="lv" id="lv">1</span></div><div><div class="bar"><i id="hpI"></i><span id="hpT"></span></div><div class="bar vg"><i id="vgI"></i></div><div class="bar xp"><i id="xpI"></i></div></div></div>
+    <div class="chips"><span class="chip" id="chT" title="Próximo toque do sino" data-i="sino"><b id="cT"></b></span><span class="chip" title="Vivos" data-i="gente"><b id="cA"></b></span><span class="chip" title="Seus abates" data-i="cranio"><b id="cK"></b></span></div>
+    <div class="goal" id="goal"></div>
+    <button class="mini" data-a="mapa" aria-label="Abrir mapa"><canvas id="mm" width="232" height="232"></canvas></button>
+    <div class="side"><button class="sq" data-a="forja" aria-label="Forja" data-i="forja"><em id="nF" hidden></em><kbd>C</kbd></button><button class="sq" data-a="mochila" aria-label="Mochila" data-i="mochila"><em class="q" id="nM"></em><kbd>I</kbd></button><button class="sq" data-a="pausa" aria-label="Pausa" data-i="pausa"></button></div>
+    <div id="place"></div><div id="feed" aria-live="polite"></div><div id="loot"></div><p id="hint" hidden></p>
+    <button id="tip" data-a="tip" hidden><span id="tipT"></span><kbd>F</kbd></button>
+    <div id="stick"><i></i></div>
+    <div id="pcbar">
+      <button class="act" id="bAtk" aria-label="Atacar"><i id="bAi"></i></button>
+      <button class="act" id="bQ" aria-label="Habilidade"><i></i><b id="bQn"></b><small id="bQs" hidden></small><kbd>Q</kbd></button>
+      <button class="act" id="bW" aria-label="Habilidade da arma"><i id="bWi"></i><b id="bWn"></b><small id="bWs" hidden></small><kbd>E</kbd></button>
+      <button class="act" id="bR" aria-label="Suprema"><i></i><b id="bRn"></b><small id="bRs" hidden></small><kbd>R</kbd></button>
+      <button class="act" id="bD" aria-label="Esquivar" data-i="fuga"><kbd>Espaço</kbd></button>
+      <div id="quick"></div>
+    </div>
+  </section>
+  <div id="modal" hidden></div>
+</div>
+<div id="load"><h1>Última Chama</h1><div class="bar"><i id="bar"></i></div><p id="msg">Atravessando a névoa</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
