@@ -22,6 +22,8 @@ js/render/    desenho (three.js); só lê o estado
   sculpt.js     escultura: rosto, tronco, mãos, pregas, capas, mechas (densidade por setDetail)
   anim.js       animação por código
   items3d.js    armas e itens; também geram os ícones
+  texgen.js     texturas pintadas na placa de vídeo ao abrir (chão, madeira, pedra, casca, folhas)
+  cover.js      grama, flores e miudezas que acompanham a câmera, com custo fixo
   props.js      construções e objetos; scene.js monta a ilha
   fx.js         efeitos; view.js liga simulação, câmera e tela
 js/ui/ js/input.js js/audio.js js/main.js
@@ -32,3 +34,4 @@ js/ui/ js/input.js js/audio.js js/main.js
 `node tests/world.mjs` confere se todo ponto da ilha é alcançável.
 `node tests/match.mjs 60` joga partidas completas sem tela e mostra duração, vitórias por campeão e se salvar e retomar dá o mesmo resultado.
 `node tests/play.mjs 390 844 m media` percorre o jogo no navegador e tira prints (precisa do Playwright).
+`node tests/perf.mjs media` compara o custo do quadro entre versões; `tests/prof.mjs` separa por camada.

@@ -6,7 +6,7 @@ import { regionAt, PIT } from '../core/world.js';
 import { clamp, lerp, angDiff, smooth, TAU } from '../core/util.js';
 import { buildStage } from './scene.js';
 import { makeChar, setLod, LOD } from './chars.js';
-import { animate } from './anim.js';
+import { animate, kick } from './anim.js';
 import { makeWeapon, itemGeo, iconSheet, glowOf } from './items3d.js';
 import { makeFx, FXC } from './fx.js';
 import { U, charMat, outlineMat, plainMat } from './materials.js';
@@ -14,21 +14,25 @@ import { Kit, cyl, cylf, gem, box, tor, sph, sheet, rock } from './kit.js';
 
 export const QUALITY = {
   /* near/far: densidade da malha dos campeões na escolha e na partida */
-  baixa: { near: 0.42, far: 0.22, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 0, parts: 900, fx: 0.5, bloom: false, aa: false },
-  media: { near: 0.85, far: 0.4, pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 2, parts: 1800, fx: 0.8, bloom: false, aa: true },
-  alta: { near: 1, far: 0.6, pr: 2, shadow: 2048, shR: 25, bump: 1, grass: 1.2, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
+  baixa: { near: 0.42, far: 0.22, tex: 256, leaf: 0.5, shEvery: 2, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 0, parts: 900, fx: 0.5, bloom: false, aa: false },
+  media: { near: 0.85, far: 0.4, tex: 512, leaf: 0.7, shEvery: 2, pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 2, parts: 1800, fx: 0.8, bloom: false, aa: true },
+  alta: { near: 1, far: 0.6, tex: 512, shEvery: 1, leafShadow: true, pr: 2, shadow: 2048, shR: 25, bump: 2, grass: 1.2, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
 };
-const V3 = THREE.Vector3, _t = new V3();
+const V3 = THREE.Vector3, _t = new V3(), _s = new THREE.Sphere(), _f = new THREE.Frustum(), _fm = new THREE.Matrix4();
 
 export class View {
   constructor(canvas, over, qual) {
     this.canvas = canvas; this.over = over; this.ctx = over.getContext('2d'); this.Q = QUALITY[qual] || QUALITY.media; LOD.near = this.Q.near; LOD.far = this.Q.far;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: this.Q.aa && !this.Q.bloom, powerPreference: 'high-performance', stencil: false }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.shadowMap.enabled = this.Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (!this.Q.leafShadow) { // celular: quatro leituras com mistura no lugar de dezesseis
+      const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif', a + 10);
+      if (a > 0 && b > a) C.shadowmap_pars_fragment = `${s.slice(0, a)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\n vec2 tx = 1.0/shadowMapSize, uv = shadowCoord.xy*shadowMapSize-0.5, f = fract(uv); uv = (floor(uv)+0.5)*tx; shadow = mix(mix(texture2DCompare(shadowMap,uv,shadowCoord.z),texture2DCompare(shadowMap,uv+vec2(tx.x,0.0),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.0,tx.y),shadowCoord.z),texture2DCompare(shadowMap,uv+tx,shadowCoord.z),f.x),f.y);\n${s.slice(b)}`;
+    }
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(40, 1, 0.5, 700); this.units = new Map(); this.projs = new Map(); this.zones = new Map(); this.traps = new Map(); this.lobs = []; this.nums = []; this.onEvent = () => {}; this.zoom = 1; this.shake = 0; this.focus = new V3(0, 1, 0); this.time = 0; this.scale = 1; this.ft = 16; this.slow = 0; this.calm = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   *build() {
-    yield 'Erguendo a ilha'; this.stage = buildStage(this.scene, this.Q); this.fx = makeFx(this.scene, this.stage.ground, this.Q);
+    yield 'Erguendo a ilha'; this.stage = buildStage(this.scene, this.Q, this.r); this.fx = makeFx(this.scene, this.stage.ground, this.Q);
     yield 'Forjando as armas'; const it = iconSheet(this.r); let s; while (!(s = it.next()).done) yield 'Forjando as armas'; this.icons = s.value;
     yield 'Chamando os amaldiçoados'; this.faces = []; for (let i = 0; i < HEROES.length; i++) { this.faces.push(this.portrait(HEROES[i].key)); if (i % 3 === 2) yield 'Chamando os amaldiçoados'; }
     this.buildMenu(); this.post(); this.resize();
@@ -52,7 +56,7 @@ export class View {
     this.qs = new THREE.Scene(); this.qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mOut); this.qm.frustumCulled = false; this.qs.add(this.qm); this.qc = new THREE.Camera();
   }
   draw() {
-    const r = this.r; if (!this.rt) return r.render(this.scene, this.cam);
+    const r = this.r; r.shadowMap.autoUpdate = false; this.fr = (this.fr || 0) + 1; if (this.fr % this.Q.shEvery === 0 || this.fr < 4) r.shadowMap.needsUpdate = true; if (!this.rt) return r.render(this.scene, this.cam);
     const pass = (m, to) => { this.qm.material = m; r.setRenderTarget(to); r.render(this.qs, this.qc); }, w = this.b1.width, h = this.b1.height;
     r.setRenderTarget(this.rt); r.render(this.scene, this.cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     this.mBright.uniforms.t.value = this.rt.texture; this.mBright.uniforms.px.value.set(1.5 / this.rt.width, 1.5 / this.rt.height); pass(this.mBright, this.b1);
@@ -81,7 +85,7 @@ export class View {
   }
   setMenu(on) { this.menu.visible = on; this.inMenu = on; if (on) { this.clearMatch(); this.stage.setTime(0.42); this.stage.setMist(new Array(16).fill(0), null, -1); this.mt = 0; } else { this.cam.clearViewOffset(); this.moff = [0, 0]; } this.over.getContext('2d').clearRect(0, 0, this.w, this.h); }
   menuFrame(dt, sel, mode) {
-    this.time += dt; const t = this.time, f = this.brazier, c = this.mc; this.stage.update(c.x, c.z, t); U.uHero.value.set(0, -50, 0); U.uHole.value.w = 0;
+    this.time += dt; const t = this.time, f = this.brazier, c = this.mc; this.stage.update(c.x, c.z, t, this.portraitMode, true); U.uHero.value.set(0, -50, 0); U.uHole.value.w = 0;
     if (Math.random() < dt * 60) { this.fx.burst(2, f.x, f.y + 1.95, f.z, { c: [0xffd070, 0xff6a20], v: 0.5, up: 3.0, r: 0.55, size: 0.55, life: 0.9, grav: 1.5, solid: 0.02 }); } if (Math.random() < dt * 14) this.fx.burst(1, f.x, f.y + 2.6, f.z, { c: 0xffb050, v: 0.8, up: 2.6, r: 0.4, size: 0.09, life: 2.4, grav: 0.4 }); this.menuL.intensity = 62 + Math.sin(t * 11) * 6 + Math.sin(t * 23) * 4;
     this.mch.forEach((h, i) => { const on = mode === 'select' && i === sel; h.near = on ? (h.near || 0) + 1 : 0; if (h.near === 3) setLod(h, LOD.near); else if (!on) setLod(h, LOD.far); _t.copy(h.home).project(this.cam); h.g.visible = on || (Math.abs(_t.x) < 1.5 && _t.z < 1); // fora do quadro não gasta malha nem sombra
       animate(h, dt, { v: 0, time: t, wt: ITEMS[HEROES[i].start].wt, cast: on && this.pose > 0 ? { p: 1 - this.pose + 0.2, aim: HEROES[i].q.aim } : null }); if (on) h.g.rotation.y = lerp(h.g.rotation.y, this.turn ?? 0.25, Math.min(1, dt * 8)); }); if (this.pose > 0) this.pose -= dt * 0.8;
@@ -101,6 +105,7 @@ export class View {
   }
   /* guarda a posição antes do passo da simulação, para interpolar entre passos */
   snap() { for (const r of this.units.values()) { r.x0 = r.u.x; r.z0 = r.u.z; } for (const p of this.projs.values()) { p.x0 = p.p.x; p.z0 = p.p.z; } }
+  inView(x, y, z, r) { _s.center.set(x, y, z); _s.radius = r; return _f.intersectsSphere(_s); }
   sees(u) { const S = this.sim.S, me = this.sim.U(this.watch); if (!me) return true; if (u === me) return true; if (!me.alive && this.watch === S.me) return true; return this.sim.sees(me, u); }
 
   events(list) {
@@ -111,7 +116,7 @@ export class View {
       const y = u ? G(u.x, u.z) : e.x != null ? G(e.x, e.z) : 0, me = u && u.id === this.watch;
       switch (e.t) {
         case 'swing': { const k = ATK[e.wt]; if (k.sp) break; const w = glowOf(u.equip.arma), rng = k.range, dl = k.wind * (e.iv / k.iv) * 0.85; if (e.wt === 'lanca') F.slash(u.x, y + 1.0, u.z, e.ang, rng + 0.3, 0.42, { inner: 0.2, glow: w || 0xa8d0e8, delay: dl, dur: 0.18 }); else if (e.wt === 'martelo' || (e.wt === 'espada' && e.combo === 2)) F.slash(u.x, y + 1.05, u.z, e.ang, rng, 2.4, { vert: true, glow: w || 0xc8b8a0, delay: dl, dur: 0.22 }); else F.slash(u.x, y + 1.0, u.z, e.ang, rng, Math.min(k.arc + 0.5, 3.6), { rev: e.combo === 1, tilt: e.combo === 1 ? -0.18 : 0.18, glow: w || 0xb8c8e0, delay: dl, dur: e.wt === 'adaga' ? 0.15 : 0.23 }); break; }
-        case 'hit': { r.flash = 1; const c = e.src === 'sangue' ? [0xff4058, 0x8a1020] : u.kind === 'm' && (u.mon === 'golem' || u.mon === 'ogro') ? [0xd8d0c0, 0x8a8478] : u.kind === 'm' && u.mon === 'espectro' ? [0xc8f0ff, 0x7ab8e0] : [0xffe0b0, 0xe04040]; F.burst(e.crit ? 16 : 8, u.x, y + r.h * 0.5, u.z, { c, v: e.crit ? 6 : 4, up: 2.6, dir: e.ang, spread: 1.6, size: 0.2, life: 0.45, solid: 0.5 }); this.num(u, r, e.d, me ? 'me' : e.crit ? 'crit' : e.src === 'sangue' ? 'dot' : 'hit', e.by === this.watch || me); if (me) { this.shake = Math.min(1, this.shake + clamp(e.d / sim.stats(u).maxHp, 0.03, 0.3) * 2.2); } else if (e.by === this.watch && e.crit) this.shake = Math.min(1, this.shake + 0.16); break; }
+        case 'hit': { r.flash = 1; const pw = clamp(e.d / sim.stats(u).maxHp * 5, 0.2, 1); kick(r.ch, e.ang ?? r.dir + Math.PI, e.src === 'sangue' ? 0.12 : pw); if (e.src !== 'sangue') { r.stop = 0.045 + pw * 0.05; const b = this.units.get(e.by); if (b) b.stop = Math.max(b.stop || 0, 0.04 + pw * 0.04); } const c = e.src === 'sangue' ? [0xff4058, 0x8a1020] : u.kind === 'm' && (u.mon === 'golem' || u.mon === 'ogro') ? [0xd8d0c0, 0x8a8478] : u.kind === 'm' && u.mon === 'espectro' ? [0xc8f0ff, 0x7ab8e0] : [0xffe0b0, 0xe04040]; F.burst(e.crit ? 16 : 8, u.x, y + r.h * 0.5, u.z, { c, v: e.crit ? 6 : 4, up: 2.6, dir: e.ang, spread: 1.6, size: 0.2, life: 0.45, solid: 0.5 }); this.num(u, r, e.d, me ? 'me' : e.crit ? 'crit' : e.src === 'sangue' ? 'dot' : 'hit', e.by === this.watch || me); if (me) { this.shake = Math.min(1, this.shake + clamp(e.d / sim.stats(u).maxHp, 0.03, 0.3) * 2.2); } else if (e.by === this.watch && e.crit) this.shake = Math.min(1, this.shake + 0.16); break; }
         case 'miss': this.num(u, r, 'esquiva', 'miss', true); break;
         case 'heal': if (e.v > 5) { this.num(u, r, '+' + e.v, 'heal', me); F.burst(8, u.x, y + 0.8, u.z, { c: [0x9affa0, 0x4ad070], v: 0.8, up: 2, r: 0.5, size: 0.18, life: 0.8, grav: -0.5 }); } break;
         case 'eat': F.burst(10, u.x, y + 1.2, u.z, { c: [0xa8ffb0, 0xfff0b0], v: 1, up: 1.6, r: 0.4, size: 0.16, life: 0.9, grav: -0.3 }); break;
@@ -151,18 +156,18 @@ export class View {
     const sim = this.sim, S = sim.S, G = this.stage.ground, F = this.fx; this.time += dt; const T = this.time, me = sim.U(this.watch), now = S.now - (1 - al) / 30;
     U.uTime.value = T; this.adapt(dt); const mr = me && this.units.get(me.id); if (mr) { const x = lerp(mr.x0, me.x, al), z = lerp(mr.z0, me.z, al); const k = 1 - Math.exp(-dt * 9), lx = this.calm ? 0 : clamp(me.vx * 0.1, -0.8, 0.8), lz = this.calm ? 0 : clamp(me.vz * 0.1, -0.8, 0.8); if (Math.hypot(x - this.focus.x, z - this.focus.z) > 20) this.focus.set(x, G(x, z), z); this.focus.x = lerp(this.focus.x, x + lx, k); this.focus.z = lerp(this.focus.z, z + lz, k); this.focus.y = lerp(this.focus.y, Math.max(0, G(x, z)), k); }
     /* câmera */
-    const port = this.portraitMode, d = (port ? 24.5 : 18.5) * this.zoom, pit = port ? 0.99 : 0.93, c = this.cam; c.position.set(this.focus.x, this.focus.y + 0.6 + Math.sin(pit) * d, this.focus.z + Math.cos(pit) * d); c.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z - (port ? 0.2 : 0.4)); if (this.shake > 0.002 && !this.calm) { const s = this.shake * this.shake * 0.55; c.position.x += Math.sin(T * 61) * s; c.position.y += Math.sin(T * 73 + 1) * s; this.shake *= Math.exp(-dt * 6); } c.updateMatrixWorld();
+    const port = this.portraitMode, d = (port ? 24.5 : 18.5) * this.zoom, pit = port ? 0.99 : 0.93, c = this.cam; c.position.set(this.focus.x, this.focus.y + 0.6 + Math.sin(pit) * d, this.focus.z + Math.cos(pit) * d); c.lookAt(this.focus.x, this.focus.y + 0.6, this.focus.z - (port ? 0.2 : 0.4)); if (this.shake > 0.002 && !this.calm) { const s = this.shake * this.shake * 0.55; c.position.x += Math.sin(T * 61) * s; c.position.y += Math.sin(T * 73 + 1) * s; this.shake *= Math.exp(-dt * 6); } c.updateMatrixWorld(); _f.setFromProjectionMatrix(_fm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     if (mr) { const p = new V3(this.focus.x, this.focus.y + 1, this.focus.z), v = p.clone(), q = v.clone().lerp(c.position, 1.6 / d).project(c); v.project(c); const B = this.r.domElement; U.uHole.value.set((v.x * 0.5 + 0.5) * B.width, (v.y * 0.5 + 0.5) * B.height, q.z * 0.5 + 0.5, B.height * (port ? 0.1 : 0.15) / this.zoom); U.uHero.value.set(me.x, me.y || 0, me.z); }
-    this.stage.setTime(clamp((S.now - 40) / 330, 0, 1)); this.stage.setMist(S.areas, S.ring, dt); this.stage.update(this.focus.x, this.focus.z, T); this.stage.sky.position.copy(c.position);
+    this.stage.setTime(clamp((S.now - 40) / 330, 0, 1)); this.stage.setMist(S.areas, S.ring, dt); this.stage.update(this.focus.x, this.focus.z, T, port); this.stage.sky.position.copy(c.position);
     if (this.boxDirty) { this.stage.syncBoxes(S); this.boxDirty = false; } F.relic(S.relic);
 
     /* personagens */
     for (const id in S.units) this.rec(S.units[id]);
     for (const [id, r] of this.units) {
       const u = r.u, ch = r.ch; if (S.units[id] !== u) { this.scene.remove(ch.g); ch.free(); this.units.delete(id); continue; }
-      const x = lerp(r.x0, u.x, al), z = lerp(r.z0, u.z, al), far = Math.hypot(x - this.focus.x, z - this.focus.z) > (port ? 24 : 27) * Math.max(1, this.zoom), deadT = u.alive ? null : S.now - u.diedAt;
-      const want = far || (deadT > 3.4 && u.kind === 'c') ? 0 : u.alive && !this.sees(u) ? 0 : 1; r.a = far ? 0 : lerp(r.a, want, 1 - Math.exp(-dt * 9)); r.x1 = x; r.z1 = z; ch.g.visible = r.a > 0.03; if (!ch.g.visible) continue;
-      const hy = G(x, z), wet = hy < 0; ch.g.position.set(x, Math.max(hy, -0.45), z); r.dir += angDiff(r.dir, u.dir) * (1 - Math.exp(-dt * 22)); ch.g.rotation.y = r.dir;
+      const x = lerp(r.x0, u.x, al), z = lerp(r.z0, u.z, al), hy = G(x, z), far = Math.hypot(x - this.focus.x, z - this.focus.z) > (port ? 24 : 27) * Math.max(1, this.zoom), deadT = u.alive ? null : S.now - u.diedAt;
+      const want = far || (deadT > 3.4 && u.kind === 'c') ? 0 : u.alive && !this.sees(u) ? 0 : 1; r.a = far ? 0 : lerp(r.a, want, 1 - Math.exp(-dt * 9)); r.x1 = x; r.z1 = z; ch.g.visible = r.a > 0.03 && this.inView(x, hy + r.h * 0.45, z, r.h * 0.6 + 2.6); if (!ch.g.visible) continue;
+      const wet = hy < 0; ch.g.position.set(x, Math.max(hy, -0.45), z); r.dir += angDiff(r.dir, u.dir) * (1 - Math.exp(-dt * 22)); ch.g.rotation.y = r.dir;
       const v = Math.hypot(u.vx, u.vz); r.sp = lerp(r.sp, u.dash ? 0 : v, 1 - Math.exp(-dt * 14)); const st = { v: r.sp, rel: r.sp > 0.4 ? angDiff(u.dir, Math.atan2(u.vx, u.vz)) : 0, time: T };
       r.castT -= dt; r.hitT -= dt;
       if (u.kind === 'c') {
@@ -172,13 +177,14 @@ export class View {
         if (r.wm) r.wm.visible = !st.act || st.act === 'forja';
         const fera = sim.on(u, 'fera'), bat = sim.on(u, 'intocavel'); ch.inner.scale.setScalar(ch.scale * (fera ? 1.12 : 1)); ch.u.uTint.value.setHex(fera ? 0x4a1804 : sim.on(u, 'escudo') ? 0x2a2820 : u.inMist > S.now - 0.6 ? 0x1c1830 : 0);
         if (bat && Math.random() < dt * 90) F.burst(3, x, hy + 1 + Math.random(), z, { c: [0x2a1428, 0x7a1428], v: 3, up: 1, r: 0.8, size: 0.45, life: 0.5, solid: 1, grav: 1 }); r.bat = bat; if (fera && Math.random() < dt * 24) F.burst(1, x, hy + 1.2, z, { c: 0xff8a3a, v: 0.6, up: 1.4, r: 0.5, size: 0.2, life: 0.6 }); if (sim.on(u, 'cura') && Math.random() < dt * 12) F.burst(1, x, hy + 0.6, z, { c: 0x9affa0, v: 0.4, up: 1.4, r: 0.5, size: 0.14, life: 0.8, grav: 0 });
-        if (u.act && u.act.k === 'forja' && Math.random() < dt * 14) F.burst(3, x + Math.sin(u.dir) * 0.7, hy + 0.8, z + Math.cos(u.dir) * 0.7, { c: [0xffe080, 0xff7a2a], v: 2, up: 2.4, size: 0.1, life: 0.45 }); if (v > 4 && !wet && Math.random() < dt * 9) F.burst(1, x, hy + 0.08, z, { c: 0xb8a890, v: 0.5, up: 0.5, size: 0.28, life: 0.45, solid: 0.45, grav: 0 }); if (wet && v > 1 && Math.random() < dt * 20) F.burst(2, x, 0.05, z, { c: 0xd8f4ff, v: 1.4, up: 1.6, size: 0.14, life: 0.4, solid: 0.4 });
+        if (u.act && u.act.k === 'forja' && Math.random() < dt * 14) F.burst(3, x + Math.sin(u.dir) * 0.7, hy + 0.8, z + Math.cos(u.dir) * 0.7, { c: [0xffe080, 0xff7a2a], v: 2, up: 2.4, size: 0.1, life: 0.45 }); if (wet && v > 1 && Math.random() < dt * 20) F.burst(2, x, 0.05, z, { c: 0xd8f4ff, v: 1.4, up: 1.6, size: 0.14, life: 0.4, solid: 0.4 });
       } else { if (u.wind) st.wind = { p: (now - u.wind.t0) / (u.wind.at - u.wind.t0), k: r.windK }; else if (r.hitT > 0) { st.hitp = 1; st.hitk = r.hitK; } }
       if (sim.on(u, 'stun')) { st.stun = true; if (Math.random() < dt * 10) F.burst(1, x, hy + r.h, z, { c: 0xffe070, v: 1, up: 0.3, r: 0.3, size: 0.14, life: 0.5, grav: 0 }); } if (sim.on(u, 'bleed') && Math.random() < dt * 8) F.burst(1, x, hy + 1, z, { c: 0xd02038, v: 0.6, up: 0.4, r: 0.25, size: 0.15, life: 0.5, solid: 1, grav: -9 }); if (sim.on(u, 'slow') && Math.random() < dt * 7) F.burst(1, x, hy + 0.2, z, { c: 0x9ac8ff, v: 0.3, up: 0.6, r: 0.5, size: 0.14, life: 0.6, grav: 0 });
       if (deadT != null) { st.dead = deadT; st.v = 0; if (deadT > 2) ch.g.position.y -= (deadT - 2) * 0.35; }
-      const stone = r.stone > S.now; if (!stone || !r.froze) animate(ch, dt, st); r.froze = stone; ch.u.uStone.value = lerp(ch.u.uStone.value, stone ? 1 : 0, Math.min(1, dt * 10));
+      const stone = r.stone > S.now; r.stop = Math.max(0, (r.stop || 0) - dt); if (S.over && u.alive && u.kind === 'c' && !u.swing) st.win = true; if (!stone || !r.froze) animate(ch, r.stop > 0 && u.alive ? dt * 0.12 : dt, st); if (ch.step && u.alive && !wet && u.kind === 'c' && v > 2.4) { const a = r.dir + ch.step * 1.57; F.burst(2, x + Math.sin(a) * 0.14, hy + 0.05, z + Math.cos(a) * 0.14, { c: 0xb8a890, v: 0.5, up: 0.45, r: 0.05, size: 0.26, life: 0.42, solid: 0.4, grav: 0 }); } r.froze = stone; ch.u.uStone.value = lerp(ch.u.uStone.value, stone ? 1 : 0, Math.min(1, dt * 10));
       r.flash = Math.max(0, r.flash - dt * 7); ch.u.uFlash.value = r.flash * 0.6; const hid = u.kind === 'c' && u.bush >= 0 && u.alive ? 0.55 : 1, gh = r.a * hid * (r.bat ? 0.12 : 1) * (deadT > 2.4 ? clamp(3.4 - deadT, 0, 1) : 1); ch.u.uGhost.value = gh; if (ch.lu) ch.lu.uGhost.value = gh; ch.mesh.castShadow = gh > 0.5;
     }
+    for (const f of this.stage.smokes) if (Math.random() < dt * 5 && Math.hypot(f.x - this.focus.x, f.z - this.focus.z) < 22) F.burst(1, f.x, f.y, f.z, { c: 0x9a94a4, v: 0.15, up: 0.9, r: 0.1, size: 0.75, life: 2.8, solid: 0.35, grav: 0.15 });
     /* projéteis */
     const live = new Set(); for (const p of S.proj) { live.add(p.id); let q = this.projs.get(p.id); if (!q) { q = this.mkProj(p); this.projs.set(p.id, q); } q.p = p; const x = lerp(q.x0, p.x, al), z = lerp(q.z0, p.z, al), y = G(x, z) + (p.fx === 'mare' ? -0.1 : p.y); q.o.position.set(x, y, z); q.o.rotation.set(0, p.ang, q.orb ? T * 6 : 0); q.tt += dt; const n = p.fx === 'mare' ? 70 : q.orb ? 45 : 26; if (Math.random() < dt * n) { const w = p.fx === 'mare' ? (Math.random() - 0.5) * 5.6 : 0; F.burst(p.fx === 'mare' ? 3 : 1, x + Math.cos(p.ang) * w, y + (w ? 0.5 : 0), z - Math.sin(p.ang) * w, { c: q.trail, v: 0.5, up: w ? 2.5 : 0.4, r: 0.06, size: q.orb ? q.orb * 1.6 : w ? 0.3 : 0.12, life: 0.4, grav: w ? -7 : 0 }); } if (p.fx === 'sombra' && this.units.get(p.by)) { const b = this.units.get(p.by); F.bolt(b.x1, G(b.x1, b.z1) + 1.1, b.z1, x, y, z, 0xa080ff, 0.05); } }
     for (const [id, q] of this.projs) if (!live.has(id)) { this.scene.remove(q.o); q.o.geometry.dispose(); this.projs.delete(id); }

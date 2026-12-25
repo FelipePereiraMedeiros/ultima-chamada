@@ -1,0 +1,5 @@
+<!doctype html><body style="margin:0"><script type="module">
+import * as THREE from '../js/vendor/three.module.min.js'; import {makeTextures} from '../js/render/texgen.js';
+const r=new THREE.WebGLRenderer({preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);const t0=performance.now(),T=makeTextures(r,512);r.getContext().finish();console.log('ms',performance.now()-t0|0);
+const s=new THREE.Scene(),c=new THREE.OrthographicCamera(0,4,4,0,-1,1);let j=0;for(const k in T){for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.98,.98),new THREE.ShaderMaterial({uniforms:{t:{value:T[k]}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform sampler2D t;void main(){float x=texture2D(t,v)[${i}];gl_FragColor=vec4(vec3(x),1.);}`}));m.position.set(i+.5,3.5-j,0);s.add(m)}j++}r.render(s,c);window.ok=1;
+</script>

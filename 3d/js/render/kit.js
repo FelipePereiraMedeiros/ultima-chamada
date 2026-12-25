@@ -38,6 +38,14 @@ export const rock = (seed = 1, d = 1) => keep(`r${seed},${d}`, () => {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.8 + 0.34 * Math.abs(Math.sin(x * 3.1 + seed * 1.7) * Math.cos(y * 2.7 + seed) + 0.5 * Math.sin(z * 4.1 - seed * 2.3)); p.setXYZ(i, x * k, y * k, z * k); }
   g.computeVertexNormals(); return g;
 });
+/* matacão: esfera cortada por planos, com quinas gastas */
+export const boulder = (seed = 1, d = 2) => keep(`bo${seed},${d}`, () => {
+  const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, pl = [], rr = (i) => { const v = Math.sin(seed * 91.7 + i * 47.3) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 15; i++) { const y = 1 - (2 * (i + 0.5)) / 15, a = i * 2.4 + rr(i) * 1.4, q = Math.sqrt(1 - y * y); pl.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.72 + rr(i + 40) * 0.22]); }
+  const key = new Map(), P = [], idx = [], N = []; const v = new V();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let t = 1.04; for (const q of pl) { const c = v.x * q[0] + v.y * q[1] + v.z * q[2]; if (c > 0.05) t = Math.min(t, q[3] / c); } v.multiplyScalar(t); const k = `${Math.round(v.x * 400)},${Math.round(v.y * 400)},${Math.round(v.z * 400)}`; if (!key.has(k)) { key.set(k, P.length / 3); P.push(v.x, v.y, v.z); } idx.push(key.get(k)); }
+  return raw(P, idx);
+});
 /* telhado: prisma triangular ao longo de z */
 export const prism = (w, h, d) => keep(`p${w},${h},${d}`, () => { const X = w / 2, Z = d / 2; return flat(raw([-X, 0, Z, X, 0, Z, 0, h, Z, -X, 0, -Z, X, 0, -Z, 0, h, -Z], [0, 1, 2, 4, 3, 5, 1, 4, 5, 1, 5, 2, 3, 0, 2, 3, 2, 5, 0, 3, 4, 0, 4, 1])); });
 /* chapa recortada (lâminas, asas, placas) a partir de um contorno 2D */
@@ -80,7 +88,7 @@ function thickness(geo) {
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V(), _s = new V(), _v = new V(), _n = new V(), _c = new THREE.Color(), _c2 = new THREE.Color(), _nm = new THREE.Matrix3(), _pc = [0, 0, 0], _Y = new V(0, 1, 0), _d = new V();
 export class Kit {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.nl = []; this.li = []; this.si = []; this.sw = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.bones = null; this.lights = []; this.flames = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.nl = []; this.li = []; this.si = []; this.sw = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.bones = null; this.lights = []; this.flames = []; this.parts = []; }
   get top() { return this.stack[this.stack.length - 1]; }
   at(x, y, z, ry = 0, s = 1, f, rx = 0, rz = 0) { this.stack.push(new THREE.Matrix4().multiplyMatrices(this.top, new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new V(...s) : new V(s, s, s)))); f(this); this.stack.pop(); return this; }
   add(geo, color, o = {}) {
@@ -90,6 +98,7 @@ export class Kit {
     const P = geo.attributes.position, Nn = geo.attributes.normal, base = this.pos.length / 3, flip = _m.determinant() < 0;
     const olf = typeof o.ol === 'function' ? o.ol : null; let ol = o.cloth ? 0 : olf ? 1 : this.bones ? o.ol ?? Math.min(1, Math.max(0, (thickness(geo) * Math.cbrt(Math.abs(_m.determinant()))) / 0.36)) : 1; if (ol < 0.11) ol = 0; let lo = 1e9, hi = -1e9; const tmp = [];
     for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(_m); tmp.push(_v.x, _v.y, _v.z); if (_v.y < lo) lo = _v.y; if (_v.y > hi) hi = _v.y; }
+    if (this.surface) this.surface(geo, color, o, base);
     const ao = o.ao ?? 0.3, h = Math.max(1e-4, hi - lo); _c.set(color); if (o.top) _c2.set(o.top);
     const jit = o.jit ? 1 + (Math.abs(Math.sin(base * 12.9898 + x * 78.233 + z * 37.7) * 43758.5453) % 1 - 0.5) * o.jit : 1;
     for (let i = 0; i < P.count; i++) {
@@ -98,7 +107,7 @@ export class Kit {
       let r = _c.r, g = _c.g, b = _c.b; if (o.top) { const k = o.topPow ? t ** o.topPow : t; r += (_c2.r - r) * k; g += (_c2.g - g) * k; b += (_c2.b - b) * k; }
       if (o.paint) { _pc[0] = r; _pc[1] = g; _pc[2] = b; o.paint(X, Y, Z, _pc); r = _pc[0]; g = _pc[1]; b = _pc[2]; }
       const l = (1 - ao * (1 - t) ** 1.5) * jit; this.col.push(r * l, g * l, b * l);
-      this.nl.push(olf ? olf(X, Y, Z) : ol); this.fx.push(o.glow || 0, o.sway ? o.sway * (o.swayAll ? 1 : t) : 0);
+      this.nl.push(olf ? olf(X, Y, Z) : ol); this.fx.push(o.glow || 0, o.sway ? (typeof o.sway === 'function' ? o.sway(X, Y, Z) : o.sway * (o.swayAll ? 1 : t)) : 0);
       if (this.bones) { const w = typeof o.bone === 'function' ? o.bone(X, Y, Z) : [o.bone || 'chest']; const a = this.bones[w[0]], bb = this.bones[w[1] ?? w[0]], k = w[2] ?? 0; this.si.push(a, bb, 0, 0); this.sw.push(1 - k, k, 0, 0); }
     }
     const outl = this.bones && ol > 0; this.i0 = this.idx.length;
@@ -110,10 +119,13 @@ export class Kit {
   /* pano de duas faces com cor de forro */
   cloth(f, color, lining, o = {}, nu = 8, nv = 6) { o = { ...o, cloth: true }; this.add(sheet(f, nu, nv, true), color, o); return this.add(sheet(f, nu, nv, false), lining, o); }
   light(x, y, z, color, power = 1, dist = 9) { _v.set(x, y, z).applyMatrix4(this.top); this.lights.push({ x: _v.x, y: _v.y, z: _v.z, color, power, dist }); return this; }
+  /* peça que se move sozinha: malha à parte, com o eixo de giro na origem local */
+  part(x, y, z, f, anim) { this.at(x, y, z, 0, 1, () => { const k = new this.constructor(this.opt); f(k); this.parts.push({ kit: k, m: this.top.clone(), anim }); }); return this; }
   flame(x, y, z, s = 1, color = 0xff8a3c) { _v.set(x, y, z).applyMatrix4(this.top); this.flames.push({ x: _v.x, y: _v.y, z: _v.z, s, color }); return this; }
   build(outline = false) {
     const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
     f('position', this.pos, 3); f('normal', this.nor, 3); f('color', this.col, 3); f('fxa', this.fx, 2);
+    if (this.lp) f('lp', this.lp, 4);
     if (this.bones) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); f('skinWeight', this.sw, 4); }
     g.setIndex(this.idx);
     if (outline) { // normais suavizadas por posição, para o contorno não abrir nas quinas
@@ -122,9 +134,46 @@ export class Kit {
       for (let i = 0; i < this.pos.length / 3; i++) { const w = this.nl[i], v = w ? map.get(key(i)) : [0, 0, 0], l = (Math.hypot(v[0], v[1], v[2]) || 1) / (w || 1); out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
       g.setAttribute('snor', new THREE.BufferAttribute(out, 3));
       /* o contorno usa os mesmos vértices, mas só os triângulos das peças grossas */
-      const lg = new THREE.BufferGeometry(); for (const n of ['position', 'snor', 'skinIndex', 'skinWeight']) if (g.attributes[n]) lg.setAttribute(n, g.attributes[n]); lg.setIndex(this.li); g.userData.line = lg;
+      const lg = new THREE.BufferGeometry(); for (const n of ['position', 'snor', 'fxa', 'skinIndex', 'skinWeight']) if (g.attributes[n]) lg.setAttribute(n, g.attributes[n]); lg.setIndex(this.li); g.userData.line = lg;
     }
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
+}
+
+/* ---------- cenário: peças com material pintado e copas de folhas ---------- */
+export const MAT = { madeira: 2, pedra: 3, casca: 4, folha: 5, reboco: 6, palha: 7, telha: 8, metal: 9 };
+const TILE = [0, 0, 1.5, 2.3, 1.3, 1.5, 3.2, 1.7, 2.6, 1.6], bb = new WeakMap();
+const boxOf = (g) => { if (!bb.has(g)) { g.computeBoundingBox(); const b = g.boundingBox; bb.set(g, [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z]); } return bb.get(g); };
+export class EnvKit extends Kit {
+  static folhas = 1; // fração de cartões de folha montados; os que ficam crescem para cobrir a copa
+  /* opt: { mat(cor, forma) -> id, musgo: 0..0.45 musgo | 0.5..0.95 areia } */
+  constructor(opt = {}) { super(); this.opt = opt; this.lp = []; this.leafs = { p: [], n: [], c: [], f: [], u: [], i: [] }; this.seed = 1; }
+  rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+  surface(geo, color, o) {
+    let id = o.glow > 0.3 ? 0 : o.mat ?? this.opt.mat?.(color, geo) ?? 0; const P = geo.attributes.position; if (!id) { for (let i = 0; i < P.count; i++) this.lp.push(0, 0, 0, 0); return; }
+    const s = Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1, o.s ?? 1], e = this.top.elements, w = Math.hypot(e[0], e[1], e[2]), S = boxOf(geo).map((v, i) => v * s[i]), ax = o.ax || [0, 1, 2].sort((a, b) => S[b] - S[a]), t = (o.tile || TILE[id]) / w, q = [s[0] / t, s[1] / t, s[2] / t], off = o.ax ? [0, 0, 0] : [this.rnd() * 5, this.rnd() * 5, this.rnd() * 5], sg = o.sg || 1, W = id + (o.musgo ?? this.opt.musgo ?? 0) + 0.02;
+    for (let i = 0; i < P.count; i++) { const v = [P.getX(i) * q[0], P.getY(i) * q[1], P.getZ(i) * q[2]]; this.lp.push(v[ax[0]] + off[0], v[ax[1]] * sg + off[1], v[ax[2]] + off[2], W); }
+  }
+  leafQuad(c, r, u, n, col, kind, sway, v0 = 0) { // centro, meio-lado, meio-altura (vetores), normal, cor
+    const dn = EnvKit.folhas; if (dn < 1) { this.lq = (this.lq || 0) + dn; if (this.lq < 1) return; this.lq -= 1; const g = 1 / Math.sqrt(dn) * 0.96; r = r.map((v) => v * g); if (!kind) u = u.map((v) => v * g); }
+    const L = this.leafs, b = L.p.length / 3, m = this.top, q = _v, k = kind;
+    for (let i = 0; i < 4; i++) { const a = i & 1 ? 1 : -1, t = i & 2 ? 1 : -1; q.set(c[0] + r[0] * a + u[0] * t, c[1] + r[1] * a + u[1] * t, c[2] + r[2] * a + u[2] * t).applyMatrix4(m); L.p.push(q.x, q.y, q.z); q.set(n[0] + r[0] * a * 0.8 + u[0] * t * 0.8, n[1] + r[1] * a * 0.8 + u[1] * t * 0.8, n[2] + r[2] * a * 0.8 + u[2] * t * 0.8).transformDirection(m); L.n.push(q.x, q.y, q.z); L.c.push(col.r, col.g, col.b); L.f.push(0, sway * (t > 0 ? 1 : v0)); L.u.push(i & 1, i & 2 ? 1 : 0, k); }
+    L.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+  }
+  /* copa: n cachos em volta de um elipsoide */
+  leaves(x, y, z, s, n, size, c1, c2, { sway = 0.05, under = 0.25 } = {}) {
+    const [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], A = new THREE.Color(c1), B = new THREE.Color(c2), c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const dy = 1 - (1 + under) * ((i + 0.5) / n), a = i * 2.39996 + this.rnd() * 0.7, q = Math.sqrt(Math.max(0, 1 - dy * dy)), d = [Math.sin(a) * q, dy, Math.cos(a) * q], e = 0.8 + this.rnd() * 0.3, C = [x + d[0] * sx * e, y + d[1] * sy * e, z + d[2] * sz * e];
+      const f = new V(d[0] + (this.rnd() - 0.5) * 1.1, d[1] + (this.rnd() - 0.35) * 1.1, d[2] + (this.rnd() - 0.5) * 1.1).normalize(), t = new V(this.rnd() - 0.5, this.rnd() - 0.5, this.rnd() - 0.5).cross(f).normalize(), b = new V().crossVectors(f, t), z2 = size * (0.78 + this.rnd() * 0.5) * 0.5;
+      c.copy(A).lerp(B, Math.min(1, Math.max(0, 0.2 + d[1] * 0.38 + (this.rnd() - 0.5) * 0.42))).multiplyScalar(0.66 + 0.3 * (d[1] * 0.5 + 0.5)); this.leafQuad(C, [t.x * z2, t.y * z2, t.z * z2], [b.x * z2, b.y * z2, b.z * z2], d, c, 0, sway, 1);
+    }
+  }
+  /* ramo de agulhas ou fronde: sai da base e cai na ponta */
+  frond(x, y, z, a, len, wid, drop, c1, c2, sway = 0.05) {
+    const d = [Math.sin(a), -drop, Math.cos(a)], l = Math.hypot(...d), D = d.map((v) => (v / l) * len * 0.5), S = [Math.cos(a) * wid * 0.5, (this.rnd() - 0.5) * wid * 0.35, -Math.sin(a) * wid * 0.5], c = new THREE.Color(c1).lerp(new THREE.Color(c2), this.rnd());
+    this.leafQuad([x + D[0], y + D[1], z + D[2]], S, D, [Math.sin(a) * 0.55, 0.8, Math.cos(a) * 0.55], c, 1, sway);
+  }
+  buildLeaves() { const L = this.leafs; if (!L.i.length) return null; const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', L.p, 3); f('normal', L.n, 3); f('color', L.c, 3); f('fxa', L.f, 2); f('luv', L.u, 3); g.setIndex(L.i); g.computeBoundingSphere(); return g; }
 }
