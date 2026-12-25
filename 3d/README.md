@@ -17,7 +17,10 @@ js/core/      regras, sem tela nem som (roda no Node)
   bots.js       adversários, com as mesmas regras do jogador
 js/render/    desenho (three.js); só lê o estado
   kit.js        oficina de modelagem por código
-  chars.js      campeões e criaturas; anim.js anima
+  chars.js      junta esqueleto, malha e material; guarda uma malha por nível de detalhe (LOD)
+  heroes3d.js   os dez campeões; monsters.js, as nove criaturas; rigs.js, esqueletos e pesos
+  sculpt.js     escultura: rosto, tronco, mãos, pregas, capas, mechas (densidade por setDetail)
+  anim.js       animação por código
   items3d.js    armas e itens; também geram os ícones
   props.js      construções e objetos; scene.js monta a ilha
   fx.js         efeitos; view.js liga simulação, câmera e tela

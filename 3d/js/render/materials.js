@@ -48,7 +48,7 @@ export function outlineMat(w = 0.016) {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 snor; uniform float uW; varying vec3 vW;').replace('#include <begin_vertex>', 'vec3 transformed = position + snor*uW; if (dot(snor,snor) < 0.2) transformed = vec3(0.0,-99.0,0.0);')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 snor; uniform float uW; varying vec3 vW;').replace('#include <begin_vertex>', 'vec3 transformed = position + snor*uW; if (dot(snor,snor) < 0.0004) transformed = vec3(0.0,-99.0,0.0);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vW = (modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uLine; uniform float uGhost; varying vec3 vW; uniform sampler2D tMist; uniform vec3 uMistCol;\nfloat ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }`)
       .replace('#include <opaque_fragment>', `if (uGhost < 0.99 && ign(gl_FragCoord.xy) > uGhost) discard; outgoingLight = uLine;\n#include <opaque_fragment>\n${MIST_F}`);

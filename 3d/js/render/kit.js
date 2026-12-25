@@ -70,17 +70,25 @@ export function sheet(f, nu = 8, nv = 6, back = false) {
 }
 
 /* ---------- montagem ---------- */
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V(), _s = new V(), _v = new V(), _n = new V(), _c = new THREE.Color(), _c2 = new THREE.Color(), _nm = new THREE.Matrix3();
+/* espessura média da peça (área / diagonal): peças finas ganham contorno fino, para não virarem borrão preto */
+const thick = new WeakMap(), _a = new V(), _b = new V(), _g = new V();
+function thickness(geo) {
+  if (thick.has(geo)) return thick.get(geo);
+  const P = geo.attributes.position, I = geo.index && geo.index.array, n = I ? I.length : P.count; let A = 0;
+  for (let i = 0; i < n; i += 3) { const a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, c = I ? I[i + 2] : i + 2; _g.fromBufferAttribute(P, a); _a.fromBufferAttribute(P, b).sub(_g); _b.fromBufferAttribute(P, c).sub(_g); A += _a.cross(_b).length() / 2; }
+  geo.computeBoundingBox(); const t = A / Math.max(1e-6, geo.boundingBox.min.distanceTo(geo.boundingBox.max)); thick.set(geo, t); return t;
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V(), _s = new V(), _v = new V(), _n = new V(), _c = new THREE.Color(), _c2 = new THREE.Color(), _nm = new THREE.Matrix3(), _pc = [0, 0, 0], _Y = new V(0, 1, 0), _d = new V();
 export class Kit {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.nl = []; this.si = []; this.sw = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.bones = null; this.lights = []; this.flames = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.nl = []; this.li = []; this.si = []; this.sw = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.bones = null; this.lights = []; this.flames = []; }
   get top() { return this.stack[this.stack.length - 1]; }
   at(x, y, z, ry = 0, s = 1, f, rx = 0, rz = 0) { this.stack.push(new THREE.Matrix4().multiplyMatrices(this.top, new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new V(...s) : new V(s, s, s)))); f(this); this.stack.pop(); return this; }
   add(geo, color, o = {}) {
     const [x, y, z] = o.p || [0, 0, 0], [rx, ry, rz] = o.r || [0, 0, 0], s = o.s ?? 1;
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s));
+    _m.compose(_p.set(x, y, z), o.dir ? _q.setFromUnitVectors(_Y, _d.set(...o.dir).normalize()) : _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s));
     _m.premultiply(this.top); _nm.getNormalMatrix(_m);
     const P = geo.attributes.position, Nn = geo.attributes.normal, base = this.pos.length / 3, flip = _m.determinant() < 0;
-    let lo = 1e9, hi = -1e9; const tmp = [];
+    const olf = typeof o.ol === 'function' ? o.ol : null; let ol = o.cloth ? 0 : olf ? 1 : this.bones ? o.ol ?? Math.min(1, Math.max(0, (thickness(geo) * Math.cbrt(Math.abs(_m.determinant()))) / 0.36)) : 1; if (ol < 0.11) ol = 0; let lo = 1e9, hi = -1e9; const tmp = [];
     for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(_m); tmp.push(_v.x, _v.y, _v.z); if (_v.y < lo) lo = _v.y; if (_v.y > hi) hi = _v.y; }
     const ao = o.ao ?? 0.3, h = Math.max(1e-4, hi - lo); _c.set(color); if (o.top) _c2.set(o.top);
     const jit = o.jit ? 1 + (Math.abs(Math.sin(base * 12.9898 + x * 78.233 + z * 37.7) * 43758.5453) % 1 - 0.5) * o.jit : 1;
@@ -88,12 +96,15 @@ export class Kit {
       const X = tmp[i * 3], Y = tmp[i * 3 + 1], Z = tmp[i * 3 + 2], t = (Y - lo) / h;
       this.pos.push(X, Y, Z); _n.fromBufferAttribute(Nn, i).applyMatrix3(_nm).normalize(); this.nor.push(_n.x, _n.y, _n.z);
       let r = _c.r, g = _c.g, b = _c.b; if (o.top) { const k = o.topPow ? t ** o.topPow : t; r += (_c2.r - r) * k; g += (_c2.g - g) * k; b += (_c2.b - b) * k; }
+      if (o.paint) { _pc[0] = r; _pc[1] = g; _pc[2] = b; o.paint(X, Y, Z, _pc); r = _pc[0]; g = _pc[1]; b = _pc[2]; }
       const l = (1 - ao * (1 - t) ** 1.5) * jit; this.col.push(r * l, g * l, b * l);
-      this.nl.push(o.cloth ? 1 : 0); this.fx.push(o.glow || 0, o.sway ? o.sway * (o.swayAll ? 1 : t) : 0);
+      this.nl.push(olf ? olf(X, Y, Z) : ol); this.fx.push(o.glow || 0, o.sway ? o.sway * (o.swayAll ? 1 : t) : 0);
       if (this.bones) { const w = typeof o.bone === 'function' ? o.bone(X, Y, Z) : [o.bone || 'chest']; const a = this.bones[w[0]], bb = this.bones[w[1] ?? w[0]], k = w[2] ?? 0; this.si.push(a, bb, 0, 0); this.sw.push(1 - k, k, 0, 0); }
     }
+    const outl = this.bones && ol > 0; this.i0 = this.idx.length;
     if (geo.index) { const I = geo.index.array; for (let i = 0; i < I.length; i += 3) flip ? this.idx.push(base + I[i], base + I[i + 2], base + I[i + 1]) : this.idx.push(base + I[i], base + I[i + 1], base + I[i + 2]); }
     else for (let i = 0; i < P.count; i += 3) flip ? this.idx.push(base + i, base + i + 2, base + i + 1) : this.idx.push(base + i, base + i + 1, base + i + 2);
+    if (outl) { const n0 = this.i0; for (let i = n0; i < this.idx.length; i++) this.li.push(this.idx[i]); }
     return this;
   }
   /* pano de duas faces com cor de forro */
@@ -106,10 +117,12 @@ export class Kit {
     if (this.bones) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); f('skinWeight', this.sw, 4); }
     g.setIndex(this.idx);
     if (outline) { // normais suavizadas por posição, para o contorno não abrir nas quinas
-      const map = new Map(), out = new Float32Array(this.nor.length), key = (i) => `${Math.round(this.pos[i * 3] * 500)},${Math.round(this.pos[i * 3 + 1] * 500)},${Math.round(this.pos[i * 3 + 2] * 500)}`;
+      const map = new Map(), N3 = this.pos.length / 3, out = new Float32Array(this.nor.length), key = (i) => (Math.round(this.pos[i * 3] * 700) + 32768) * 4294967296 + (Math.round(this.pos[i * 3 + 1] * 700) + 32768) * 65536 + (Math.round(this.pos[i * 3 + 2] * 700) + 32768);
       for (let i = 0; i < this.pos.length / 3; i++) { const k = key(i), v = map.get(k) || [0, 0, 0]; v[0] += this.nor[i * 3]; v[1] += this.nor[i * 3 + 1]; v[2] += this.nor[i * 3 + 2]; map.set(k, v); }
-      for (let i = 0; i < this.pos.length / 3; i++) { const v = this.nl[i] ? [0, 0, 0] : map.get(key(i)), l = Math.hypot(...v) || 1; out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
+      for (let i = 0; i < this.pos.length / 3; i++) { const w = this.nl[i], v = w ? map.get(key(i)) : [0, 0, 0], l = (Math.hypot(v[0], v[1], v[2]) || 1) / (w || 1); out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
       g.setAttribute('snor', new THREE.BufferAttribute(out, 3));
+      /* o contorno usa os mesmos vértices, mas só os triângulos das peças grossas */
+      const lg = new THREE.BufferGeometry(); for (const n of ['position', 'snor', 'skinIndex', 'skinWeight']) if (g.attributes[n]) lg.setAttribute(n, g.attributes[n]); lg.setIndex(this.li); g.userData.line = lg;
     }
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;

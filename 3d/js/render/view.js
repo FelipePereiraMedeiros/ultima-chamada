@@ -5,7 +5,7 @@ import { ITEMS } from '../core/data.js';
 import { regionAt, PIT } from '../core/world.js';
 import { clamp, lerp, angDiff, smooth, TAU } from '../core/util.js';
 import { buildStage } from './scene.js';
-import { makeChar } from './chars.js';
+import { makeChar, setLod, LOD } from './chars.js';
 import { animate } from './anim.js';
 import { makeWeapon, itemGeo, iconSheet, glowOf } from './items3d.js';
 import { makeFx, FXC } from './fx.js';
@@ -13,15 +13,16 @@ import { U, charMat, outlineMat, plainMat } from './materials.js';
 import { Kit, cyl, cylf, gem, box, tor, sph, sheet, rock } from './kit.js';
 
 export const QUALITY = {
-  baixa: { pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 0, parts: 900, fx: 0.5, bloom: false, aa: false },
-  media: { pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 2, parts: 1800, fx: 0.8, bloom: false, aa: true },
-  alta: { pr: 2, shadow: 2048, shR: 25, bump: 1, grass: 1.2, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
+  /* near/far: densidade da malha dos campeões na escolha e na partida */
+  baixa: { near: 0.42, far: 0.22, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 0, parts: 900, fx: 0.5, bloom: false, aa: false },
+  media: { near: 0.85, far: 0.4, pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 2, parts: 1800, fx: 0.8, bloom: false, aa: true },
+  alta: { near: 1, far: 0.6, pr: 2, shadow: 2048, shR: 25, bump: 1, grass: 1.2, mist: 5, lights: 5, parts: 3200, fx: 1, bloom: true, aa: true },
 };
-const V3 = THREE.Vector3;
+const V3 = THREE.Vector3, _t = new V3();
 
 export class View {
   constructor(canvas, over, qual) {
-    this.canvas = canvas; this.over = over; this.ctx = over.getContext('2d'); this.Q = QUALITY[qual] || QUALITY.media;
+    this.canvas = canvas; this.over = over; this.ctx = over.getContext('2d'); this.Q = QUALITY[qual] || QUALITY.media; LOD.near = this.Q.near; LOD.far = this.Q.far;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: this.Q.aa && !this.Q.bloom, powerPreference: 'high-performance', stencil: false }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.shadowMap.enabled = this.Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(40, 1, 0.5, 700); this.units = new Map(); this.projs = new Map(); this.zones = new Map(); this.traps = new Map(); this.lobs = []; this.nums = []; this.onEvent = () => {}; this.zoom = 1; this.shake = 0; this.focus = new V3(0, 1, 0); this.time = 0; this.scale = 1; this.ft = 16; this.slow = 0; this.calm = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,7 +83,8 @@ export class View {
   menuFrame(dt, sel, mode) {
     this.time += dt; const t = this.time, f = this.brazier, c = this.mc; this.stage.update(c.x, c.z, t); U.uHero.value.set(0, -50, 0); U.uHole.value.w = 0;
     if (Math.random() < dt * 60) { this.fx.burst(2, f.x, f.y + 1.95, f.z, { c: [0xffd070, 0xff6a20], v: 0.5, up: 3.0, r: 0.55, size: 0.55, life: 0.9, grav: 1.5, solid: 0.02 }); } if (Math.random() < dt * 14) this.fx.burst(1, f.x, f.y + 2.6, f.z, { c: 0xffb050, v: 0.8, up: 2.6, r: 0.4, size: 0.09, life: 2.4, grav: 0.4 }); this.menuL.intensity = 62 + Math.sin(t * 11) * 6 + Math.sin(t * 23) * 4;
-    this.mch.forEach((h, i) => { const on = mode === 'select' && i === sel, near = mode !== 'select' || on; h.g.visible = near || true; animate(h, dt, { v: 0, time: t, wt: ITEMS[HEROES[i].start].wt, cast: on && this.pose > 0 ? { p: 1 - this.pose + 0.2, aim: HEROES[i].q.aim } : null }); if (on) h.g.rotation.y = lerp(h.g.rotation.y, this.turn ?? 0.25, Math.min(1, dt * 8)); }); if (this.pose > 0) this.pose -= dt * 0.8;
+    this.mch.forEach((h, i) => { const on = mode === 'select' && i === sel; h.near = on ? (h.near || 0) + 1 : 0; if (h.near === 3) setLod(h, LOD.near); else if (!on) setLod(h, LOD.far); _t.copy(h.home).project(this.cam); h.g.visible = on || (Math.abs(_t.x) < 1.5 && _t.z < 1); // fora do quadro não gasta malha nem sombra
+      animate(h, dt, { v: 0, time: t, wt: ITEMS[HEROES[i].start].wt, cast: on && this.pose > 0 ? { p: 1 - this.pose + 0.2, aim: HEROES[i].q.aim } : null }); if (on) h.g.rotation.y = lerp(h.g.rotation.y, this.turn ?? 0.25, Math.min(1, dt * 8)); }); if (this.pose > 0) this.pose -= dt * 0.8;
     let p, l, off = [0, 0]; const port = this.portraitMode, asp = this.w / this.h;
     if (mode === 'select') { const h = this.mch[sel].home, d = port ? 8.4 : 5.9; const dx = h.x - c.x; p = new V3(h.x + dx * 0.12 + 0.2, h.y + 1.7, h.z + d); l = new V3(h.x, h.y + 1.02, h.z); off = port ? [0, 0.262] : [this.h < 480 ? 0.26 : 0.19, 0.0]; }
     else { const s = this.calm ? 0 : Math.sin(t * 0.13), d = port ? 14.5 : clamp(17 / asp + 1.5, 9.5, 15); p = new V3(c.x + s * 1.6, 2.7 + f.y * 0.4, c.z + d); l = new V3(c.x, port ? 2.9 : 2.6, c.z - 3); off = port ? [0, 0.02] : [0, 0.0]; }
