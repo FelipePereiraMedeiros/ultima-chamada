@@ -140,3 +140,4 @@ export const BOX = {
   espolio(k, open) { k.add(sph(0.42, 11, 8), 0x5a3a4a, { p: [0, 0.26, 0], s: [1.1, open ? 0.45 : 0.7, 0.9] }); k.add(box(0.7, 0.12, 0.14, 0.03), 0xb87a3c, { p: [0, open ? 0.35 : 0.5, 0.05], ao: 0 }); k.add(gem(0.09, 0.2, 5), 0xffc05a, { p: [0.12, 0.4, 0.3], glow: open ? 0 : 1.4, ao: 0 }); k.add(cyl(0.035, 0.035, 0.9, 6), 0x9aa4b2, { p: [-0.25, 0.4, 0], r: [0.5, 0, 0.9] }); },
   reliquia(k, open) { k.add(cylf(0.6, 0.8, 0.35, 8), 0x5a5470, { p: [0, 0.15, 0] }); k.add(cylf(0.38, 0.5, 0.5, 8), 0x6e6886, { p: [0, 0.55, 0] }); if (!open) { k.add(gem(0.26, 0.8, 6), 0xffb03a, { p: [0, 1.15, 0], glow: 2.2, ao: 0 }); k.add(tor(0.42, 0.04, 20, 5), gold, { p: [0, 1.3, 0], r: [1.2, 0, 0], ao: 0 }); } },
 };
+export const BITS = { wall, ivy, leaf, column, torch, window_, box, cyl, sph, tor, tube, lathe, rock, dome, wood, woodD, stone, stoneD, stoneL, iron, gold, bone };

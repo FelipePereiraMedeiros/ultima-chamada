@@ -1,37 +1,41 @@
-# Última Chama 3D — Ilha de Vharun
+# Última Chama — Ilha de Vharun
 
-Reconstrução em 3D do protótipo `ultima-chamada`: sobrevivência com exploração e forja, em tempo real, contra nove adversários.
+Masmorra em primeira pessoa com battle royale por turnos, em 3D, no navegador. Dez amaldiçoados, 16 regiões, cada uma um labirinto próprio.
 Página estática, sem etapa de build: sirva a pasta por HTTP e abra `index.html`.
+A versão anterior (tempo real, câmera de cima) está no histórico deste ramo, no commit `81ed78c`.
+
+## Regras, e o que veio do Black Survival
+
+- O mundo só avança quando o jogador age. Cada ação tem custo em turnos; todos pagam o mesmo.
+- Vigor: vasculhar 3, mudar de região 5; sem vigor, a diferença sai da vida, em dobro.
+- Vasculhar o chão passa por etapas: armadilha, alguém escondido, item, experiência. Recipientes têm item garantido.
+- Posturas (atento, ofensivo, furtivo), ferimentos em quatro partes do corpo, maestria de arma.
+- A cada sino, regiões condenadas somem na névoa e as próximas são anunciadas, até restar uma.
+- Diferente do original: aqui se anda casa a casa dentro da região, com giros de 90°, e o alcance das armas conta em casas.
+
+Os números ficam em `R_` (js/core/turn.js), `TW`, `W`, `H` e `TM` (js/core/moves.js).
 
 ## Estrutura
 
 ```
 js/core/      regras, sem tela nem som (roda no Node)
   data.js       itens, receitas, regiões e criaturas (do protótipo)
-  heroes.js     os dez amaldiçoados e seus desejos
-  kits.js       armas, habilidades e golpes das criaturas, descritos como dados
-  world.js      relevo, objetos, colisão, estradas, recipientes e matos
-  nav.js        busca de caminho (A*)
-  planner.js    o que falta para forjar cada peça
-  sim.js        partida: combate, névoa, saque, forja; estado em JSON puro
-  bots.js       adversários, com as mesmas regras do jogador
+  heroes.js     os dez amaldiçoados e seus desejos; kits.js, nomes e efeitos das habilidades
+  moves.js      armas, habilidades e golpes por turno, descritos como dados
+  maps.js       os 16 labirintos, passagem entre regiões, caminho e linha de visão
+  turn.js       a partida: ações, combate, busca, forja, névoa; estado em JSON puro
+  foes.js       adversários e criaturas; planner.js, o que falta para forjar cada peça
 js/render/    desenho (three.js); só lê o estado
-  kit.js        oficina de modelagem por código
-  chars.js      junta esqueleto, malha e material; guarda uma malha por nível de detalhe (LOD)
-  heroes3d.js   os dez campeões; monsters.js, as nove criaturas; rigs.js, esqueletos e pesos
-  sculpt.js     escultura: rosto, tronco, mãos, pregas, capas, mechas (densidade por setDetail)
-  anim.js       animação por código
-  items3d.js    armas e itens; também geram os ícones
-  texgen.js     texturas pintadas na placa de vídeo ao abrir (chão, madeira, pedra, casca, folhas)
-  cover.js      grama, flores e miudezas que acompanham a câmera, com custo fixo
-  props.js      construções e objetos; scene.js monta a ilha
-  fx.js         efeitos; view.js liga simulação, câmera e tela
+  hall.js       monta a região atual e só desenha o que se vê da casa; themes.js, paredes, chão e luz de cada uma
+  view.js       câmera, mãos, personagens e a encenação dos turnos
+  kit.js, props.js, texgen.js, materials.js, fx.js, items3d.js   modelagem, objetos, texturas, efeitos e itens por código
+  chars.js, heroes3d.js, monsters.js, rigs.js, sculpt.js, anim.js   personagens e animação
 js/ui/ js/input.js js/audio.js js/main.js
 ```
 
 ## Testes
 
-`node tests/world.mjs` confere se todo ponto da ilha é alcançável.
-`node tests/match.mjs 60` joga partidas completas sem tela e mostra duração, vitórias por campeão e se salvar e retomar dá o mesmo resultado.
-`node tests/play.mjs 390 844 m media` percorre o jogo no navegador e tira prints (precisa do Playwright).
-`node tests/perf.mjs media` compara o custo do quadro entre versões; `tests/prof.mjs` separa por camada.
+`node tests/match.mjs 60` joga partidas inteiras sem tela: duração, vitórias por campeão, retomada idêntica.
+`node tests/nivel.mjs 60` põe a inteligência dos adversários no lugar do jogador e mede vitórias por dificuldade.
+`node tests/play.mjs 390 844 m media` joga no navegador e tira prints (Playwright); `CENAS=paineis,armas,auto,perf` escolhe o que rodar.
+`node tests/edge.mjs` confere telas pequenas, salvar e retomar, morrer, assistir e vencer.

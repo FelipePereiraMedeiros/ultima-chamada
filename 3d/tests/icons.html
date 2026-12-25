@@ -1,5 +1,0 @@
-<!doctype html><body style="margin:0;background:#23302e"><script type="module">
-import * as THREE from '../js/vendor/three.module.min.js'; import {iconSheet} from '../js/render/items3d.js'; import {U} from '../js/render/materials.js';
-const r=new THREE.WebGLRenderer({antialias:true});const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;U.tMist.value=t;
-const g=iconSheet(r);let s;const t0=performance.now();while(!(s=g.next()).done);console.log('ms',performance.now()-t0);document.body.append(s.value.canvas);window.ok=1;
-</script>

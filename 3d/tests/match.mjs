@@ -1,22 +1,8 @@
-import { createMatch, resumeMatch } from '../js/core/sim.js';
-import { HEROES } from '../js/core/kits.js';
-import { ITEMS, SLOTS } from '../js/core/data.js';
-const n=+(process.argv[2]||20), wins={}, ranks={}, dur=[]; let t0=performance.now(), tiers=[0,0,0,0,0], lvls=[], causes={mist:0,champ:0,mon:0}, arm=0, bad=0, alive={};
-for(let s=1;s<=n;s++){
-  const m=createMatch({seed:s*7919,allBots:true}); let S=m.S, steps=0, dts=1/30; let pos={};
-  while(!S.over&&S.now<1500){m.step(dts);steps++;
-    if(steps%300===0){for(const id of S.champs){const u=S.units[id];if(!u.alive)continue;if(!isFinite(u.x+u.z+u.hp)){console.log('NaN',u.name,S.now);process.exit(1)}
-      const p=pos[id];if(p&&Math.hypot(p.x-u.x,p.z-u.z)<0.3&&!u.rest&&!u.act&&S.now-u.fightAt>6)bad++;pos[id]={x:u.x,z:u.z};}
-      const k=Math.round(S.now/60);(alive[k]=alive[k]||[]).push(m.champs().length);}
-    for(const e of m.drain())if(e.t==='death'&&!e.mon)causes[e.by?(S.units[e.by].kind==='c'?'champ':'mon'):'mist']++;}
-  dur.push(S.now); if(!S.over)console.log('sem fim',s);
-  for(const id of S.champs){const u=S.units[id];tiers[ITEMS[u.equip.arma].r]++;lvls.push(u.level);arm+=SLOTS.filter(k=>k!=='arma'&&u.equip[k]).length;const h=HEROES[u.hero].s;(ranks[h]=ranks[h]||[]).push(u.rank);if(u.rank===1)wins[h]=(wins[h]||0)+1;}
-}
-const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);
-console.log('partidas',n,'s/partida',((performance.now()-t0)/n/1000).toFixed(2),'duração',av(dur),Math.min(...dur)|0,Math.max(...dur)|0);
-console.log('mortes',causes,'parados',bad); console.log('arma por degrau',tiers.map(x=>(x/n).toFixed(1)).join(' '),'nível',av(lvls),'peças',(arm/n/10).toFixed(1));
-console.log('vivos por minuto',Object.entries(alive).map(([k,a])=>k+':'+av(a)).join(' '));
-console.log(Object.keys(ranks).map(h=>`${h} pos ${av(ranks[h])} v ${wins[h]||0}`).join(' | '));
-if(!process.argv[3]){ // salvar e retomar tem de dar o mesmo resultado
-  const a=createMatch({seed:5,allBots:true});for(let i=0;i<3000;i++)a.step(1/30);const b=resumeMatch(JSON.parse(JSON.stringify(a.S)));for(let i=0;i<3000;i++){a.step(1/30);b.step(1/30);}
-  const f=x=>x.S.champs.map(i=>x.U(i).hp.toFixed(3)).join();console.log('retomada idêntica:',f(a)===f(b));}
+/* partidas inteiras sem tela: duração, quem vence, como se morre, retomada idêntica */
+import { createMatch, resumeMatch } from '../js/core/turn.js'; import { HEROES } from '../js/core/moves.js'; import { ITEMS } from '../js/core/data.js'; import { regionMap, GS } from '../js/core/maps.js';
+const N = +(process.argv[2] || 40), win = {}, rk = {}, by = {}, T = []; let tier = [0, 0, 0, 0, 0], lv = 0, evs = {}, none = 0, first = [], mk = 0;
+if (process.argv[3]) for (let r = 0; r < 16; r++) { const m = regionMap(r); console.log(r, m.boxes.length, m.marks.map((q) => q.k).join()); for (let y = 0; y < GS; y++) { let a = '', b = ''; for (let x = 0; x < GS; x++) { const c = y * GS + x; a += (m.solid[c] ? '##' : m.boxes.some((q) => q.c === c) ? '[]' : '  ') + (m.E[c] ? '|' : ' '); b += m.S[c] ? '--+' : '  +'; } console.log(a + '\n' + b); } }
+const t0 = Date.now();
+for (let i = 0; i < N; i++) { const s = createMatch({ seed: 1000 + i, allBots: true, hero: i % 10 }); let n = 0, f = 0; while (!s.S.over && n++ < 900) { s.tick(); for (const e of s.drain()) { evs[e.t] = (evs[e.t] || 0) + 1; if (e.t === 'death' && s.U(e.u)?.kind === 'c' && !f) f = s.S.t; } } T.push(s.S.t); first.push(f); const w = s.U(s.S.winner); if (!w) { none++; continue; } win[w.name] = (win[w.name] || 0) + 1; tier[ITEMS[w.equip.arma]?.r || 0]++; lv += w.level; for (const id of s.S.champs) { const u = s.U(id); rk[u.name] = (rk[u.name] || 0) + u.rank / N; mk += u.beasts; if (u.by) { const k = u.by.includes('névoa') ? 'nevoa' : HEROES.some((h) => h.de === u.by) ? 'campeao' : 'criatura'; by[k] = (by[k] || 0) + 1; } } }
+T.sort((a, b) => a - b); console.log('ms/partida', (Date.now() - t0) / N, 'turnos min/med/max', T[0], T[N >> 1], T[N - 1], '1ª morte', first.reduce((a, b) => a + b, 0) / N, 'sem vencedor', none); console.log('vitórias', win); console.log('colocação média', Object.fromEntries(Object.entries(rk).map(([k, v]) => [k, +v.toFixed(1)]))); console.log('mortes', by, 'degrau arma', tier, 'nível', lv / N, 'feras/partida', mk / N, evs);
+{ const a = createMatch({ seed: 5, allBots: true }); for (let i = 0; i < 120; i++) a.tick(); const b = resumeMatch(JSON.parse(JSON.stringify(a.S))); for (let i = 0; i < 120; i++) { a.tick(); b.tick(); } console.log('retomada idêntica', JSON.stringify(a.S) === JSON.stringify(b.S)); }

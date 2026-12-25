@@ -1,9 +1,0 @@
-<!doctype html><body style="margin:0;background:#000"><script type="module">
-import * as THREE from '../js/vendor/three.module.min.js'; import {buildStage} from '../js/render/scene.js'; import {center} from '../js/core/world.js'; import {createMatch} from '../js/core/sim.js'; import {U} from '../js/render/materials.js';
-const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.append(r.domElement);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
-const s=new THREE.Scene();const t0=performance.now();const st=buildStage(s,{bump:2,grass:1.2,mist:4,lights:4,shadow:2048,leafShadow:true,shR:+(q.get('sh')||30)},r);console.log('monta ms',performance.now()-t0|0);
-const m=createMatch({seed:3});st.syncBoxes(m.S);st.setTime(+(q.get('t')||0));const ar=new Array(16).fill(0);(q.get('m')||'').split(',').filter(Boolean).forEach(i=>ar[i]=2);(q.get('d')||'').split(',').filter(Boolean).forEach(i=>ar[i]=1);for(let i=0;i<10;i++)st.setMist(ar,null,-1);
-const cam=new THREE.PerspectiveCamera(+(q.get('fov')||38),W/H,.5,700);const render=(fx,fz,d,p)=>{st.update(fx,fz,3.3);const y=st.ground(fx,fz);cam.position.set(fx,y+Math.sin(p)*d,fz+Math.cos(p)*d);cam.lookAt(fx,y+.8,fz);st.sky.position.copy(cam.position);r.render(s,cam);};
-if(q.get('all')){s.fog.near=400;s.fog.far=900;render(0,8,+(q.get('dist')||230),1.02);}else{const c=center(+(q.get('r')||1));render(c.x+(+(q.get('x')||0)),c.z+(+(q.get('z')||0)),+(q.get('dist')||44),+(q.get('p')||.85));}
-console.log('chamadas',r.info.render.calls,'tri',r.info.render.triangles);window.ok=1;
-</script>
