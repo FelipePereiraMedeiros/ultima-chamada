@@ -57,6 +57,13 @@ Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman
 - `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine.
 - `js/real/campeoes.js` carrega os arquivos em segundo plano depois do menu, com o campeão escolhido na frente. Se um faltar, fica o modelo antigo.
 
+## Golpes, projéteis e partículas
+
+- `js/render/atlas.js` desenha a folha de figuras (gota, faísca, chama, lasca, pena, morcego, escaravelho, runa...); `fx.js` anima partículas, marcas no chão, raios, riscos e o clarão que ilumina a sala.
+- `js/render/projeteis.js` guarda o que voa: flecha, virote de prata, orbe, alma, teia, laço, onda, frasco, talhos.
+- `js/render/golpes.js` diz como cada arma, criatura e habilidade aparece, e o que espirra de quem apanha (`FEITO`). Golpe novo: uma entrada em `magia`, com a forma dizendo o que é e a cor só confirmando.
+- `node tests/efeitos.mjs saida.jpg todos` fotografa os 56 ataques em quatro instantes.
+
 ## Testes
 
 `tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
