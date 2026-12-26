@@ -70,6 +70,8 @@ async function boot() {
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = ic(e.dataset.i) + e.innerHTML)); audio.volume(cfg.vol); ui = makeUI(G); ui.init(); makeInput(G); view.onEvent = (e, u, vis) => { sound(e, u, vis); ui.event(e, u); };
   addEventListener('resize', () => { layout(); view.resize(); }); document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (document.hidden) persist(); }); addEventListener('pagehide', persist); addEventListener('pointerdown', () => audio.unlock(), { capture: true });
   $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); persist(); location.reload(); }); G.go('title'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
+  /* os campeões realistas chegam em segundo plano, começando pelo escolhido */
+  const chega = view.reforcos([HEROES[cfg.hero].key, ...HEROES.map((h) => h.key)], (i, cv) => { G.faceURL[i] = cv.toDataURL(); const u = `url(${G.faceURL[i]})`, b = document.querySelector(`#faces [data-v="${i}"]`); if (b) b.style.backgroundImage = u; const m = G.me(); if (m && m.hero === i && $('face')) $('face').style.backgroundImage = u; }); window.prontos = chega;
   if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, regionMap, toward, ok: 1 }); } else requestAnimationFrame(tick);
 }
 boot();

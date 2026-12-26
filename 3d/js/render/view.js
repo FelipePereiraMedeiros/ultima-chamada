@@ -17,9 +17,10 @@ import { Salao } from '../real/salao.js';
 import { Pos } from '../real/pos.js';
 import { Maos } from '../real/maos.js';
 import { fantasma, cabo, armaMat } from '../real/vivos.js';
-import { estudio } from '../real/luz.js';
-import { T0 } from '../real/mat.js';
+import { estudio, usaLuz } from '../real/luz.js';
+import { T0, SH, VP } from '../real/mat.js';
 import { novoEf } from '../real/assets.js';
+import { trazer, campeao } from '../real/campeoes.js';
 import { Kit, cyl, cylf, gem, box, tor, sph, tube, rock } from './kit.js';
 
 /* regiões já refeitas no estilo realista */
@@ -32,12 +33,14 @@ export const QUALITY = {
 };
 const V3 = THREE.Vector3, YAW = [Math.PI, Math.PI / 2, 0, -Math.PI / 2], EYE = 1.62, BACK = 0.5, ease = (t) => t * t * (3 - 2 * t), out = (t) => 1 - (1 - t) ** 3;
 /* pele, manga e punho de cada campeão, para as mãos na tela */
-const HANDS = { criatura: [0x8aa07a, 0x3a3230, 0x6a5a48], mumia: [0xd8c8a0, 0xcabc94, 0xe0b04a], dracula: [0xd8ccd0, 0x1e1822, 0xa01c30], lobisomem: [0x5a4a40, 0x4a3c34, 0x7a5a3e], sereia: [0x9ad0c0, 0x2a7a86, 0xe0c878], helsing: [0xc89a78, 0x4a3426, 0x8a6444], fantasma: [0xe8e0d4, 0x16141c, 0xe8e0d4], medusa: [0x9ab87a, 0x3a6a4a, 0xe0b04a], morgana: [0xd8b8a8, 0x3a2456, 0xb08ae0], noiva: [0xb8c4c8, 0xe8e4dc, 0xc8d4d8] };
+const HANDS = { criatura: [0xa39b74, 0x9a8a6a, 0x8a7048], mumia: [0xb09a70, 0xa89468, 0xd8a040], dracula: [0x9a9298, 0x7a1420, 0xb08a40], lobisomem: [0x3a2e26, 0x33281f, 0x6a6460], sereia: [0x5a9a88, 0x2a7a70, 0x8a7048], helsing: [0x5a3a24, 0x6e4526, 0x4a2e1c], fantasma: [0xe8e0d4, 0x16141c, 0xe8e0d4], medusa: [0x6a7a3a, 0xc8b890, 0xb07a38], morgana: [0x3c3a38, 0x1c3a34, 0xa07a3a], noiva: [0x9aa0a8, 0xcabf9c, 0x7a1824] };
 const posOf = (u) => [u.x * CELL, u.y * CELL];
 
+/* de que distância fotografar cada um para o retrato: quem tem coroa, galhada ou serpentes pede mais espaço */
+const FOCO = { criatura: 1.62, mumia: 1.72, dracula: 1.66, lobisomem: 1.85, sereia: 1.72, helsing: 1.72, fantasma: 1.5, medusa: 1.85, morgana: 1.95, noiva: 1.85 };
 export class View {
   constructor(canvas, over, qual, A = null) {
-    this.A = A;
+    this.A = A; this.C = {};
     this.canvas = canvas; this.over = over; this.ctx = over.getContext('2d'); this.Q = QUALITY[qual] || QUALITY.media; LOD.near = this.Q.near; LOD.far = this.Q.far;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: this.Q.aa && !this.Q.bloom, powerPreference: 'high-performance', stencil: false }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.shadowMap.enabled = this.Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -49,7 +52,7 @@ export class View {
     this.p = new V3(20, EYE, 20); this.tp = new V3(); this.yaw = 0; this.pitch = 0; this.hand = { t: 9, k: '' }; this.fade = 0; this.hurtA = 0;
   }
   *build() {
-    yield 'Erguendo a ilha'; this.real = !!this.A; if (this.real) { this.r.shadowMap.type = THREE.PCFShadowMap; ESTILO.foto = estudio(this.r); this.pos = new Pos(this.r, T0); } this.hall = this.velha = new Hall(this.scene, this.Q, this.r, this.A); this.nevoa = this.scene.fog; this.fx = makeFx(this.scene, () => 0, this.Q);
+    yield 'Erguendo a ilha'; this.real = !!this.A; if (this.real) { this.r.shadowMap.type = THREE.PCFShadowMap; ESTILO.foto = this.est = estudio(this.r); this.pos = new Pos(this.r, T0); } this.hall = this.velha = new Hall(this.scene, this.Q, this.r, this.A); this.nevoa = this.scene.fog; this.fx = makeFx(this.scene, () => 0, this.Q);
     this.loot = new Loot(this.scene, this.fx); yield 'Forjando as armas'; const it = iconSheet(this.r, this.Q.ico || 144); let s; while (!(s = it.next()).done) yield 'Forjando as armas'; this.icons = s.value;
     yield 'Chamando os amaldiçoados'; this.faces = []; for (let i = 0; i < HEROES.length; i++) { this.faces.push(this.portrait(HEROES[i].key)); if (i % 3 === 2) yield 'Chamando os amaldiçoados'; }
     yield 'Preparando o templo'; if (this.A) { ESTILO.foto = null; this.luzes(); } this.buildMenu(); this.buildHands(); this.post(); this.resize();
@@ -57,10 +60,19 @@ export class View {
     if (this.A) { yield 'Acendendo os lustres da Ópera'; this.salao = new Salao(this.scene, this.Q, this.r, this.A); this.maos = new Maos(this.A); this.itemReal = armaMat(novoEf(), false); ESTILO.mat = this.itemReal; this.brilho = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.5, 0.85, 0.3, THREE.LinearSRGBColorSpace) }); }
     yield 'Acendendo a chama'; this.r.compile(this.scene, this.cam);
   }
+  /* o campeão na melhor versão que já chegou */
+  gente(key, cheio, det) { if (this.real && key === 'fantasma') return fantasma(this.A, cheio); const K = this.real && this.C[key]; return K ? campeao(K, cheio) : makeChar(key, false, det); }
+  /* traz os campeões realistas depois do menu, um por vez, e troca quem já está em cena */
+  async reforcos(ordem, avisa) {
+    if (!this.real) return; const lado = { 256: 512, 512: 1024 }[this.Q.tex] && !this.Q.cheio ? { 256: 512, 512: 1024 }[this.Q.tex] : 2048;
+    for (const key of ordem) { if (key === 'fantasma' || this.C[key]) continue; try { this.C[key] = await trazer(key, lado, this.Q.cheio ? 8 : 4); } catch (e) { console.warn('sem', key, e.message); continue; } const i = HEROES.findIndex((h) => h.key === key), v = this.mch[i], c = this.posto(i); c.g.position.copy(v.g.position); c.g.rotation.copy(v.g.rotation); c.home = v.home; this.menu.remove(v.g); v.free(); this.menu.add(c.g); this.mch[i] = c; this.faces[i] = this.portrait(key); avisa(i, this.faces[i]); await new Promise((r) => setTimeout(r, 60)); }
+  }
+  /* campeão com a arma de partida na mão, para o menu */
+  posto(i) { const h = HEROES[i], c = this.gente(h.key, this.Q.cheio), w = makeWeapon(h.start, c.mat, c.line && c.line.material); if (c.novo) w.children[0].geometry = cabo(h.start); c.bones.haR.add(w); return c; }
   portrait(key) {
-    const real = this.real, S = real ? 256 : 160, sc = new THREE.Scene(), c = real && key === 'fantasma' ? fantasma(this.A, true) : makeChar(key, false, real ? LOD.near : LOD.far), rt = new THREE.WebGLRenderTarget(S, S, { samples: 4, colorSpace: THREE.SRGBColorSpace }), cam = new THREE.PerspectiveCamera(22, 1, 0.1, 20); sc.add(c.g); c.g.rotation.y = -0.3; animate(c, 1, { v: 0, time: 1 });
-    if (ESTILO.foto) { sc.environment = ESTILO.foto.env; sc.environmentIntensity = 0.42; if (c.somb) c.somb.visible = false; const a = new THREE.DirectionalLight(0xffc48c, 2.6), b = new THREE.DirectionalLight(0x86a8ff, 2.4); a.position.set(-3, 2.2, 2.2); b.position.set(3, 1.6, -2.4); sc.add(a, b); } else { sc.add(new THREE.HemisphereLight(0xd8e0ff, 0x7a5a5a, 2.2)); const d = new THREE.DirectionalLight(0xffe4c8, 3); d.position.set(-2, 3, 4); sc.add(d); } const y = 1.66 * c.scale + (key === 'morgana' ? 0.1 : key === 'medusa' ? 0.12 : 0.02); const lg = c.novo ? 1.5 : 2.6, yy = y - (c.novo ? 0.085 : 0); cam.position.set(0, yy + 0.12, lg); cam.lookAt(0, yy - 0.02, 0);
-    const r = this.r; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); const b = new Uint8Array(S * S * 4); r.readRenderTargetPixels(rt, 0, 0, S, S, b); r.setRenderTarget(null); rt.dispose(); c.free();
+    const real = this.real, S = real ? 256 : 160, sc = new THREE.Scene(), c = this.gente(key, true, real ? LOD.near : LOD.far), rt = new THREE.WebGLRenderTarget(S, S, { samples: 4, colorSpace: THREE.SRGBColorSpace }), cam = new THREE.PerspectiveCamera(22, 1, 0.1, 20); sc.add(c.g); c.g.rotation.y = -0.3; animate(c, 1, { v: 0, time: 1 });
+    const volta = this.est && SH.value.map((v) => v.clone()); if (this.est) { usaLuz(sc, this.est, 0.8); SH.value.forEach((v) => v.multiplyScalar(0.95)); VP.value.forEach((v) => v.set(0, -1e4, 0)); if (c.somb) c.somb.visible = false; const a = new THREE.DirectionalLight(0xffcf9c, 4.4), b = new THREE.DirectionalLight(0x86a8ff, 3.4); a.position.set(-3, 2.2, 2.2); b.position.set(3, 1.6, -2.4); sc.add(a, b); } else { sc.add(new THREE.HemisphereLight(0xd8e0ff, 0x7a5a5a, 2.2)); const d = new THREE.DirectionalLight(0xffe4c8, 3); d.position.set(-2, 3, 4); sc.add(d); } const y = 1.66 * c.scale + (key === 'morgana' ? 0.1 : key === 'medusa' ? 0.12 : 0.02); let lg = 2.6, yy = y; if (c.novo) { c.g.updateMatrixWorld(true); lg = FOCO[key] || 1.6; yy = new V3().setFromMatrixPosition(c.bones.head.matrixWorld).y + 0.075 + (lg - 1.5) * 0.09; } cam.position.set(0, yy + 0.12, lg); cam.lookAt(0, yy - 0.02, 0);
+    const r = this.r; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); const b = new Uint8Array(S * S * 4); r.readRenderTargetPixels(rt, 0, 0, S, S, b); r.setRenderTarget(null); rt.dispose(); c.free(); if (volta) SH.value.forEach((v, i) => v.copy(volta[i]));
     const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(b.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); return cv;
   }
 
@@ -101,7 +113,7 @@ export class View {
     const g = (this.menu = new THREE.Group()), cx = 20, cz = 17.4; this.mc = { x: cx, z: cz };
     const k = new Kit(); k.add(cylf(1.25, 1.5, 0.35, 10), 0x6e6886, { p: [0, 0.15, 0] }); k.add(cylf(0.42, 0.7, 1.0, 8), 0x5a5470, { p: [0, 0.8, 0] }); k.add(cylf(0.95, 0.4, 0.55, 10), 0xc98a3a, { p: [0, 1.5, 0] }); k.add(tor(0.93, 0.07, 22, 6), 0xf0c060, { p: [0, 1.78, 0], r: [1.57, 0, 0], ao: 0 }); for (let i = 0; i < 9; i++) k.add(rock(i % 5), 0x3a2426, { p: [Math.sin(i * 2.3) * 0.5, 1.78, Math.cos(i * 2.3) * 0.5], s: 0.24, ao: 0 });
     const b = new THREE.Mesh(k.build(), plainMat); b.position.set(cx, 0, cz - 1.5); b.castShadow = b.receiveShadow = true; g.add(b); this.brazier = b.position;
-    this.mch = HEROES.map((h, i) => { const c = this.real && h.key === 'fantasma' ? fantasma(this.A, this.Q.cheio) : makeChar(h.key), s = i % 2 ? 1 : -1, n = Math.floor(i / 2), a = s * (0.3 + n * 0.16); c.g.position.set(cx + s * (1.75 + n * 1.12), 0, cz + 0.5 - n * 1.05); c.g.rotation.y = -a * 0.5; const w = makeWeapon(h.start, c.mat, c.line && c.line.material); if (c.novo) w.children[0].geometry = cabo(h.start); c.bones.haR.add(w); g.add(c.g); c.home = c.g.position.clone(); return c; });
+    this.mch = HEROES.map((h, i) => { const c = this.posto(i), s = i % 2 ? 1 : -1, n = Math.floor(i / 2), a = s * (0.3 + n * 0.16); c.g.position.set(cx + s * (1.75 + n * 1.12), 0, cz + 0.5 - n * 1.05); c.g.rotation.y = -a * 0.5; g.add(c.g); c.home = c.g.position.clone(); return c; });
     this.scene.add(g); this.mpos = new V3(cx, 3, cz + 14); this.mlook = new V3(cx, 2, cz - 3); this.moff = [0, 0];
   }
   setMenu(on) { this.menu.visible = on; this.inMenu = on; this.hands.visible = !on; this.resize(); this.ctx.clearRect(0, 0, this.w, this.h); if (on) { this.clearMatch(); if (this.A) { const u = this.A.ef; u.uGhost.value = 1; u.uStone.value = u.uFlash.value = 0; u.uTint.value.setRGB(0, 0, 0); } this.palco(-1); this.hall.night = 0.35; this.hall.enter(9); this.hall.look([at(5, 4), at(3, 5), at(7, 5)], (m) => m.elements[14] < 21); for (const k in this.hall.kinds) this.hall.kinds[k].count = 0; this.scene.fog.near = 14; this.scene.fog.far = 60; this.mt = 0; } else { this.cam.clearViewOffset(); this.moff = [0, 0]; } }
@@ -152,7 +164,7 @@ export class View {
   who() { return this.sim.U(this.watch); }
   snapCam(u) { const [x, z] = posOf(u); this.p.set(x, EYE, z); this.yaw = YAW[u.dir]; this.look(); }
   look() { const u = this.who(), c = at(u.x, u.y), a = at(clamp(Math.round(this.p.x / CELL), 0, GS - 1), clamp(Math.round(this.p.z / CELL), 0, GS - 1)); this.hall.look(a === c ? [c] : [c, a]); }
-  rec(u) { let r = this.units.get(u.id); if (r) return r; const mon = u.kind === 'm', ch = this.real && !mon && HEROES[u.hero].key === 'fantasma' ? fantasma(this.A, this.Q.cheio) : makeChar(mon ? u.mon : HEROES[u.hero].key, mon); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.95 * ch.scale) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
+  rec(u) { let r = this.units.get(u.id); if (r && !r.ch.novo && this.C[r.ch.id] && u.kind === 'c' && !this.queue.length && r.swingT > 1 && u.alive) { this.scene.remove(r.ch.g); r.ch.free(); this.units.delete(u.id); r = null; } if (r) return r; const mon = u.kind === 'm', ch = mon ? makeChar(u.mon, true) : this.gente(HEROES[u.hero].key, this.Q.cheio); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.95 * ch.scale) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
 
   /* espalha os eventos de um turno no tempo; devolve quanto dura */
   play(list) {

@@ -48,6 +48,15 @@ Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função 
 - `vivos.js`: o Fantasma realista com os ossos do jogo e o material novo dos outros personagens; `maos.js`: luvas, tocha e arma na mão; `pos.js`: brilho, exposição e bordas.
 - A sombra da tocha é refeita a cada 2 quadros em movimento e a cada 8 parado, só com as paredes próximas.
 
+## Campeões
+
+Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman CC0); o Fantasma tem gerador próprio. Cada um é uma malha com um material: `real3d/c/<id>.bin` (malha cheia, leve e de sombra, com pesos), `<id>_c.webp` (cor) e `<id>_n.webp` (relevo, aspereza e metal). O relevo miúdo de lã, couro, escama e pena é comum a todos (`det.webp`).
+
+- `gente.py`: corpo, rosto, tintas, pano simulado, fios, pesos dos ossos e gravação. `roupas.py` e `camadas.py`: peças e relevos.
+- `faz.sh dracula` refaz um campeão; `fila.sh a b c` refaz vários em sequência (2 a 7 minutos cada, não rodar junto com o navegador).
+- `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine.
+- `js/real/campeoes.js` carrega os arquivos em segundo plano depois do menu, com o campeão escolhido na frente. Se um faltar, fica o modelo antigo.
+
 ## Testes
 
 `tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
