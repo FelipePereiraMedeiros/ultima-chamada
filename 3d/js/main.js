@@ -6,6 +6,7 @@ import { ITEMS, AREAS } from './core/data.js';
 import { GATE, beside, regionMap, toward } from './core/maps.js';
 import { route } from './core/foes.js';
 import { View, QUALITY } from './render/view.js';
+import { carrega } from './real/assets.js';
 import { makeUI } from './ui/ui.js';
 import { ic } from './ui/icons.js';
 import { makeInput } from './input.js';
@@ -61,8 +62,9 @@ function advance(dt) {
 }
 async function boot() {
   const bar = $('bar'), msg = $('msg'), nx = () => new Promise((r) => setTimeout(r, 0)); await nx(); await nx(); layout();
-  try { view = new View($('gl'), $('ov'), cfg.qual); } catch (e) { msg.textContent = 'Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'; return; }
-  let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${Math.min(96, 6 + (k / 28) * 90)}%`; await nx(); }
+  let A = null; if (!q.has('antigo')) { msg.textContent = 'Trazendo a Ópera'; try { A = await carrega({ baixa: 2, media: 4, alta: 8 }[cfg.qual], (p) => { bar.style.width = `${4 + p * 46}%`; }, { baixa: 256, media: 512, alta: 1024 }[cfg.qual]); } catch (e) { console.warn('estilo realista indisponível', e); } }
+  try { view = new View($('gl'), $('ov'), cfg.qual, A); } catch (e) { msg.textContent = 'Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'; return; }
+  let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${Math.min(97, (A ? 50 : 6) + (k / 28) * (A ? 46 : 90))}%`; await nx(); }
   try { await Promise.race([Promise.all(['500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '600 40px "Grenze Gotisch"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* usa a fonte do sistema */ }
   const root = document.documentElement.style; { /* a folha não cabe numa variável (limite de 2 MB): vira regra própria */ const f = [...document.styleSheets].find((s) => { try { return s.cssRules.length; } catch { return false; } }); f.insertRule(`.ico { background-image: url(${view.icons.canvas.toDataURL('image/webp', 0.92)}); }`, f.cssRules.length); } root.setProperty('--cols', view.icons.cols); root.setProperty('--rows', view.icons.rows); G.faceURL = view.faces.map((c) => c.toDataURL());
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = ic(e.dataset.i) + e.innerHTML)); audio.volume(cfg.vol); ui = makeUI(G); ui.init(); makeInput(G); view.onEvent = (e, u, vis) => { sound(e, u, vis); ui.event(e, u); };

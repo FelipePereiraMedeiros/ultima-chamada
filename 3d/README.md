@@ -39,6 +39,15 @@ Até o primeiro sino, a Sentinela do Sarcófago e a Abominação do Lodo dormem 
 
 Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função por item, montados com `itemkit.js`. Cada vértice guarda o tipo de superfície (metal, madeira, couro, vidro...) e `itemMat` desenha o reflexo de cada uma. `items3d.js` gera a folha de ícones e `loot3d.js` mostra no mundo o que já está à vista: baú aberto, saque, relíquia e as suas armadilhas.
 
+## Estilo realista
+
+`js/real/` troca o desenho sem tocar nas regras; `?antigo` na URL mostra o estilo anterior, que também entra sozinho se os arquivos de `real3d/` não carregarem.
+
+- `assets.js` lê `real3d/` (malhas num binário só, texturas em WebP); `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
+- `salao.js` monta a Ópera com peças modeladas; `mundo.js` veste as outras 15 regiões (doze superfícies em camadas, folhagem, céu, água).
+- `vivos.js`: o Fantasma realista com os ossos do jogo e o material novo dos outros personagens; `maos.js`: luvas, tocha e arma na mão; `pos.js`: brilho, exposição e bordas.
+- A sombra da tocha é refeita a cada 2 quadros em movimento e a cada 8 parado, só com as paredes próximas.
+
 ## Testes
 
 `tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.

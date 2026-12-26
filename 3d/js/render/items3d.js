@@ -7,6 +7,8 @@ import { GOOD } from './goods3d.js';
 import { outlineMat } from './materials.js';
 export { itemMatOf };
 
+/* material dos itens soltos quando a região é realista (null: o desenho antigo, com contorno) */
+export const ESTILO = { mat: null, foto: null };
 const cache = {};
 export function itemGeo(id) { if (cache[id]) return cache[id]; const k = new ItemKit(); (WEAPON[id] || GOOD[id])(k); return (cache[id] = k.build()); }
 export const weaponGeo = itemGeo;
@@ -19,8 +21,8 @@ export function makeWeapon(id, mat, line) {
 /* item solto: centrado, com raio 0.5; armas de haste vêm inteiras */
 let free = null, freeLine = null;
 export function makeItem(id) {
-  if (!free) { free = freeItemMat(); free.color.setScalar(1.35); free.userData.u.uTint.value.setRGB(0.035, 0.03, 0.028); } freeLine = freeLine || outlineMat(0.011); const geo = itemGeo(id), g = new THREE.Group(), s = geo.boundingSphere; g.add(new THREE.Mesh(geo, free), new THREE.Mesh(geo, freeLine));
-  for (const m of g.children) { m.position.copy(s.center).multiplyScalar(-1); m.castShadow = m.material === free; } const o = new THREE.Group(); g.scale.setScalar(0.5 / s.radius); o.add(g); o.userData.id = id; return o;
+  if (!free) { free = freeItemMat(); free.color.setScalar(1.35); free.userData.u.uTint.value.setRGB(0.035, 0.03, 0.028); } freeLine = freeLine || outlineMat(0.011); const geo = itemGeo(id), g = new THREE.Group(), s = geo.boundingSphere; g.add(new THREE.Mesh(geo, ESTILO.mat || free)); if (!ESTILO.mat) g.add(new THREE.Mesh(geo, freeLine));
+  for (const m of g.children) { m.position.copy(s.center).multiplyScalar(-1); m.castShadow = m.material !== freeLine; } const o = new THREE.Group(); g.scale.setScalar(0.5 / s.radius); o.add(g); o.userData.id = id; return o;
 }
 
 /* ---------- ícones ---------- */
@@ -32,7 +34,7 @@ export function* iconSheet(renderer, size = 144, cols = 12) {
   const ids = Object.keys(ITEMS), rows = Math.ceil(ids.length / cols), cv = document.createElement('canvas'), map = {}, R = Math.round(size * 1.5); cv.width = cols * size; cv.height = rows * size;
   const ctx = cv.getContext('2d'), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30), rt = new THREE.WebGLRenderTarget(R, R, { samples: 4, colorSpace: THREE.SRGBColorSpace });
   sc.add(new THREE.HemisphereLight(0xe4ecff, 0x6a5648, 1.75)); const d = new THREE.DirectionalLight(0xfff0dc, 2.7), b = new THREE.DirectionalLight(0x8ab4ff, 1.5); d.position.set(-2, 3, 4); b.position.set(3, 1, -2.5); sc.add(d, b);
-  const mat = freeItemMat(), line = outlineMat(0.013), buf = new Uint8Array(R * R * 4), img = new ImageData(R, R), tmp = document.createElement('canvas'); tmp.width = tmp.height = R; const tc = tmp.getContext('2d'), v = new THREE.Vector3(), M = new THREE.Matrix4(), g = new THREE.Group(), A = new THREE.Mesh(undefined, mat), B = new THREE.Mesh(undefined, line); g.add(A, B); sc.add(g); g.rotation.order = 'ZXY'; cam.position.z = 12; ctx.imageSmoothingQuality = 'high';
+  if (ESTILO.foto) { sc.environment = ESTILO.foto.env; sc.environmentIntensity = 1.5; } const mat = freeItemMat(), line = outlineMat(0.013), buf = new Uint8Array(R * R * 4), img = new ImageData(R, R), tmp = document.createElement('canvas'); tmp.width = tmp.height = R; const tc = tmp.getContext('2d'), v = new THREE.Vector3(), M = new THREE.Matrix4(), g = new THREE.Group(), A = new THREE.Mesh(undefined, mat), B = new THREE.Mesh(undefined, line); g.add(A, B); sc.add(g); g.rotation.order = 'ZXY'; cam.position.z = 12; ctx.imageSmoothingQuality = 'high';
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i], it = ITEMS[id], geo = itemGeo(id), arma = it.t === 'arma', p = arma ? POSE[it.wt] : [0.32, -0.32, 0]; A.geometry = B.geometry = geo; g.position.set(0, 0, 0); g.scale.setScalar(1);
     if (it.wt === 'cajado') { g.rotation.order = 'ZXY'; g.rotation.set(0, 0, 0); g.quaternion.setFromEuler(new THREE.Euler(0, 0, -0.78)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.25, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI))); } else { g.rotation.order = 'ZXY'; g.rotation.set(p[0], p[1], p[2]); }

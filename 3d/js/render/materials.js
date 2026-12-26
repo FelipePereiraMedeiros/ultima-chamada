@@ -29,7 +29,7 @@ export function patch(mat, { hole = false, wind = false, rim = 0, extraU = {}, v
   return mat;
 }
 /* cenário */
-export const envMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { hole: true, wind: true, key: 'env',
+export let envMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { hole: true, wind: true, key: 'env',
   vHead: 'attribute vec4 lp; varying vec4 vL;', vMain: 'vL = lp;',
   /* projeta a textura pelo plano dominante da peça; a parte fracionária de w guarda musgo (<0.5) ou areia (>0.5) */
   fHead: 'varying vec4 vL; uniform sampler2D tA,tB;',
@@ -39,18 +39,22 @@ export const envMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }
       float up = inverseTransformDirection(normal,viewMatrix).y; if (ms > 0.46) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62,0.42,0.22), smoothstep(0.45,0.95,up)*(ms-0.45)*1.6*(0.5+0.8*s.g)); else if (ms > 0.02 && (id == 3.0 || id == 8.0 || id == 4.0)) { float m = smoothstep(0.62-ms,0.92-ms*0.6,up*0.75+(s.a-0.4)*0.6+(0.55-t)*0.35)*(id == 4.0 ? 0.5 : id == 8.0 ? 0.42 : 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.07,0.12,0.04),vec3(0.24,0.33,0.1),s.a), m*0.8); } }` });
 /* folhas: cartões recortados com a normal da copa, para a luz correr macia pela árvore inteira */
 const LEAF = { vHead: 'attribute vec3 luv; varying vec3 vLu;', vMain: 'vLu = luv;', fHead: 'varying vec3 vLu; uniform sampler2D tLeaf;' };
-export const leafMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { hole: true, wind: true, key: 'leaf', ...LEAF, fMain: '{ vec4 s = texture2D(tLeaf,vLu.xy); vec2 g = vLu.z < 0.5 ? s.rg : s.ba; if (g.y < 0.38) discard; diffuseColor.rgb *= 0.42+g.x*1.15; normal = normalize(vNormal); totalEmissiveRadiance += diffuseColor.rgb*0.06; }' });
+export let leafMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { hole: true, wind: true, key: 'leaf', ...LEAF, fMain: '{ vec4 s = texture2D(tLeaf,vLu.xy); vec2 g = vLu.z < 0.5 ? s.rg : s.ba; if (g.y < 0.38) discard; diffuseColor.rgb *= 0.42+g.x*1.15; normal = normalize(vNormal); totalEmissiveRadiance += diffuseColor.rgb*0.06; }' });
 export const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 leafDepth.onBeforeCompile = (sh) => { sh.uniforms.tLeaf = U.tLeaf; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 luv; varying vec3 vLu;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLu = luv;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLu; uniform sampler2D tLeaf;').replace('#include <map_fragment>', 'vec4 s = texture2D(tLeaf,vLu.xy); if ((vLu.z < 0.5 ? s.g : s.a) < 0.38) discard;'); };
-export const plainMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'plain' });
+export let plainMat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'plain' });
 
 /* cabelo, serpentes, véus e chamas ondulam por vértice; o contorno usa a mesma conta */
 const SWAY = '{ transformed += fxa.y*vec3(sin(uTime*2.3+position.y*9.0+position.x*7.0),0.6*sin(uTime*1.9+position.x*11.0+position.z*6.0),cos(uTime*2.0+position.z*8.0+position.y*6.0)); }';
 /* personagens: três degraus de luz, contorno e reflexo de borda */
 const ramp = new THREE.DataTexture(new Uint8Array([95, 95, 170, 170, 232, 255, 255, 255]), 8, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true;
+let NOVO = null;
+/* troca de estilo: daqui em diante, quem pedir material recebe a versão realista */
+export function usaRealista(F) { NOVO = F; envMat = F.env; leafMat = F.folha; plainMat = F.simples; }
 export function charMat() {
   const u = { uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(0xffffff) }, uStone: { value: 0 }, uGhost: { value: 1 }, uTint: { value: new THREE.Color(0, 0, 0) } };
+  if (NOVO) return NOVO.pessoa(u);
   const m = patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), {
     rim: 0.34, extraU: u, key: 'char', vMain: SWAY, fHead: 'uniform float uFlash,uStone,uGhost; uniform vec3 uFlashCol,uTint;',
     fMain: 'if (uGhost < 0.99 && ign(gl_FragCoord.xy) > uGhost) discard; { float g = dot(diffuseColor.rgb, vec3(0.35,0.5,0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g*0.9+0.09), uStone); totalEmissiveRadiance *= 1.0-uStone; }',
@@ -68,13 +72,14 @@ export function outlineMat(w = 0.016) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uLine; uniform float uGhost; varying vec3 vW; uniform sampler2D tMist; uniform vec3 uMistCol;\nfloat ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }`)
       .replace('#include <opaque_fragment>', `if (uGhost < 0.99 && ign(gl_FragCoord.xy) > uGhost) discard; outgoingLight = uLine;\n#include <opaque_fragment>\n${MIST_F}`);
   };
-  m.customProgramCacheKey = () => 'outline'; m.userData.u = u; return m;
+  m.customProgramCacheKey = () => 'outline'; m.userData.u = u; if (NOVO) m.visible = false; return m;
 }
 
 /* itens e armas: cada superfície tem desenho e reflexo próprios. O reflexo é um céu inventado, visto pela câmera,
    e por isso corre pela lâmina quando a mão balança; a força dele segue a luz que chega à peça. */
 const itemRamp = new THREE.DataTexture(new Uint8Array([70, 104, 150, 186, 214, 236, 250, 255]), 8, 1, THREE.RedFormat); itemRamp.minFilter = itemRamp.magFilter = THREE.LinearFilter; itemRamp.needsUpdate = true;
 export function itemMat(u) {
+  if (NOVO) return NOVO.item(u);
   const m = patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: itemRamp }), {
     rim: 0.22, extraU: u, key: 'item', vHead: 'attribute float srf; varying float vS; varying vec3 vO;', vMain: 'vS = srf; vO = position;',
     fHead: `uniform float uFlash,uStone,uGhost; uniform vec3 uFlashCol,uTint; varying float vS; varying vec3 vO;

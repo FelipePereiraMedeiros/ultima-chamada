@@ -26,6 +26,8 @@ function geoFor(id, mon, det) {
 export function makeChar(id, mon = false, det = LOD.far) {
   const { geo, def, scale } = geoFor(id, mon, det), bones = {}, list = [];
   for (const [n, p, x, y, z] of def) { const b = new THREE.Bone(); b.name = n; const q = p ? def.find((d) => d[0] === p) : null; b.position.set(x - (q ? q[2] : 0), y - (q ? q[3] : 0), z - (q ? q[4] : 0)); b.userData.rest = b.position.clone(); if (p) bones[p].add(b); bones[n] = b; list.push(b); }
+  /* estilo realista: cabeça e corpo em proporção de gente */
+  if (Kit.real && def === HUMAN) { const f = { criatura: 0.8, lobisomem: 0.86, medusa: 0.8 }[id] || 0.76; bones.head.scale.setScalar(f); for (const s of 'RL') { bones['ul' + s].scale.set(0.94, 1, 0.94); bones['ha' + s].scale.setScalar(0.88); } }
   const mat = charMat(), mesh = new THREE.SkinnedMesh(geo, mat), g = new THREE.Group(), inner = new THREE.Group();
   inner.add(bones.root); inner.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(list);

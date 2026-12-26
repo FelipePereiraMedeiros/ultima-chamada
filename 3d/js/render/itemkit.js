@@ -21,7 +21,7 @@ export class ItemKit extends Kit {
 }
 
 /* material dos itens que divide brilho, fantasma e tinta com o material do dono */
-export function itemMatOf(mat) { if (!mat.userData.item) { const m = (mat.userData.item = itemMat(mat.userData.u)); m.color = mat.color; mat.addEventListener('dispose', () => m.dispose()); } return mat.userData.item; }
+export function itemMatOf(mat) { if (!mat.userData.item) { const m = (mat.userData.item = itemMat(mat.userData.u)); if (!m.userData.novo) m.color = mat.color; mat.addEventListener('dispose', () => m.dispose()); } return mat.userData.item; }
 export const freeItemMat = () => itemMatOf(charMat());
 
 /* ---------- peças de arma: tudo ao longo de +z, gume para -y ---------- */

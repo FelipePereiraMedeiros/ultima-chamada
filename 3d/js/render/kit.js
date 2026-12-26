@@ -32,8 +32,15 @@ export const tor = (R, r, n = 16, m = 6, arc = Math.PI * 2) => keep(`t${R},${r},
 /* perfil descrito de cima para baixo é invertido, para a face ficar sempre para fora */
 export const lathe = (pts, n = 12) => keep('l' + JSON.stringify(pts) + n, () => new THREE.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? pts.slice().reverse() : pts).map((p) => new THREE.Vector2(p[0], p[1])), n));
 export const gem = (r, h, n = 5) => keep(`g${r},${h},${n}`, () => { const a = [], up = h * 0.72, dn = -h * 0.28; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2832, u = ((i + 1) / n) * 6.2832, p = [Math.sin(t) * r, 0, Math.cos(t) * r], q = [Math.sin(u) * r, 0, Math.cos(u) * r]; a.push(...p, ...q, 0, up, 0, ...q, ...p, 0, dn, 0); } return raw(a); });
+/* rocha de verdade: planos de quebra grandes, lascas médias e um pouco de desgaste */
+const rocha = (seed, d) => keep(`rr${seed},${d}`, () => {
+  const g = new THREE.IcosahedronGeometry(1, d > 1 ? 7 : 4), p = g.attributes.position, rr = (i) => { const v = Math.sin(seed * 71.3 + i * 47.3) * 43758.5453; return v - Math.floor(v); }, pl = [], key = new Map(), P = [], idx = [], v = new V(), w = (x, y, z, f, s) => Math.sin(x * f + s) * Math.cos(y * f * 1.13 + s * 1.7) * Math.sin(z * f * 0.93 - s * 2.3);
+  for (let i = 0; i < 34; i++) { const y = 1 - (2 * (i + 0.5)) / 34, a = i * 2.39996 + rr(i) * 1.6, q = Math.sqrt(1 - y * y); pl.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.80 + rr(i + 60) * 0.30]); }
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = `${Math.round(v.x * 900)},${Math.round(v.y * 900)},${Math.round(v.z * 900)}`; if (!key.has(k)) { let t = 1.12; for (const q of pl) { const c = v.x * q[0] + v.y * q[1] + v.z * q[2]; if (c > 0.05) t = Math.min(t, q[3] / c); } const { x, y, z } = v; t += w(x, y, z, 6.1, seed) * 0.05 - Math.abs(w(x, y, z, 11.3, seed + 3)) * 0.07 + w(x, y, z, 23, seed + 8) * 0.014; key.set(k, P.length / 3); P.push(x * t, y * t, z * t); } idx.push(key.get(k)); }
+  return raw(P, idx);
+});
 /* pedra facetada, com variação por semente */
-export const rock = (seed = 1, d = 1) => keep(`r${seed},${d}`, () => {
+export const rock = (seed = 1, d = 1) => Kit.real ? rocha(seed, d) : keep(`r${seed},${d}`, () => {
   const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.8 + 0.34 * Math.abs(Math.sin(x * 3.1 + seed * 1.7) * Math.cos(y * 2.7 + seed) + 0.5 * Math.sin(z * 4.1 - seed * 2.3)); p.setXYZ(i, x * k, y * k, z * k); }
   g.computeVertexNormals(); return g;
@@ -172,7 +179,7 @@ export class EnvKit extends Kit {
   }
   /* ramo de agulhas ou fronde: sai da base e cai na ponta */
   frond(x, y, z, a, len, wid, drop, c1, c2, sway = 0.05) {
-    const d = [Math.sin(a), -drop, Math.cos(a)], l = Math.hypot(...d), D = d.map((v) => (v / l) * len * 0.5), S = [Math.cos(a) * wid * 0.5, (this.rnd() - 0.5) * wid * 0.35, -Math.sin(a) * wid * 0.5], c = new THREE.Color(c1).lerp(new THREE.Color(c2), this.rnd());
+    if (EnvKit.real) wid = Math.max(wid * 1.6, len * 0.62); const d = [Math.sin(a), -drop, Math.cos(a)], l = Math.hypot(...d), D = d.map((v) => (v / l) * len * 0.5), S = [Math.cos(a) * wid * 0.5, (this.rnd() - 0.5) * wid * 0.35, -Math.sin(a) * wid * 0.5], c = new THREE.Color(c1).lerp(new THREE.Color(c2), this.rnd());
     this.leafQuad([x + D[0], y + D[1], z + D[2]], S, D, [Math.sin(a) * 0.55, 0.8, Math.cos(a) * 0.55], c, 1, sway);
   }
   buildLeaves() { const L = this.leafs; if (!L.i.length) return null; const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', L.p, 3); f('normal', L.n, 3); f('color', L.c, 3); f('fxa', L.f, 2); f('luv', L.u, 3); g.setIndex(L.i); g.computeBoundingSphere(); return g; }
