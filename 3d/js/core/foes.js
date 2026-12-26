@@ -13,6 +13,7 @@ function away(A, u, f) { const m = regionMap(u.reg), F = flood(m, f.x, f.y), bl 
 /* ---------- criaturas ---------- */
 export function creature(A, u) {
   const { S, R } = A, T = TM[u.mon]; if (S.areas[u.reg] === 2) return 9;
+  if (u.z) { if (!u.tgt) return 1; u.z = 0; u.lost = 0; A.emit('aggro', { u: u.id }); return 1; } // só um golpe desperta, e levantar custa o turno
   let v = u.tgt && A.U(u.tgt); if (v && (!v.alive || v.reg !== u.reg)) { v = null; u.tgt = 0; u.wind = 0; }
   if (u.wind) { // desfere o golpe anunciado na direção em que preparou
     u.wind = 0; const H = T.heavy, L = H.line || 1; A.emit('slam', { u: u.id, dir: u.dir, n: L }); const dx = [0, 1, 0, -1][u.dir], dy = [-1, 0, 1, 0][u.dir];
@@ -36,7 +37,7 @@ function leave(A, u, to) { const d = [0, 1, 2, 3].find((q) => beside(u.reg, q) =
 export function think(A, u) {
   const { S, R } = A, ai = u.ai, st = A.stats(u), hp = u.hp / st.maxHp; if (S.areas[u.reg] === 2 && !(S.final && S.tollAt > 1e8)) { const r = route(A, u.reg, (i) => S.areas[i] === 0, false) || route(A, u.reg, (i) => S.areas[i] === 1, false); if (r) { const k = leave(A, u, r.first); if (k > 0) return k; } }
   const left = S.tollAt - S.t, last = S.areas.filter((a) => a !== 2).length <= 1;
-  const foes = A.foes(u), hot = foes.filter((f) => f.kind === 'c' ? A.gap(u, f) <= 5 : f.tgt === u.id || A.gap(u, f) <= 1); const foe = hot.sort((a, b) => A.gap(u, a) - A.gap(u, b) + (a.kind === 'm' ? 1 : 0) - (b.kind === 'm' ? 1 : 0) + (a.hp - b.hp) * 0.002)[0]; if (u.stance !== 'base' && !foe && R() < 0.1) u.stance = 'base';
+  const foes = A.foes(u), hot = foes.filter((f) => f.kind === 'c' ? A.gap(u, f) <= 5 : f.tgt === u.id || (A.gap(u, f) <= 1 && !(f.z && power(A, f) > power(A, u) * 0.8))); const foe = hot.sort((a, b) => A.gap(u, a) - A.gap(u, b) + (a.kind === 'm' ? 1 : 0) - (b.kind === 'm' ? 1 : 0) + (a.hp - b.hp) * 0.002)[0]; if (u.stance !== 'base' && !foe && R() < 0.1) u.stance = 'base';
   if (S.areas[u.reg] === 1 && left < 17 && !last) { const r = route(A, u.reg, (i) => S.areas[i] === 0) || route(A, u.reg, (i) => S.areas[i] === 1); if (r) { const k = leave(A, u, r.first); if (k > 0) return k; } }
 
   if (foe) {

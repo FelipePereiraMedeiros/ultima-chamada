@@ -6,5 +6,5 @@ export function makeInput(G) {
   addEventListener('keyup', (e) => { if (e.code === held) { held = null; G.hold(null); } });
   /* na imagem: toque golpeia ou vasculha; deslizar para o lado gira, para cima anda, para baixo recua */
   let p0 = null; cv.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') pc(false); p0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
-  addEventListener('pointerup', (e) => { if (!p0 || e.pointerId !== p0.id) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null; if (!G.playing()) return; const ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < 14) { if (G.sim().aim(G.me())) G.send('atacar'); else if (!G.swap()) G.send('vasculhar'); } else if (ax > ay) G.send('girar', { d: dx > 0 ? -1 : 1 }); else G.send('passo', { d: dy < 0 ? 0 : 2 }); });
+  addEventListener('pointerup', (e) => { if (!p0 || e.pointerId !== p0.id) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null; if (!G.playing()) return; const ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < 14) { /* tocar na cena não acorda ninguém: para isso, só o botão */ const t = G.sim().aim(G.me()); if (t && !t.z) G.send('atacar'); else if (!G.swap()) G.send('vasculhar'); } else if (ax > ay) G.send('girar', { d: dx > 0 ? -1 : 1 }); else G.send('passo', { d: dy < 0 ? 0 : 2 }); });
 }

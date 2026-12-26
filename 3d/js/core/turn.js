@@ -53,7 +53,14 @@ function makeSim(S) {
     const m = regionMap(reg), d = [0, 1, 2, 3].filter((q) => Array.isArray(pass(m, u.x, u.y, q))); if (d.length) u.dir = d[Math.floor(R() * d.length)];
     u.hp = stats(u).maxHp; S.units[u.id] = u; S.champs.push(u.id); return u;
   }
-  function addMon(mon, reg, elite = false) { const M = MONS[mon], g = 1 + (S.t / 100) * 0.14, c = freeCell(reg, 4); if (c == null) return null; const u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'm', mon, elite, name: M.n, maxHp: Math.round(M.hp * 1.5 * g * (elite ? 1.5 : 1)), atk: M.atk * (0.85 + 0.15 * g) * (elite ? 1.15 : 1), def: M.def, tgt: 0, wind: 0, n: 0, lost: 0 }; u.hp = u.maxHp; S.units[u.id] = u; return u; }
+  /* antes do primeiro sino, as duas mais fortes das regiões comuns dormem até levar um golpe. Dormem onde não fecham passagem nem cobrem recipiente */
+  const SLEEP = { golem: 1, troll: 1 };
+  function nook(reg) {
+    const m = regionMap(reg), shut = new Set(here(reg).filter((u) => u.z).map((u) => at(u.x, u.y))), taken = new Set([...GATE.map(([x, y]) => at(x, y)), ...m.boxes.map((b) => b.c), ...blocks(reg)]), ch = here(reg).filter((u) => u.kind === 'c');
+    const whole = (c) => { const no = new Set([...shut, c]), a = m.cells.find((q) => !no.has(q)), v = new Set([a]), st = [a]; while (st.length) { const q = st.pop(); for (let d = 0; d < 4; d++) { const n = pass(m, q % GS, (q / GS) | 0, d); if (!Array.isArray(n)) continue; const k = at(...n); if (!no.has(k) && !v.has(k)) { v.add(k); st.push(k); } } } return v.size === m.cells.length - no.size; };
+    return shuffled(m.cells, R).find((c) => !taken.has(c) && ch.every((u) => Math.abs(u.x - (c % GS)) + Math.abs(u.y - ((c / GS) | 0)) >= 4) && whole(c)) ?? null;
+  }
+  function addMon(mon, reg, elite = false) { const nap = SLEEP[mon] && S.wave === 0 ? nook(reg) : null, M = MONS[mon], g = 1 + (S.t / 100) * 0.14, c = nap ?? freeCell(reg, 4); if (c == null) return null; const u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'm', mon, elite, name: M.n, maxHp: Math.round(M.hp * 1.5 * g * (elite ? 1.5 : 1)), atk: M.atk * (0.85 + 0.15 * g) * (elite ? 1.15 : 1), def: M.def, tgt: 0, wind: 0, n: 0, lost: 0 }; if (nap != null) u.z = 1; u.hp = u.maxHp; S.units[u.id] = u; return u; }
 
   /* ---------- atributos ---------- */
   const cache = new WeakMap();
@@ -82,7 +89,8 @@ function makeSim(S) {
   const gap = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   const nearest = (u, l) => l.sort((a, b) => gap(u, a) - gap(u, b) || a.hp - b.hp)[0] || null;
   /* alvo do golpe básico do jogador: o mais próximo à frente */
-  const aim = (u) => nearest(u, foes(u).filter((v) => front(u, v) && reach(u, v)));
+  const awake = (u, l) => nearest(u, l.filter((v) => !v.z)) || nearest(u, l); // quem dorme só é alvo se não houver outro
+  const aim = (u) => awake(u, foes(u).filter((v) => front(u, v) && reach(u, v)));
 
   /* ---------- dano ---------- */
   function hurt(def, raw, att, o = {}) {
@@ -134,7 +142,7 @@ function makeSim(S) {
   /* casas atingidas por uma habilidade, dado o alvo (se houver) */
   function shape(u, ab, tg) { if (ab.at === 'eu') return []; const f = foes(u); if (ab.at === 'volta') return f.filter((v) => gap(u, v) <= ab.r); if (ab.at === 'leque') return f.filter((v) => front(u, v) && gap(u, v) <= ab.r); if (ab.at === 'linha') { const l = lane(u, ab.r); return f.filter((v) => l.some(([x, y]) => x === v.x && y === v.y)); } if (ab.at === 'area') return tg ? here(u.reg).filter((v) => v !== u && (u.kind === 'c' || v.kind === 'c') && gap(v, tg) <= 1 && sight(regionMap(u.reg), tg.x, tg.y, v.x, v.y, 3)) : []; return tg ? [tg] : []; }
   const needs = (ab) => ab.at === 'alvo' || ab.at === 'area';
-  function target(u, ab) { return nearest(u, foes(u).filter((v) => front(u, v) && gap(u, v) <= ab.r && (!ab.dash || landing(u, v)))); }
+  function target(u, ab) { return awake(u, foes(u).filter((v) => front(u, v) && gap(u, v) <= ab.r && (!ab.dash || landing(u, v)))); }
   function landing(u, v) { if (gap(u, v) <= 1 && reach(u, v, { rng: 1 })) return [u.x, u.y]; const m = regionMap(u.reg), bl = blocks(u.reg); let best = null, bs = 99; for (let d = 0; d < 4; d++) { const n = pass(m, v.x, v.y, d); if (!Array.isArray(n) || bl.has(at(...n))) continue; const q = Math.abs(n[0] - u.x) + Math.abs(n[1] - u.y); if (q < bs) { bs = q; best = n; } } return best; }
   function castable(u, k) { const ab = abilityOf(u, k); return !!ab && u.level >= UNLOCK[k] && u.cd[k] <= S.t; }
   function cast(u, k, tg) {
@@ -199,7 +207,7 @@ function makeSim(S) {
     if (it.t === 'consumivel') { const st = stats(u); if (u.hp >= st.maxHp && (!it.vigor || u.vigor >= 100) && !u.wounds.length) return -1; const k = has(u, 'herbalista') ? 1.4 : 1; take(u, s.id); if (it.hp) heal(u, it.hp * HPX * k); if (it.vigor) u.vigor = Math.min(100, u.vigor + it.vigor * k); if (it.r >= 1 && u.wounds.length) { u.wounds.shift(); u.v++; } emit('eat', { u: u.id, id: it.id }); return 1; }
     if (it.t === 'arma' || it.t === 'armadura') { const sl = slotOf(it), e = u.equip[sl]; u.inv.splice(i, 1); u.equip[sl] = it.id; if (e) u.inv.push({ id: e, n: 1 }); touch(u); emit('equip', { u: u.id }); return 1; }
     if (it.t === 'armadilha') { if (S.traps.some((t) => t.reg === u.reg && t.c === at(u.x, u.y))) return -1; take(u, s.id); S.traps.push({ id: it.id, reg: u.reg, c: at(u.x, u.y), by: u.id }); emit('trap', { u: u.id, reg: u.reg }); return 1; }
-    if (it.t === 'arremesso') { tg = tg || nearest(u, foes(u).filter((v) => front(u, v) && gap(u, v) <= 4)); if (!tg) return -1; u.dir = dirTo(u, tg); take(u, s.id); emit('throw', { u: u.id, id: it.id, tg: tg.id, x: tg.x, y: tg.y }); for (const v of here(u.reg)) if (v !== u && gap(v, tg) <= (v === tg ? 0 : 1) && (v.kind === 'm' || u.kind === 'c') && sight(regionMap(u.reg), tg.x, tg.y, v.x, v.y, 2)) hurt(v, it.dmg * HPX * 0.8 * (v === tg ? 1 : 0.6), u, { fixed: true, src: 'arremesso', stun: it.stun ? 1 : 0 }); return 1; }
+    if (it.t === 'arremesso') { tg = tg || awake(u, foes(u).filter((v) => front(u, v) && gap(u, v) <= 4)); if (!tg) return -1; u.dir = dirTo(u, tg); take(u, s.id); emit('throw', { u: u.id, id: it.id, tg: tg.id, x: tg.x, y: tg.y }); for (const v of here(u.reg)) if (v !== u && gap(v, tg) <= (v === tg ? 0 : 1) && (v.kind === 'm' || u.kind === 'c') && sight(regionMap(u.reg), tg.x, tg.y, v.x, v.y, 2)) hurt(v, it.dmg * HPX * 0.8 * (v === tg ? 1 : 0.6), u, { fixed: true, src: 'arremesso', stun: it.stun ? 1 : 0 }); return 1; }
     return -1;
   }
   const danger = (u) => foes(u).some((v) => v.kind === 'c' || v.tgt === u.id);
@@ -209,7 +217,7 @@ function makeSim(S) {
   /* ---------- névoa, sino e relíquia ---------- */
   function condemn() { const n = R_.waves[S.wave] || 0; let k = 0; for (const i of S.order.slice(0, 15)) if (S.areas[i] === 0 && k < n) { S.areas[i] = 1; k++; } if (!n) { S.final = true; S.areas[S.order[15]] = 1; } }
   function toll() {
-    for (let i = 0; i < 16; i++) if (S.areas[i] === 1) { S.areas[i] = 2; for (const id in S.units) if (S.units[id].kind === 'm' && S.units[id].reg === i) delete S.units[id]; } S.wave++; emit('toll', {});
+    for (let i = 0; i < 16; i++) if (S.areas[i] === 1) { S.areas[i] = 2; for (const id in S.units) if (S.units[id].kind === 'm' && S.units[id].reg === i) delete S.units[id]; } S.wave++; emit('toll', {}); for (const u of all()) if (u.z) u.z = 0; if (S.wave === 1) log(0, 'As criaturas que dormiam acordaram.', 'warn');
     if (S.final) { log(0, 'A última região foi tomada. Só resta lutar.', 'mist'); S.tollAt = 1e9; S.boxes = S.boxes.filter((b) => b.k !== 'reliquia'); S.relic = null; return; }
     condemn(); const nx = S.areas.map((a, i) => (a === 1 ? AREAS[i].n : null)).filter(Boolean); log(0, S.final ? `O sino tocou. ${nx[0]} é a última região, e será a próxima.` : `O sino tocou. Próximas a cair: ${nx.join(' e ')}.`, 'mist'); S.tollAt = S.t + R_.gap;
     const open = S.areas.map((a, i) => (a === 0 ? i : -1)).filter((i) => i >= 0); S.boxes = S.boxes.filter((b) => b.k !== 'reliquia'); S.relic = null;

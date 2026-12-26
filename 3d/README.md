@@ -35,6 +35,8 @@ js/ui/ js/input.js js/audio.js js/main.js
 
 O céu escurece com os sinos (`hall.night`), as regiões vizinhas e as criaturas são montadas nos momentos parados (`view.prepare`), e cada região tem som próprio (`AMB`, `ONE` e `FLOOR` em audio.js).
 
+Até o primeiro sino, a Sentinela do Sarcófago e a Abominação do Lodo dormem (`SLEEP` e `nook` em turn.js): só acordam com um golpe e nunca ficam onde fechariam uma passagem. Tocar na cena não as acorda, só o botão.
+
 ## Testes
 
 `node tests/bal.mjs 300` mede vitórias e colocação por campeão. `node tests/perf.mjs media pasta1 pasta2` compara o custo do quadro entre versões.
