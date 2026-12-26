@@ -61,6 +61,8 @@ Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman
 
 `tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
 
+`node tests/resposta.mjs real` mede os controles com relógio falso: toques perdidos, passos a mais e demora entre o toque e a ação. Nenhum toque pode sumir, e um toque de até 260 ms vale um passo só.
+
 `node tests/bal.mjs 300` mede vitórias e colocação por campeão. `node tests/perf.mjs media pasta1 pasta2` compara o custo do quadro entre versões.
 
 `node tests/match.mjs 60` joga partidas inteiras sem tela: duração, vitórias por campeão, retomada idêntica.
