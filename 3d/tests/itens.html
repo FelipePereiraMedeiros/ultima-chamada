@@ -1,0 +1,10 @@
+<!doctype html><body style="margin:0;background:#1a2624;font:12px sans-serif;color:#cdd"><script type="module">
+/* folha de ícones como o jogo a monta: ?s=tamanho&de=0&n=48 ou &k=id,id */
+import * as THREE from '../js/vendor/three.module.min.js'; import { iconSheet } from '../js/render/items3d.js'; import { U } from '../js/render/materials.js'; import { ITEMS } from '../js/core/data.js';
+const q = new URLSearchParams(location.search), S = +(q.get('s') || 96), r = new THREE.WebGLRenderer({ antialias: true });
+const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; U.tMist.value = t; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const t0 = performance.now(), it = iconSheet(r, S); let s; while (!(s = it.next()).done); const { canvas, map } = s.value, ms = performance.now() - t0;
+const all = Object.keys(ITEMS), k = q.get('k') ? q.get('k').split(',') : all.slice(+(q.get('de') || 0), +(q.get('de') || 0) + +(q.get('n') || 200)), w = document.createElement('div'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;padding:4px'; document.body.append(w);
+for (const id of k) { const d = document.createElement('div'), c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(canvas, map[id][0] * S, map[id][1] * S, S, S, 0, 0, S, S); d.style.cssText = `width:${S}px;background:#101a18;border-radius:8px;text-align:center;overflow:hidden`; d.append(c, document.createElement('br'), id.slice(0, 16)); w.append(d); }
+console.log('itens', all.length, 'ms', Math.round(ms)); window.ok = 1;
+</script></body>

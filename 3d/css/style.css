@@ -12,7 +12,7 @@ canvas { display: block; } #gl, #ov { position: fixed; inset: 0; width: 100%; he
 h1, h2, h3, p, ul { margin: 0; padding: 0; } h1, h2 { font-family: var(--title); font-weight: 600; line-height: 1; } ul { list-style: none; } [hidden] { display: none !important; }
 svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; vertical-align: -.12em; }
 .r0 { color: var(--r0); } .r1 { color: var(--r1); } .r2 { color: var(--r2); } .r3 { color: var(--r3); } .r4 { color: var(--r4); } .dim { color: var(--dim); } .bad { color: var(--bad); } .good { color: var(--good); } .gold { color: var(--gold); }
-.ico { display: inline-block; background-image: var(--sheet); background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%); width: 40px; height: 40px; flex: none; }
+.ico { display: inline-block; background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%); width: 40px; height: 40px; flex: none; }
 .btn { min-height: 50px; padding: 10px 22px; border-radius: 10px; background: var(--panel2); font-size: 18px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: center; } .btn:active { transform: translateY(1px); } .btn.go { background: var(--flame); color: #2a0f04; } .btn.ghost { background: rgba(15, 23, 22, .72); }
 
 /* carregamento */

@@ -1,167 +1,49 @@
-/* Modelos de armas e itens. Servem para a mão dos personagens e, renderizados uma vez, para os ícones da interface.
-   Arma: punho na origem, lâmina ao longo de +z. */
+/* Porta de entrada dos itens: malha pronta de cada um, arma na mão, item solto e a folha de ícones da interface. */
 import * as THREE from '../vendor/three.module.min.js';
-import { Kit, box, cyl, cylf, sph, dome, tor, lathe, gem, rock, plate, tube, sheet } from './kit.js';
 import { ITEMS } from '../core/data.js';
-import { charMat, outlineMat } from './materials.js';
-import { TAU } from '../core/util.js';
-
-const FLAT = [-Math.PI / 2, 0, 0]; // deita uma chapa (x,y) no plano (x,-z)... ver bl()
-/* chapa no plano y-z, com o contorno [ao longo de z, ao longo de y] */
-const bl = (k, pts, c, d = 0.035, o = {}) => k.add(plate(pts, d, o.bev ?? 0.01), c, { r: [0, -Math.PI / 2, 0], ao: 0.1, ...o });
-const shaft = (k, z0, z1, r, c) => k.add(cyl(r, r, z1 - z0, 8), c, { p: [0, 0, (z0 + z1) / 2], r: [Math.PI / 2, 0, 0], ao: 0.1 });
-const ring = (k, z, r, c, o = {}) => k.add(tor(r, r * 0.32, 10, 5), c, { p: [0, 0, z], ao: 0, ...o });
-/* metal, detalhe, brilho */
-const W = {
-  espada_curta: [0x9a7458, 0x5a4030], espada_longa: [0xb9bec8, 0x7a5230], lamina_prata: [0xe6ecf5, 0x7f8fb0], lamina_runica: [0xf4f0dc, 0xe0b04a, 0xffe9a0], lamina_sangue: [0x8a2a38, 0x3a2228], lamina_voivoda: [0xb01a33, 0x241820, 0xff3a4a], alvorada: [0xff7a4a, 0xf2c45a, 0xff5a2a],
-  machadinha: [0x8a7a6c, 0x6a4a30], machado_guerra: [0xaab0ba, 0x5a4030], machado_ossos: [0xe4dabc, 0x6a4a3a], machado_runico: [0xc8ccd6, 0x7a2028, 0xff6a4a], foice_sombria: [0x4a3a66, 0x2a2434], gadanha_espectral: [0x8ae0f0, 0x2a3a4a, 0x5ae0ff], ruina_wyrm: [0xb070ff, 0x2a1c3a, 0xa04aff],
-  martelo_ferreiro: [0x8a8078, 0x7a5a3a], malho_pedra: [0x9a9890, 0x6a5038], martelo_guerra: [0xaab4c0, 0x4a3a34], martelo_trovao: [0x7a9ac8, 0xe0b04a, 0x7ad0ff], maca_espinhos: [0x7a7468, 0x4a3428], estrela_manha: [0x4a4250, 0x7a2a3a, 0xff4a6a], bigorna_ceu: [0xbfe6ff, 0xe8c45a, 0x8ae0ff],
-  faca: [0x9a7a5c, 0x4a3428], adaga_afiada: [0xc2c8d2, 0x5a3a28], estilete_prata: [0xeaf0fa, 0x6a7a9a], punhal_sagrado: [0xfaf4dc, 0xe0b04a, 0xfff0a0], punhal_veneno: [0x7ac05a, 0x3a3428], adaga_sombria: [0x5a3a7a, 0x1c1826, 0xb06aff], presa_noite: [0x3a2a5a, 0xc8b8ff, 0x9a7aff],
-  arco_curto: [0x8a6a48, 0x6a7078], arco_longo: [0x7a5230, 0x9aa0a8], arco_composto: [0x4a3a2c, 0xc98a4a], arco_arcano: [0xe8dcc0, 0xe0b04a, 0xfff0a0], besta_cacador: [0x3a3a2c, 0x7a8a5a], besta_lunar: [0x5a6a9a, 0xd8e4ff, 0x9ac0ff], cantor_vento: [0xeaf2ff, 0xb8c4e0, 0xbfe0ff],
-  cajado_aprendiz: [0x7a5a3c, 0x9a8a7a], cajado_cristal: [0x6a4a34, 0x9ad0f0, 0x6ac0ff], cajado_sabio: [0x4a3a5a, 0xc0a8ff, 0xa080ff], cajado_runico: [0xe0b04a, 0x1c7f86, 0x3af0d8], cetro_profano: [0x2c2430, 0x8adf5a, 0x7af05a], cetro_almas: [0xd8ceb4, 0x7ae8e0, 0x5af0e8], cetro_eclipse: [0x1c1626, 0xffb03a, 0xff8a2a],
-  lanca_caca: [0x9a9088, 0x7a5a3a], pique: [0xaab2bc, 0x5a4030], alabarda: [0xb8c0ca, 0x6a2a30], lanca_radiante: [0xd8e8ff, 0x4a5a8a, 0x9ac8ff], lanca_ossea: [0xe4dabc, 0x5a4a3a], arpao_farpado: [0x5a9a9a, 0x3a2c28, 0x4ae0d0], ferrao_wyrm: [0xc07aff, 0x2a1c3a, 0xb05aff],
-};
-const SHAPE = {
-  espada(k, t, [m, d, g], alt) {
-    const L = 0.72 + t * 0.05, w = 0.05 + t * 0.008;
-    if (alt) bl(k, [[0.1, -w], [0.1, w], [L * 0.35, w * 0.8], [L * 0.5, w * 1.35], [L * 0.62, w * 0.75], [L * 0.8, w * 1.3], [L + 0.12, 0], [L * 0.8, -w * 0.5], [L * 0.5, -w * 0.9]], m);
-    else if (t === 1) bl(k, [[0.1, -w * 0.7], [0.1, w * 0.8], [L * 0.6, w * 1.2], [L + 0.1, w * 2.4], [L * 0.7, -w * 0.05], [L * 0.4, -w * 0.6]], m);
-    else bl(k, [[0.1, -w], [0.1, w], [L * 0.8, w * 0.85], [L + 0.12, 0], [L * 0.8, -w * 0.85]], m);
-    if (g) k.add(box(0.05, 0.018, L * 0.7), g, { p: [0, 0, 0.12 + L * 0.36], glow: 1.5, ao: 0 });
-    shaft(k, -0.13, 0.09, 0.021, d); const G = 0.1 + t * 0.018; k.add(box(0.045, G * 2, 0.05, 0.012), t > 1 ? 0xe0b04a : d, { p: [0, 0, 0.095], ao: 0 }); if (t > 1) for (const s of [-1, 1]) k.add(gem(0.03, 0.1, 5), 0xe0b04a, { p: [0, s * G, 0.1], r: [s > 0 ? 0.6 : 2.5, 0, 0], ao: 0 }); k.add(sph(0.034, 8, 6), t > 2 ? g || 0xe0b04a : d, { p: [0, 0, -0.15], glow: t > 2 ? 1 : 0 });
-    if (t === 4) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.add(gem(0.022, 0.13, 4), g, { p: [0, s * w * 0.9, 0.3 + i * 0.18], r: [s > 0 ? 0.7 : 2.44, 0, 0], glow: 1.6, ao: 0 });
-  },
-  adaga(k, t, [m, d, g], alt) {
-    const L = 0.34 + t * 0.035, w = 0.036 + t * 0.005;
-    if (alt || t === 4) bl(k, [[0.07, -w], [0.07, w], [L * 0.55, w * 1.5], [L + 0.12, w * 2.6], [L * 0.75, -w * 0.1], [L * 0.45, -w * 0.9]], m, 0.03); else bl(k, [[0.07, -w], [0.07, w], [L * 0.7, w * 0.75], [L + 0.1, 0], [L * 0.7, -w * 0.75]], m, 0.03);
-    if (g) k.add(box(0.042, 0.014, L * 0.55), g, { p: [0, 0.005, 0.1 + L * 0.3], glow: 1.6, ao: 0 }); shaft(k, -0.1, 0.06, 0.02, d); k.add(box(0.04, 0.13 + t * 0.015, 0.035, 0.01), t > 2 ? 0xe0b04a : d, { p: [0, 0, 0.065], ao: 0 }); k.add(t > 2 ? gem(0.03, 0.06, 6) : sph(0.027, 7, 5), g || d, { p: [0, 0, -0.12], r: [-1.57, 0, 0], glow: g ? 1 : 0, ao: 0 });
-  },
-  machado(k, t, [m, d, g], alt) {
-    const L = 0.85 + t * 0.04, s = 1 + t * 0.09; shaft(k, -0.55, L, 0.022 + t * 0.001, d); if (t > 1) { ring(k, 0.3, 0.032, 0xe0b04a); ring(k, -0.2, 0.032, 0xe0b04a); } k.add(sph(0.036, 7, 5), g || d, { p: [0, 0, -0.57], glow: g ? 0.8 : 0 });
-    const P = alt ? [[L - 0.05, 0.02], [L + 0.08, 0], [L + 0.13, -0.2], [L + 0.05, -0.45], [L - 0.2, -0.66], [L - 0.1, -0.42], [L - 0.08, -0.2]] : [[L - 0.06, 0.03], [L + 0.08, 0.05], [L + 0.12, -0.18], [L + 0.0, -0.44], [L - 0.24, -0.58], [L - 0.12, -0.36], [L - 0.1, -0.16]];
-    bl(k, P.map(([z, y]) => [L + (z - L) * s, y * s]), m, 0.035); if (g) k.add(tube(P.slice(1, 5).map(([z, y]) => [0, y * s * 0.98, L + (z - L) * s * 1.02]), 0.013, 5, 3), g, { glow: 1.8, ao: 0 });
-    k.add(gem(0.04, 0.16 + t * 0.03, 5), t > 1 ? m : d, { p: [0, 0.02, L + 0.02], r: [0.9, 0, 0], ao: 0 }); if (t === 2 && !alt) for (let i = 0; i < 3; i++) k.add(gem(0.025, 0.1, 4), 0xfff4d8, { p: [0, 0.06, L - 0.1 - i * 0.1], ao: 0 });
-  },
-  martelo(k, t, [m, d, g], alt) {
-    const L = 0.62 + t * 0.03, s = 0.1 + t * 0.014; shaft(k, -0.18, L, 0.026, d); ring(k, -0.16, 0.034, t > 2 ? 0xe0b04a : 0x4a3a30);
-    if (alt || t === 3 && alt) { k.add(sph(s * 1.15, 12, 9), m, { p: [0, 0, L + 0.06] }); for (let i = 0; i < 14; i++) { const y = 1 - (i / 13) * 2, r = Math.sqrt(1 - y * y), a = i * 2.4; k.add(gem(0.028, 0.12, 4), t > 2 ? g || 0xd8d0c0 : 0xd0c4ac, { p: [Math.sin(a) * r * s * 1.05, y * s * 1.05, L + 0.06 + Math.cos(a) * r * s * 1.05], r: [Math.acos(y) * Math.cos(a), 0, -Math.acos(y) * Math.sin(a)], glow: g ? 0.9 : 0, ao: 0 }); } }
-    else { k.add(box(s * 1.5, s * 3.1, s * 1.6, 0.025), m, { p: [0, 0, L + 0.03] }); if (t > 1) for (const q of [-1, 1]) k.add(box(s * 1.75, 0.045, s * 1.85, 0.012), t > 2 ? 0xe0b04a : d, { p: [0, q * s * 1.05, L + 0.03], ao: 0 }); if (g) { k.add(box(s * 1.56, 0.05, s * 1.0), g, { p: [0, 0, L + 0.03], glow: 1.8, ao: 0 }); k.add(gem(0.05, 0.18, 6), g, { p: [0, 0, L + 0.14], r: [1.57, 0, 0], glow: 1.4, ao: 0 }); } }
-  },
-  arco(k, t, [m, d, g], alt) {
-    const s = 0.9 + t * 0.06; k.add(box(0.06, 0.075, 0.6 * s, 0.015), m, { p: [0, 0, 0.17] }); k.add(box(0.05, 0.15, 0.07, 0.015), m, { p: [0, -0.08, -0.02], r: [0.3, 0, 0] }); k.add(box(0.06, 0.1, 0.16, 0.02), m, { p: [0, -0.03, -0.18] });
-    k.add(tube([[-0.36 * s, 0.02, 0.28], [-0.2 * s, 0.03, 0.42], [0, 0.03, 0.47], [0.2 * s, 0.03, 0.42], [0.36 * s, 0.02, 0.28]], [0.014, 0.026, 0.034, 0.026, 0.014], 7, 4), d); for (const q of [-1, 1]) k.add(tube([[q * 0.36 * s, 0.025, 0.28], [0, 0.04, 0.12]], 0.005, 4, 2), 0xe8e0d0, { ao: 0 });
-    k.add(cyl(0.012, 0.012, 0.44, 6), 0xd8d0c0, { p: [0, 0.055, 0.31], r: [1.57, 0, 0], ao: 0 }); k.add(gem(0.026, 0.09, 4), g || 0xe6ecf5, { p: [0, 0.055, 0.53], r: [1.57, 0, 0], glow: g ? 1.6 : 0, ao: 0 });
-    if (t > 1) { k.add(alt ? tor(0.05, 0.012, 12, 5) : cyl(0.055, 0.055, 0.09, 10), alt ? 0xe0b04a : d, { p: [0, 0.11, 0.08], r: alt ? [0, 0, 0] : [0, 0, 1.57], ao: 0 }); if (alt) k.add(cyl(0.045, 0.045, 0.012, 12), g || 0x9ac0ff, { p: [0, 0.11, 0.08], r: [1.57, 0, 0], glow: 0.9, ao: 0 }); } if (t > 2) for (const q of [-1, 1]) k.add(plate([[0, 0], [0.2, 0.08], [0.24, 0.0], [0.1, -0.06]], 0.015), g || 0xffffff, { p: [q * 0.03, 0.04, 0.34], r: [-1.57, 0, 0], s: [q, 1, 1], glow: 0.5, ao: 0 });
-  },
-  cajado(k, t, [m, d, g], alt) {
-    const L = 0.68 + t * 0.035; k.add(tube([[0, 0.01, -0.72], [0.015, -0.01, -0.3], [-0.01, 0.012, 0.15], [0, 0, L]], [0.02, 0.026, 0.024, 0.03], 7, 5), m); if (t > 1) { ring(k, L - 0.08, 0.042, 0xe0b04a); ring(k, 0.1, 0.036, 0xe0b04a); }
-    if (alt) { k.add(sph(0.1, 11, 8), 0xe4dabc, { p: [0, 0, L + 0.1], s: [0.85, 0.95, 1.05] }); for (const q of [-1, 1]) { k.add(sph(0.026, 7, 5), g, { p: [q * 0.036, 0.085, L + 0.12], glow: 2.2, ao: 0 }); k.add(tube([[q * 0.07, 0, L + 0.13], [q * 0.18, 0, L + 0.2], [q * 0.15, 0, L + 0.34]], [0.03, 0.022, 0.004], 6, 3), m, { ao: 0 }); } if (t > 2) for (let i = 0; i < 3; i++) k.add(gem(0.03, 0.1, 5), g, { p: [Math.sin(i * 2.1) * 0.17, Math.cos(i * 2.1) * 0.17, L + 0.12], glow: 1.7, ao: 0 }); }
-    else { const c = g || 0x9a8a7a; for (let i = 0; i < 3 + (t > 2 ? 1 : 0); i++) { const a = (i / (3 + (t > 2 ? 1 : 0))) * TAU; k.add(tube([[Math.sin(a) * 0.025, Math.cos(a) * 0.025, L - 0.02], [Math.sin(a) * 0.105, Math.cos(a) * 0.105, L + 0.09], [Math.sin(a) * 0.05, Math.cos(a) * 0.05, L + 0.22]], [0.02, 0.018, 0.005], 6, 3), t > 2 ? 0xe0b04a : m, { ao: 0 }); } k.add(t === 0 ? rock(4) : t === 4 ? sph(0.085, 12, 9) : gem(0.06, 0.17, 6), t === 4 ? 0x0c0812 : c, { p: [0, 0, L + (t === 0 || t === 4 ? 0.12 : 0.07)], r: [1.57, 0, 0], s: t === 0 ? 0.055 : 1, glow: t && t < 4 ? 1.5 : 0, ao: 0 }); if (t === 4) { k.add(tor(0.105, 0.016, 20, 6), g, { p: [0, 0, L + 0.12], r: [0.5, 0.5, 0], glow: 2.4, ao: 0 }); } }
-  },
-  lanca(k, t, [m, d, g], alt) {
-    const L = 0.95 + t * 0.05; shaft(k, -0.7, L, 0.021, d); if (t > 0) ring(k, L - 0.04, 0.034, t > 2 ? 0xe0b04a : 0x4a3a30);
-    if (t === 0 || alt) { bl(k, [[L - 0.02, -0.025], [L - 0.02, 0.025], [L + 0.12, 0.03], [L + 0.05, 0.1], [L + 0.2, 0.045], [L + 0.38 + t * 0.03, 0], [L + 0.2, -0.045], [L + 0.05, -0.1], [L + 0.12, -0.03]], m, 0.03); if (alt) bl(k, [[L - 0.16, 0.02], [L - 0.24, 0.11], [L - 0.08, 0.03], [L - 0.08, -0.03], [L - 0.24, -0.11], [L - 0.16, -0.02]], m, 0.03); if (g) k.add(box(0.04, 0.014, 0.26), g, { p: [0, 0, L + 0.16], glow: 1.7, ao: 0 }); }
-    else if (t >= 3) { for (const q of [-1, 0, 1]) { k.add(tube([[0, q * 0.02, L - 0.02], [0, q * 0.14, L + 0.06], [0, q * 0.13, L + 0.28 + (q ? 0 : 0.12)]], [0.026, 0.024, 0.02], 6, 3), m, { ao: 0 }); k.add(gem(0.042, 0.16, 4), g || m, { p: [0, q * 0.13, L + 0.3 + (q ? 0 : 0.12)], r: [1.57, 0, 0], glow: 1.3, ao: 0 }); } if (t === 4) for (const q of [-1, 1]) k.add(plate([[0, 0], [0.16, 0.14], [0.2, 0.02], [0.08, -0.04]], 0.015), m, { p: [q * 0.02, 0, L - 0.04], r: [-1.57, 0, 0], s: [q, 1, 1], ao: 0 }); }
-    else { bl(k, [[L - 0.02, -0.03], [L - 0.02, 0.03], [L + 0.1, 0.06], [L + 0.38, 0], [L + 0.1, -0.06]], m, 0.032); if (t === 2) { bl(k, [[L - 0.14, 0.01], [L - 0.2, 0.16], [L - 0.02, 0.24], [L + 0.05, 0.14], [L - 0.02, 0.02]], m, 0.03); bl(k, [[L - 0.12, -0.01], [L - 0.1, -0.16], [L - 0.04, -0.01]], m, 0.03); k.cloth((u, v) => [0.02 + Math.sin(v * 5) * 0.02, -0.02 - v * 0.02 - u * 0.02, L - 0.14 - u * 0.16 - v * 0.0], d, d, {}, 2, 2); } }
-  },
-};
-const ALT = new Set(['lamina_sangue', 'lamina_voivoda', 'foice_sombria', 'gadanha_espectral', 'maca_espinhos', 'estrela_manha', 'punhal_veneno', 'adaga_sombria', 'besta_cacador', 'besta_lunar', 'cetro_profano', 'cetro_almas', 'lanca_ossea', 'arpao_farpado']);
-
-/* ---------- demais itens (para ícones): cabem numa esfera de raio ~0.5 ---------- */
-const bottle = (k, liq, o = {}) => { k.add(lathe([[0.001, -0.42], [0.2, -0.42], [0.27, -0.3], [0.27, -0.08], [0.1, 0.14], [0.08, 0.32], [0.11, 0.34], [0.1, 0.38]], 16), liq, { glow: o.glow ?? 0.35, top: 0xeaf6ff, topPow: 3 }); k.add(cyl(0.08, 0.07, 0.13, 10), 0xa87a4a, { p: [0, 0.41, 0] }); if (o.band) k.add(tor(0.265, 0.028, 18, 6), o.band, { p: [0, -0.18, 0], r: [1.57, 0, 0], ao: 0 }); };
-const ingot = (k, c, g) => { for (const [x, y, z, r] of [[-0.17, -0.2, 0.05, 0.1], [0.2, -0.2, -0.05, -0.12], [0.02, 0.06, 0, 0.5]]) k.add(box(0.36, 0.2, 0.62, 0.06), c, { p: [x, y, z], r: [0, r + 0.5, 0], glow: g || 0 }); };
-const roll = (k, c, c2) => { k.add(cyl(0.2, 0.2, 0.78, 14), c, { p: [0, -0.02, 0], r: [0, 0.4, 1.57] }); k.add(cyl(0.12, 0.12, 0.8, 12), c2, { p: [0, -0.02, 0], r: [0, 0.4, 1.57], ao: 0 }); k.cloth((u, v) => [-0.35 + u * 0.7 + v * 0.08, -0.12 - v * 0.24, 0.17 + v * 0.22 + (u - 0.5) * -0.3], c, c2, {}, 3, 3); };
-const boot = (k, c, c2, o = {}) => { for (const s of [-1, 1]) k.at(s * 0.18, -0.38, s * 0.06, 0.5, 1, () => { k.add(cyl(0.135, 0.115, o.h || 0.5, 12), c, { p: [0, (o.h || 0.5) / 2 + 0.05, -0.06] }); k.add(sph(0.14, 11, 8), c, { p: [0, 0.07, 0.08], s: [0.88, 0.7, 1.55] }); k.add(tor(0.13, 0.03, 14, 5), c2, { p: [0, (o.h || 0.5) + 0.05, -0.06], r: [1.57, 0, 0], ao: 0 }); if (o.wing) k.add(plate([[0, 0], [0.24, 0.14], [0.2, 0.02], [0.1, -0.04]], 0.02), o.wing, { p: [s * 0.12, 0.3, -0.1], r: [0, s * 1.1, 0], s: [s, 1, 1], ao: 0, glow: 0.2 }); if (o.plate) for (let i = 0; i < 3; i++) k.add(box(0.2, 0.11, 0.08, 0.025), o.plate, { p: [0, 0.18 + i * 0.13, 0.07], ao: 0.1, glow: o.g && i === 1 ? 0.6 : 0 }); }); };
-const glove = (k, c, c2, o = {}) => { k.at(0, -0.05, 0, 0.35, 1.15, () => { k.add(cyl(0.17, 0.125, 0.3, 12), c2, { p: [0, -0.25, 0] }); k.add(box(0.3, 0.28, 0.16, 0.06), c, { p: [0, 0.03, 0] }); for (let i = 0; i < 4; i++) k.add(tube([[-0.105 + i * 0.07, 0.14, 0], [-0.11 + i * 0.073, 0.28 - Math.abs(i - 1.5) * 0.02, 0.02], [-0.11 + i * 0.073, 0.37 - Math.abs(i - 1.5) * 0.03, 0.06]], [0.043, 0.04, 0.03], 7, 2), c, { ao: 0.1 }); k.add(tube([[0.12, -0.03, 0.02], [0.22, 0.06, 0.05], [0.24, 0.17, 0.08]], [0.05, 0.045, 0.034], 7, 2), c, { ao: 0.1 }); if (o.plate) { k.add(box(0.27, 0.16, 0.06, 0.03), o.plate, { p: [0, 0.04, 0.1], glow: o.g || 0 }); k.add(tor(0.15, 0.03, 14, 5), o.plate, { p: [0, -0.15, 0], r: [1.57, 0, 0], ao: 0 }); } if (o.gem) k.add(gem(0.05, 0.07, 6), o.gem, { p: [0, 0.04, 0.12], r: [1.57, 0, 0], glow: 1.2, ao: 0 }); }); };
-const pend = (k, c, f) => { k.add(tor(0.3, 0.022, 26, 5, 5.2), c, { p: [0, 0.14, 0], r: [0, 0, -1.0 + 0], ao: 0 }); k.at(0, -0.2, 0.02, 0, 1, () => f(k)); };
-const torso = (k, c, c2, o = {}) => { k.add(lathe([[0.27, -0.42], [0.24, -0.15], [0.33, 0.14], [0.34, 0.24], [0.16, 0.38]], 18), c, { s: [1.1, 1, 0.75] }); for (const s of [-1, 1]) k.add(tube([[s * 0.32, 0.24, 0], [s * 0.42, 0.05, 0.02], [s * 0.45, -0.12, 0.05]], [0.13, 0.12, 0.1], 10, 2), o.sl || c, {}); k.add(tor(0.27, 0.03, 20, 5), c2, { p: [0, -0.2, 0], r: [1.57, 0, 0], s: [1.02, 0.78, 1], ao: 0 }); if (o.f) o.f(k); };
-const I = {
-  galho(k) { k.at(0, 0, 0, 0, 1, () => { k.add(cyl(0.075, 0.09, 0.85, 7), 0x8a6238, { r: [0, 0, -0.7] }); k.add(gem(0.09, 0.24, 6), 0xd8b080, { p: [0.29, 0.34, 0], r: [0, 0, -0.7], ao: 0 }); k.add(cyl(0.065, 0.08, 0.75, 7), 0x74502c, { p: [-0.05, -0.02, 0.13], r: [0.2, 0, 0.55] }); }, 0, 0); },
-  pedra(k) { k.add(plate([[-0.3, -0.38], [0.26, -0.36], [0.3, 0.05], [0.16, 0.12], [0.05, 0.34], [-0.2, 0.36], [-0.32, 0.1]], 0.14, 0.03), 0x9a9c98, { r: [0, 0.4, 0] }); k.add(box(0.05, 0.3, 0.03), 0x5a5c5a, { p: [0.0, 0.0, 0.1], r: [0, 0.4, 0] }); k.add(box(0.2, 0.05, 0.03), 0x5a5c5a, { p: [0.0, 0.06, 0.1], r: [0, 0.4, 0] }); },
-  ferro(k) { for (let i = 0; i < 4; i++) k.add(tor(0.15, 0.05, 14, 7), i % 2 ? 0x8a94a4 : 0x707a8a, { p: [-0.3 + i * 0.2, 0.28 - i * 0.18, 0], r: [i % 2 ? 1.2 : 0.1, i % 2 ? 0.4 : 0, 0.7], s: [1.35, 1, 1] }); },
-  couro(k) { k.add(plate([[-0.34, 0.3], [-0.2, 0.2], [0.2, 0.2], [0.34, 0.32], [0.38, 0.18], [0.26, 0.0], [0.28, -0.2], [0.4, -0.32], [0.24, -0.38], [0.0, -0.3], [-0.24, -0.38], [-0.4, -0.3], [-0.27, -0.18], [-0.25, 0.02], [-0.4, 0.18]], 0.06, 0.02), 0xa8693a, { r: [-0.2, 0.2, 0], top: 0xc98a52 }); },
-  pano(k) { roll(k, 0xe4dcc8, 0xbfb298); }, corda(k) { for (let i = 0; i < 4; i++) k.add(tor(0.27 - (i % 2) * 0.02, 0.055, 20, 6), i % 2 ? 0xb08a54 : 0xc9a468, { p: [0, -0.16 + i * 0.09, 0], r: [1.45, 0, 0] }); k.add(tube([[0.2, 0.12, 0.15], [0.36, 0.0, 0.25], [0.3, -0.3, 0.3]], 0.045, 6, 3), 0xc9a468); },
-  osso(k) { k.at(0, 0, 0, 0, 1, () => { k.add(cyl(0.065, 0.065, 0.55, 9), 0xeee4c8); for (const s of [-1, 1]) for (const q of [-1, 1]) k.add(sph(0.11, 9, 7), 0xf6eed6, { p: [q * 0.08, s * 0.31, 0] }); }, 0, -0.75); },
-  carvao(k) { k.add(rock(1), 0x2a2426, { p: [-0.13, -0.12, 0], s: 0.27 }); k.add(rock(3), 0x332a2a, { p: [0.2, -0.17, 0.08], s: 0.22 }); k.add(rock(6), 0x2a2224, { p: [0.03, 0.14, 0], s: 0.23 }); for (const [x, y, z] of [[-0.1, -0.05, 0.24], [0.2, -0.1, 0.26], [0.05, 0.17, 0.2]]) k.add(gem(0.07, 0.12, 4), 0xff6a2a, { p: [x, y, z], r: [1.2, 0, x * 4], glow: 2, ao: 0 }); },
-  carne(k) { k.add(sph(0.3, 12, 9), 0xb8423a, { p: [0.05, -0.02, 0], s: [1.2, 0.9, 0.7], r: [0, 0, 0.4] }); k.add(sph(0.2, 10, 8), 0xe8a08a, { p: [0.09, 0.0, 0.12], s: [1.1, 0.8, 0.6], r: [0, 0, 0.4], ao: 0 }); k.add(cyl(0.05, 0.05, 0.34, 8), 0xf2ead2, { p: [-0.32, -0.2, 0], r: [0, 0, -1.1] }); k.add(sph(0.075, 8, 6), 0xf2ead2, { p: [-0.46, -0.27, 0] }); },
-  agua(k) { bottle(k, 0x5ab4e8, { band: 0xe0b04a }); k.add(box(0.05, 0.2, 0.03), 0xf6ecc8, { p: [0, -0.18, 0.28], ao: 0 }); k.add(box(0.13, 0.05, 0.03), 0xf6ecc8, { p: [0, -0.14, 0.28], ao: 0 }); },
-  cogumelo(k) { const m = (x, y, z, s) => { k.add(cyl(0.07 * s, 0.1 * s, 0.4 * s, 9), 0xe8dcc4, { p: [x, y, z] }); k.add(dome(0.28 * s, 14, 7), 0x7a4a9a, { p: [x, y + 0.14 * s, z], s: [1, 0.85, 1], top: 0xb07ad0 }); for (let i = 0; i < 5; i++) k.add(sph(0.04 * s, 6, 4), 0x9af0c0, { p: [x + Math.sin(i * 1.3) * 0.2 * s, y + 0.26 * s, z + Math.cos(i * 1.3) * 0.2 * s], glow: 1, ao: 0 }); }; m(-0.08, -0.1, 0, 1.05); m(0.24, -0.24, 0.12, 0.62); },
-  erva(k) { for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.32; k.add(tube([[0, -0.42, 0], [Math.sin(a) * 0.16, -0.05, (i % 2) * 0.08], [Math.sin(a) * 0.42, 0.28 - Math.abs(a) * 0.1, (i % 2) * 0.1]], [0.025, 0.02, 0.008], 5, 3), 0x4a8a4a); k.add(sph(0.085, 8, 6), 0x7a62d8, { p: [Math.sin(a) * 0.42, 0.3 - Math.abs(a) * 0.1, (i % 2) * 0.1], s: [0.9, 1.3, 0.9], top: 0xb0a0ff }); k.add(plate([[0, 0], [0.09, 0.09], [0.2, 0.06], [0.09, -0.03]], 0.012), 0x5aa55a, { p: [Math.sin(a) * 0.12, -0.1 + (i % 3) * 0.05, 0.05], r: [0, 0, a * 2], ao: 0 }); } },
-  pena(k) { k.add(plate([[0, -0.46], [0.05, -0.3], [0.15, -0.1], [0.17, 0.15], [0.08, 0.38], [0.0, 0.48], [-0.1, 0.25], [-0.13, -0.05], [-0.06, -0.28]], 0.02), 0x2f2a44, { r: [0, 0.3, -0.5], top: 0x6a5f9a }); k.add(tube([[-0.24, -0.44, 0.02], [0, 0, 0.04], [0.23, 0.42, 0.02]], [0.02, 0.014, 0.006], 5, 4), 0xc8c0e0, { ao: 0 }); },
-  prata(k) { ingot(k, 0xdfe6f0); }, cristal(k) { for (const [x, y, z, s, r] of [[0, -0.1, 0, 1, 0], [-0.2, -0.2, 0.05, 0.62, 0.45], [0.2, -0.2, 0.05, 0.7, -0.4], [0.05, -0.25, 0.18, 0.5, -0.1]]) k.add(gem(0.16 * s, 0.75 * s, 6), 0x8ac4f0, { p: [x, y, z], r: [0, x, r], glow: 0.7, top: 0xe6f6ff, ao: 0.2 }); },
-  runa(k) { k.add(sph(0.3, 14, 10), 0x1c1a24, { s: [0.85, 1.05, 0.55], p: [0, -0.04, 0], top: 0x4a4a66 }); k.add(sph(0.16, 10, 8), 0x2a2834, { p: [0, 0.3, 0.02], s: [1.1, 0.7, 0.8] }); k.add(box(0.02, 0.5, 0.02), 0x3af0d8, { p: [0, -0.08, 0.165], glow: 2, ao: 0 }); for (const s of [-1, 1]) { k.add(box(0.2, 0.02, 0.02), 0x3af0d8, { p: [s * 0.1, 0.13, 0.14], r: [0, s * 0.5, 0], glow: 2, ao: 0 }); for (let i = 0; i < 3; i++) k.add(tube([[s * 0.2, 0.15 - i * 0.17, 0], [s * 0.38, 0.2 - i * 0.2, 0.05], [s * 0.42, 0.1 - i * 0.24, 0]], [0.028, 0.024, 0.01], 5, 3), 0x1c1a24); } },
-  essencia(k) { k.add(sph(0.24, 14, 10), 0x7af0e0, { p: [0, -0.1, 0], glow: 1, top: 0xeafffa }); for (let i = 0; i < 4; i++) k.add(tube([[Math.sin(i * 1.57) * 0.12, 0.0, Math.cos(i * 1.57) * 0.12], [Math.sin(i * 1.57 + 0.6) * 0.17, 0.22, Math.cos(i * 1.57 + 0.6) * 0.15], [Math.sin(i * 1.57 + 1.6) * 0.06, 0.44, 0]], [0.1, 0.06, 0.005], 7, 3), 0x5ad8d0, { glow: 0.9, ao: 0 }); k.add(sph(0.06, 8, 6), 0x9affef, { p: [0.32, 0.14, 0], glow: 1.4, ao: 0 }); k.add(sph(0.045, 8, 6), 0x9affef, { p: [-0.33, 0.02, 0.05], glow: 1.4, ao: 0 }); for (const s of [-1, 1]) k.add(sph(0.038, 7, 5), 0x0a3a3a, { p: [s * 0.09, -0.06, 0.225], ao: 0 }); },
-  escama(k) { for (const [x, y, z, r, s] of [[0.13, -0.1, -0.06, -0.35, 0.85], [-0.12, -0.06, 0.02, 0.3, 0.95], [0, 0.02, 0.12, 0, 1.05]]) k.add(plate([[-0.22 * s, 0.24 * s], [0.22 * s, 0.24 * s], [0.25 * s, 0.0], [0, -0.4 * s], [-0.25 * s, 0.0]], 0.05, 0.025), 0x7a4ac0, { p: [x, y, z], r: [-0.15, 0, r], top: 0xd0a0ff, glow: 0.25 }); },
-  estelar(k) { k.add(gem(0.15, 0.62, 6), 0xffb03a, { p: [0, -0.13, 0], glow: 2.2, ao: 0 }); for (let i = 0; i < 7; i++) k.add(gem(0.06, 0.4, 4), 0xff7a2a, { r: [0, 0, i * 0.898], glow: 1.8, ao: 0 }); k.add(sph(0.14, 10, 8), 0xfff2c0, { p: [0, 0, 0.05], glow: 1.4, ao: 0 }); },
-  aco_frio(k) { ingot(k, 0x8fa8c8, 0.05); }, liga_prata(k) { ingot(k, 0xeef4ff, 0.15); k.add(gem(0.07, 0.12, 6), 0xffe9a0, { p: [0.05, 0.22, 0.05], glow: 1, ao: 0 }); }, amalgama(k) { k.add(rock(5, 2), 0x2c2438, { s: 0.33 }); for (let i = 0; i < 6; i++) k.add(gem(0.055, 0.2, 5), 0xa05aff, { p: [Math.sin(i * 1.05) * 0.24, Math.cos(i * 1.05) * 0.24, 0.12], r: [0.5, 0, -i * 1.05], glow: 1.5, ao: 0 }); },
-  couro_reforcado(k) { I.couro(k); for (const [x, y] of [[-0.18, 0.1], [0.18, 0.1], [0, 0], [-0.17, -0.18], [0.17, -0.18]]) k.add(sph(0.055, 8, 6), 0xf0e6c8, { p: [x, y, 0.07], s: [1, 1, 0.6], ao: 0 }); },
-  haste(k) { k.at(0, 0, 0, 0, 1, () => { k.add(cyl(0.055, 0.055, 0.85, 8), 0x7a5230); for (const y of [-0.34, 0, 0.34]) k.add(cyl(0.08, 0.08, 0.1, 10), 0x9aa4b2, { p: [0, y, 0], ao: 0 }); }, 0, -0.7); }, empenagem(k) { k.at(0, 0, 0, 0, 1, () => { k.add(cyl(0.03, 0.03, 0.9, 7), 0xb08a5a); for (let i = 0; i < 3; i++) k.add(plate([[0.02, -0.1], [0.17, -0.22], [0.17, 0.12], [0.02, 0.28]], 0.02), i % 2 ? 0x4a4270 : 0x2f2a44, { p: [0, -0.15, 0], r: [0, i * 2.09, 0], ao: 0.1 }); k.add(gem(0.05, 0.16, 4), 0xc8d0dc, { p: [0, 0.44, 0], ao: 0 }); }, 0, -0.7); },
-  lente(k) { k.add(tor(0.3, 0.05, 24, 8), 0xdfe6f0, { p: [0.03, 0.08, 0], ao: 0.1 }); k.add(sph(0.28, 16, 10), 0x9ad0ff, { p: [0.03, 0.08, 0], s: [1, 1, 0.25], glow: 0.7, top: 0xffffff }); k.add(cyl(0.04, 0.05, 0.34, 8), 0x8a94a4, { p: [-0.2, -0.32, 0], r: [0, 0, -0.55] }); }, talisma(k) { pend(k, 0xb08a4a, () => { k.add(cyl(0.2, 0.2, 0.07, 6), 0x1c1a24, { r: [1.57, 0, 0] }); k.add(tor(0.19, 0.03, 6, 5), 0xe0b04a, { ao: 0 }); k.add(sph(0.075, 9, 7), 0x3af0d8, { p: [0, 0, 0.05], s: [1.4, 0.8, 0.5], glow: 1.8, ao: 0 }); }); },
-  linho_bento(k) { roll(k, 0xf6f2e6, 0xe0b04a); k.add(gem(0.08, 0.14, 4), 0x9ad8ff, { p: [0.15, 0.24, 0.12], glow: 1.2, ao: 0 }); }, resina(k) { k.add(lathe([[0.001, -0.36], [0.24, -0.36], [0.29, -0.2], [0.29, 0.1], [0.2, 0.2], [0.2, 0.26]], 14), 0x2a1c14, { top: 0x6a3a1c }); k.add(tor(0.21, 0.035, 16, 6), 0xa87a4a, { p: [0, 0.27, 0], r: [1.57, 0, 0], ao: 0 }); k.add(dome(0.19, 12, 5), 0x1a100c, { p: [0, 0.26, 0], s: [1, 0.45, 1], ao: 0 }); k.add(tube([[0.18, 0.26, 0.1], [0.28, 0.14, 0.16], [0.3, -0.12, 0.16]], [0.05, 0.05, 0.03], 7, 3), 0x3a1c0c, { ao: 0, top: 0x9a5a2a }); },
-  capuz(k) { k.add(lathe([[0.34, -0.36], [0.3, -0.1], [0.32, 0.14], [0.2, 0.36], [0.02, 0.44]], 16), 0xb8ab90, {}); k.add(sph(0.23, 12, 9), 0x1a1614, { p: [0, 0.03, 0.15], s: [1, 1.15, 0.75], ao: 0 }); }, elmo_ferro(k) { k.add(dome(0.34, 16, 8), 0x9aa8ba, { p: [0, 0, 0], s: [1, 1.1, 1.05] }); k.add(cyl(0.345, 0.32, 0.26, 16, true), 0x8492a6, { p: [0, -0.12, 0], s: [1, 1, 1.05] }); k.add(box(0.07, 0.34, 0.06, 0.02), 0x6a7688, { p: [0, -0.07, 0.35] }); k.add(tor(0.345, 0.035, 20, 6), 0x5e6a7c, { r: [1.57, 0, 0], s: [1, 1.05, 1], ao: 0 }); },
-  elmo_runico(k) { k.add(sph(0.33, 16, 12), 0xd8ccb0, { s: [0.86, 1.15, 0.7] }); for (const s of [-1, 1]) k.add(sph(0.08, 9, 7), 0x120d10, { p: [s * 0.12, 0.06, 0.2], s: [1.2, 0.6, 0.5], r: [0, 0, s * 0.3], ao: 0 }); k.add(box(0.03, 0.4, 0.03), 0x3af0d8, { p: [0, 0.05, 0.24], glow: 1.8, ao: 0 }); k.add(tor(0.3, 0.035, 20, 5), 0xe0b04a, { s: [0.95, 1.25, 1], ao: 0 }); k.add(box(0.16, 0.03, 0.03), 0x3a2a2a, { p: [0, -0.2, 0.2], ao: 0 }); }, chapeu_cacador(k) { k.add(lathe([[0.001, -0.14], [0.48, -0.17], [0.5, -0.15], [0.26, -0.08], [0.23, 0.02], [0.2, 0.26], [0.001, 0.3]], 22), 0x6a4228, { r: [0.35, 0, 0] }); k.add(cyl(0.24, 0.255, 0.08, 20), 0xb3282d, { p: [0, -0.02, 0.0], r: [0.35, 0, 0], ao: 0 }); },
-  coroa_corvos(k) { k.add(cyl(0.3, 0.28, 0.14, 18, true), 0x3a3450, { p: [0, -0.16, 0] }); k.add(tor(0.3, 0.03, 20, 5), 0x9a8ad0, { p: [0, -0.09, 0], r: [1.57, 0, 0], ao: 0 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; k.add(plate([[-0.06, 0], [0.06, 0], [0.07, 0.24], [0, 0.42], [-0.07, 0.24]], 0.015), i % 2 ? 0x2a2440 : 0x4a4070, { p: [Math.sin(a) * 0.28, -0.12, Math.cos(a) * 0.28], r: [0.28, a, 0], ao: 0.2 }); } k.add(gem(0.06, 0.12, 6), 0xb06aff, { p: [0, -0.16, 0.3], glow: 1.6, ao: 0 }); },
-  gibao(k) { torso(k, 0x8a5c38, 0x4a2c1c); }, cota_malha(k) { torso(k, 0x9aa8ba, 0x7a5230, { f: () => { for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) k.add(tor(0.042, 0.012, 8, 4), 0xc8d2e0, { p: [-0.21 + i * 0.084 + (j % 2) * 0.04, 0.16 - j * 0.09, 0.235 - Math.abs(i - 2.5) * 0.02], ao: 0 }); } }); }, couraca_escamas(k) { torso(k, 0x4a2c7a, 0xe0b04a, { f: () => { for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) k.add(plate([[-0.055, 0.05], [0.055, 0.05], [0.055, -0.03], [0, -0.09], [-0.055, -0.03]], 0.03), (i + j) % 2 ? 0x9a5ae0 : 0x7a4ac0, { p: [-0.2 + i * 0.1 + (j % 2) * 0.05, 0.25 - j * 0.1, 0.235 - Math.abs(i - 2) * 0.03], r: [-0.25, 0, 0], ao: 0.1, glow: 0.15 }); } }); },
-  capa_crepusculo(k) { k.cloth((u, v) => [(u - 0.5) * (0.4 + v * 0.55), 0.38 - v * 0.8, Math.sin(u * 9) * 0.06 * v + (u - 0.5) ** 2 * 0.5], 0x9a4a6a, 0x5a2a4a, { top: 0xe08a6a }, 14, 6); k.add(tor(0.17, 0.045, 16, 6), 0xe0b04a, { p: [0, 0.37, 0.03], r: [1.4, 0, 0], ao: 0 }); }, manto_meia_noite(k) { k.cloth((u, v) => [(u - 0.5) * (0.4 + v * 0.62), 0.38 - v * (0.8 - Math.abs(((u * 4) % 1) - 0.5) * 0.2), Math.sin(u * 9) * 0.06 * v + (u - 0.5) ** 2 * 0.5], 0x2a2450, 0x4a3a8a, {}, 16, 6); for (let i = 0; i < 9; i++) k.add(gem(0.022, 0.04, 4), 0xd8e4ff, { p: [Math.sin(i * 2.4) * 0.26, 0.15 - i * 0.055, 0.1], glow: 2, ao: 0 }); k.add(gem(0.06, 0.1, 6), 0xb0c8ff, { p: [0, 0.34, 0.14], glow: 1.5, ao: 0 }); },
-  luvas(k) { glove(k, 0x8a6844, 0x5a4028); }, manoplas(k) { glove(k, 0x7a88a0, 0x5a6678, { plate: 0xa8b6c8 }); }, manoplas_prata(k) { glove(k, 0xc8d4e6, 0x6a7a9a, { plate: 0xf0f6ff, gem: 0x9ad0ff }); }, luvas_duelista(k) { glove(k, 0xa8323c, 0x3a1c24, { gem: 0xffd23a }); },
-  botas(k) { boot(k, 0x7a5230, 0x4a3020); }, botas_andarilho(k) { boot(k, 0x3a3a5a, 0x8a7ad0, { h: 0.56 }); }, botas_leguas(k) { boot(k, 0xa8522a, 0xe0b04a, { h: 0.56, wing: 0xfff2d0 }); }, grevas(k) { boot(k, 0x5a6678, 0x8492a6, { plate: 0xa8b6c8 }); }, grevas_runicas(k) { boot(k, 0x3a4458, 0xe0b04a, { h: 0.56, plate: 0x5ac8d8, g: 1 }); },
-  amuleto_osso(k) { pend(k, 0xa88a5a, () => { for (const x of [-0.12, 0, 0.12]) k.add(gem(0.045, 0.26, 5), 0xf2ead2, { p: [x, 0.04 + Math.abs(x) * 0.5, 0], r: [3.14, 0, 0], ao: 0 }); }); }, colar_alho(k) { pend(k, 0x8a9a5a, () => { for (const [x, y] of [[-0.18, 0.08], [0, -0.02], [0.18, 0.08]]) k.add(lathe([[0.001, -0.12], [0.1, -0.08], [0.11, 0.0], [0.05, 0.08], [0.015, 0.17]], 9), 0xf2ecdc, { p: [x, y, 0.03] }); }); },
-  espelho_bronze(k) { k.add(cyl(0.3, 0.3, 0.06, 24), 0xc08a42, { p: [0, 0.1, 0], r: [1.57, 0, 0] }); k.add(cyl(0.23, 0.23, 0.065, 24), 0xeaf2f6, { p: [0, 0.1, 0.006], r: [1.57, 0, 0], ao: 0, glow: 0.2 }); k.add(box(0.08, 0.3, 0.05, 0.015), 0x9a6a2e, { p: [0, -0.33, 0] }); }, amuleto_lunar(k) { pend(k, 0xc8d4e6, () => { k.add(tor(0.13, 0.05, 18, 7, 4.2), 0xe6f0ff, { r: [0, 0, 1.0], glow: 0.8, ao: 0 }); k.add(gem(0.05, 0.1, 6), 0x9ac8ff, { p: [0.04, -0.02, 0.03], glow: 1.8, ao: 0 }); }); }, amuleto_chama(k) { pend(k, 0xe0b04a, () => { k.add(tor(0.17, 0.035, 18, 6), 0xe0b04a, { ao: 0 }); k.add(gem(0.1, 0.28, 6), 0xff6a2a, { p: [0, -0.06, 0.02], glow: 2.2, ao: 0 }); }); },
-  pao(k) { k.add(sph(0.36, 14, 10), 0xb87a3c, { s: [1.2, 0.68, 0.8], top: 0xe0a45c }); for (let i = 0; i < 3; i++) k.add(box(0.05, 0.03, 0.34, 0.01), 0xf0d8a4, { p: [-0.18 + i * 0.18, 0.235 - Math.abs(i - 1) * 0.03, 0], r: [0, 0.45, 0], ao: 0 }); }, maca(k) { k.add(lathe([[0.001, -0.3], [0.14, -0.33], [0.3, -0.12], [0.31, 0.08], [0.16, 0.24], [0.02, 0.17]], 16), 0x9a2432, { top: 0xd8485a }); k.add(tube([[0, 0.16, 0], [0.03, 0.3, 0], [0.1, 0.4, 0]], 0.022, 5, 3), 0x5a3a24); k.add(plate([[0, 0], [0.12, 0.09], [0.26, 0.03], [0.12, -0.05]], 0.015), 0x5a7a3a, { p: [0.04, 0.3, 0], ao: 0 }); },
-  cantil(k) { k.add(sph(0.3, 14, 10), 0x6a86b8, { p: [0, -0.08, 0], s: [1, 1, 0.6], top: 0x9ab4e0 }); k.add(tor(0.29, 0.035, 22, 6), 0x7a5230, { p: [0, -0.08, 0], ao: 0 }); k.add(cyl(0.07, 0.09, 0.14, 10), 0xb0b8c4, { p: [0, 0.27, 0] }); k.add(cyl(0.05, 0.05, 0.07, 9), 0x7a5230, { p: [0, 0.37, 0], ao: 0 }); }, carne_assada(k) { k.add(sph(0.27, 12, 9), 0x8a4a22, { p: [0.08, 0.06, 0], s: [1, 1.15, 0.9], r: [0, 0, -0.7], top: 0xd08a4a }); k.add(cyl(0.045, 0.05, 0.36, 8), 0xf2ead2, { p: [-0.23, -0.24, 0], r: [0, 0, -0.75] }); for (const q of [-1, 1]) k.add(sph(0.06, 8, 6), 0xf2ead2, { p: [-0.36 + q * 0.035, -0.37 - q * 0.03, 0] }); },
-  ensopado(k) { k.add(lathe([[0.001, -0.3], [0.16, -0.3], [0.36, -0.06], [0.38, 0.05]], 18), 0x5a4638); k.add(cyl(0.35, 0.33, 0.04, 18), 0xb8652a, { p: [0, 0.02, 0], ao: 0 }); for (const [x, z, c] of [[-0.12, 0.08, 0xe8a04a], [0.13, 0.05, 0x7a9a4a], [0.0, -0.12, 0xd8c4a0], [0.08, 0.18, 0xe8a04a]]) k.add(sph(0.07, 7, 5), c, { p: [x, 0.05, z], ao: 0 }); for (const x of [-0.1, 0.1]) k.add(tube([[x, 0.16, 0], [x + 0.05, 0.28, 0], [x - 0.02, 0.42, 0]], [0.02, 0.03, 0.005], 5, 3), 0xe8e0d4, { ao: 0, glow: 0.2 }); },
-  cha_lunar(k) { k.add(lathe([[0.001, -0.28], [0.15, -0.28], [0.26, -0.08], [0.28, 0.12]], 16), 0x4a5a9a, { top: 0x7a8ad0 }); k.add(tor(0.11, 0.032, 14, 6), 0x5a6ab0, { p: [0.33, -0.05, 0], ao: 0 }); k.add(cyl(0.26, 0.25, 0.03, 16), 0x9ae0b0, { p: [0, 0.1, 0], glow: 0.7, ao: 0 }); k.add(plate([[0, 0], [0.09, 0.08], [0.2, 0.02], [0.1, -0.05]], 0.012), 0x5aa55a, { p: [-0.08, 0.14, 0.04], r: [-1.3, 0, 0.4], ao: 0 }); k.add(tube([[0, 0.18, 0], [0.06, 0.3, 0], [-0.02, 0.44, 0]], [0.02, 0.03, 0.005], 5, 3), 0xd8f0ff, { ao: 0, glow: 0.4 }); },
-  pocao_cura(k) { bottle(k, 0xe0304a, { glow: 0.8 }); }, elixir(k) { bottle(k, 0x7a4af0, { glow: 1.1, band: 0xe0b04a }); for (let i = 0; i < 4; i++) k.add(gem(0.03, 0.06, 4), 0xffe9a0, { p: [Math.sin(i * 1.9) * 0.36, 0.1 + i * 0.09, 0.1], glow: 2, ao: 0 }); },
-  frasco_benta(k) { k.add(sph(0.29, 14, 10), 0x7ad0ff, { p: [0, -0.1, 0], glow: 0.9, top: 0xffffff }); k.add(cyl(0.08, 0.1, 0.18, 10), 0xdfe6f0, { p: [0, 0.23, 0] }); k.add(box(0.05, 0.28, 0.03), 0xf6ecc8, { p: [0, -0.08, 0.29], ao: 0 }); k.add(box(0.18, 0.05, 0.03), 0xf6ecc8, { p: [0, -0.02, 0.29], ao: 0 }); }, bomba_brasa(k) { k.add(sph(0.3, 14, 10), 0x2a2628, { p: [0, -0.1, 0], top: 0x5a5054 }); for (let i = 0; i < 4; i++) k.add(box(0.05, 0.18, 0.03), 0xff6a2a, { p: [Math.sin(i * 0.8 - 1.2) * 0.28, -0.1, Math.cos(i * 0.8 - 1.2) * 0.28], r: [0, i * 0.8 - 1.2, 0.4], glow: 2, ao: 0 }); k.add(cyl(0.08, 0.09, 0.09, 10), 0x7a7072, { p: [0, 0.21, 0] }); k.add(tube([[0, 0.24, 0], [0.08, 0.36, 0], [0.2, 0.36, 0]], 0.02, 5, 3), 0xc9a468); k.add(gem(0.06, 0.12, 5), 0xffd23a, { p: [0.21, 0.36, 0], glow: 2.4, ao: 0 }); },
-  armadilha_ferro(k) { trapModel(k, 0x8492a6); }, armadilha_prata(k) { trapModel(k, 0xeaf2ff, 0x9ad0ff); },
-};
-function trapModel(k, c, g) { k.at(0, -0.1, 0, 0, 1, () => { k.add(cyl(0.36, 0.38, 0.06, 16), c, { ao: 0.2 }); k.add(cyl(0.12, 0.12, 0.09, 10), g || 0x7a2a2a, { p: [0, 0.03, 0], glow: g ? 1 : 0, ao: 0 }); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; k.add(gem(0.045, 0.2, 4), c, { p: [Math.sin(a) * 0.33, 0.05, Math.cos(a) * 0.33], r: [-Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], ao: 0.1 }); } }, 0.75, 0); }
+import { ItemKit, itemMatOf, freeItemMat } from './itemkit.js';
+import { WEAPON, BRILHO } from './weapons3d.js';
+import { GOOD } from './goods3d.js';
+import { outlineMat } from './materials.js';
+export { itemMatOf };
 
 const cache = {};
-export function weaponGeo(id) {
-  if (cache[id]) return cache[id];
-  const k = new Kit(), it = ITEMS[id]; SHAPE[it.wt](k, it.r, W[id], ALT.has(id));
-  return (cache[id] = k.build(true));
-}
-export function itemGeo(id) {
-  if (ITEMS[id].t === 'arma') return weaponGeo(id);
-  if (cache[id]) return cache[id];
-  const k = new Kit(); I[id](k); return (cache[id] = k.build(true));
-}
-export const glowOf = (id) => (W[id] && W[id][2]) || 0;
-let wm = null, wl = null;
+export function itemGeo(id) { if (cache[id]) return cache[id]; const k = new ItemKit(); (WEAPON[id] || GOOD[id])(k); return (cache[id] = k.build()); }
+export const weaponGeo = itemGeo;
+export const glowOf = (id) => BRILHO[id] || 0;
+/* arma para a mão de alguém: divide brilho e transparência com o material do dono */
 export function makeWeapon(id, mat, line) {
-  const g = new THREE.Group(), geo = weaponGeo(id), m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m);
-  if (line) { const l = new THREE.Mesh(geo, line); g.add(l); }
-  g.scale.setScalar(1.12); return g;
+  const g = new THREE.Group(), geo = itemGeo(id), m = new THREE.Mesh(geo, itemMatOf(mat)); m.castShadow = true; g.add(m);
+  if (line) g.add(new THREE.Mesh(geo, line)); g.scale.setScalar(1.12); return g;
 }
-/* Folha de ícones: devolve {id: [coluna, linha]} e o canvas */
-export function* iconSheet(renderer, size = 96, cols = 12) {
-  const ids = Object.keys(ITEMS), rows = Math.ceil(ids.length / cols), cv = document.createElement('canvas'), map = {};
-  cv.width = cols * size; cv.height = rows * size;
-  const ctx = cv.getContext('2d'), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20), rt = new THREE.WebGLRenderTarget(size * 2, size * 2, { samples: 4, colorSpace: THREE.SRGBColorSpace });
-  sc.add(new THREE.HemisphereLight(0xdde6ff, 0x6a5a5a, 1.9)); const d = new THREE.DirectionalLight(0xfff0dc, 2.8); d.position.set(-2, 3, 4); sc.add(d);
-  const mat = charMat(), line = outlineMat(0.018), buf = new Uint8Array(size * size * 16), img = new ImageData(size * 2, size * 2), tmp = document.createElement('canvas'); tmp.width = tmp.height = size * 2; const tc = tmp.getContext('2d');
-  mat.userData.u.uTint.value.set(0.02, 0.02, 0.03);
-  const pivot = new THREE.Group(); sc.add(pivot);
+/* item solto: centrado, com raio 0.5; armas de haste vêm inteiras */
+let free = null, freeLine = null;
+export function makeItem(id) {
+  if (!free) { free = freeItemMat(); free.color.setScalar(1.35); free.userData.u.uTint.value.setRGB(0.035, 0.03, 0.028); } freeLine = freeLine || outlineMat(0.011); const geo = itemGeo(id), g = new THREE.Group(), s = geo.boundingSphere; g.add(new THREE.Mesh(geo, free), new THREE.Mesh(geo, freeLine));
+  for (const m of g.children) { m.position.copy(s.center).multiplyScalar(-1); m.castShadow = m.material === free; } const o = new THREE.Group(); g.scale.setScalar(0.5 / s.radius); o.add(g); o.userData.id = id; return o;
+}
+
+/* ---------- ícones ---------- */
+const RARO = [null, '110,214,130', '86,170,255', '190,120,255', '255,178,50'];
+/* giro de cada tipo no quadro; `f` corta a haste e enche o ícone com a cabeça da arma */
+const POSE = { espada: [0.12, 1.12, 0.78], adaga: [0.12, 1.12, 0.78], machado: [0.1, 1.2, 0.62, 0.92], martelo: [0.15, 1.12, 0.78, 0.72], cajado: [0.55, 0.0, 0.0, 0.5], lanca: [0.12, 1.2, 0.78, 0.72], arco: [-0.8, 0, -0.62] };
+/* folha de ícones: devolve { id: [coluna, linha] } e o canvas */
+export function* iconSheet(renderer, size = 144, cols = 12) {
+  const ids = Object.keys(ITEMS), rows = Math.ceil(ids.length / cols), cv = document.createElement('canvas'), map = {}, R = Math.round(size * 1.5); cv.width = cols * size; cv.height = rows * size;
+  const ctx = cv.getContext('2d'), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30), rt = new THREE.WebGLRenderTarget(R, R, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  sc.add(new THREE.HemisphereLight(0xe4ecff, 0x6a5648, 1.75)); const d = new THREE.DirectionalLight(0xfff0dc, 2.7), b = new THREE.DirectionalLight(0x8ab4ff, 1.5); d.position.set(-2, 3, 4); b.position.set(3, 1, -2.5); sc.add(d, b);
+  const mat = freeItemMat(), line = outlineMat(0.013), buf = new Uint8Array(R * R * 4), img = new ImageData(R, R), tmp = document.createElement('canvas'); tmp.width = tmp.height = R; const tc = tmp.getContext('2d'), v = new THREE.Vector3(), M = new THREE.Matrix4(), g = new THREE.Group(), A = new THREE.Mesh(undefined, mat), B = new THREE.Mesh(undefined, line); g.add(A, B); sc.add(g); g.rotation.order = 'ZXY'; cam.position.z = 12; ctx.imageSmoothingQuality = 'high';
   for (let i = 0; i < ids.length; i++) {
-    const id = ids[i], it = ITEMS[id], geo = itemGeo(id), g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat), new THREE.Mesh(geo, line));
-    const s = geo.boundingSphere; g.children.forEach((m) => m.position.copy(s.center).multiplyScalar(-1));
-    pivot.clear(); pivot.add(g); pivot.scale.setScalar(0.5 / s.radius);
-    if (it.t === 'arma') {
-      pivot.rotation.set(0, 0, 0); g.rotation.order = 'ZXY';
-      if (it.wt === 'arco') g.rotation.set(-0.75, 0, -0.6);
-      else { // de perfil; nas armas de haste, só a cabeça enche o quadro
-        const pole = ['machado', 'lanca', 'cajado', 'martelo'].includes(it.wt), top = geo.boundingBox.max.z;
-        g.rotation.set(0.12, 1.3, 0.78);
-        if (pole) { const r = it.wt === 'machado' ? 0.42 : it.wt === 'martelo' ? 0.36 : 0.33; g.children.forEach((m) => m.position.set(0, it.wt === 'machado' ? 0.22 : 0, -(top - r * 0.86))); pivot.scale.setScalar(0.5 / r); }
-      }
-    } else pivot.rotation.set(0.32, -0.35, 0);
-    cam.position.set(0, 0, 2.45); cam.lookAt(0, 0, 0);
-    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, size * 2, size * 2, buf); renderer.setRenderTarget(null);
-    const w = size * 2 * 4; for (let y = 0; y < size * 2; y++) img.data.set(buf.subarray((size * 2 - 1 - y) * w, (size * 2 - y) * w), y * w);
-    tc.putImageData(img, 0, 0); const c = i % cols, r = Math.floor(i / cols); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tmp, c * size, r * size, size, size); map[id] = [c, r];
-    if (i % 6 === 5) yield i / ids.length;
+    const id = ids[i], it = ITEMS[id], geo = itemGeo(id), arma = it.t === 'arma', p = arma ? POSE[it.wt] : [0.32, -0.32, 0]; A.geometry = B.geometry = geo; g.position.set(0, 0, 0); g.scale.setScalar(1);
+    if (it.wt === 'cajado') { g.rotation.order = 'ZXY'; g.rotation.set(0, 0, 0); g.quaternion.setFromEuler(new THREE.Euler(0, 0, -0.78)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.25, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI))); } else { g.rotation.order = 'ZXY'; g.rotation.set(p[0], p[1], p[2]); }
+    g.updateMatrix(); M.copy(g.matrix); /* enquadra pelo que se vê, e não pela esfera em volta */
+    const P = geo.attributes.position, zm = p[3] ? geo.boundingBox.max.z - p[3] : -1e9, e = [1e9, -1e9, 1e9, -1e9]; for (let j = 0; j < P.count; j += 2) { if (P.getZ(j) < zm && p[3]) continue; v.fromBufferAttribute(P, j).applyMatrix4(M); e[0] = Math.min(e[0], v.x); e[1] = Math.max(e[1], v.x); e[2] = Math.min(e[2], v.y); e[3] = Math.max(e[3], v.y); }
+    const w = Math.max(e[1] - e[0], e[3] - e[2]), k = 1.76 / w; g.scale.setScalar(k); g.position.set((-(e[0] + e[1]) / 2) * k, (-(e[2] + e[3]) / 2) * k, 0); line.userData.u.uW.value = 0.026 / k;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, R, R, buf); renderer.setRenderTarget(null);
+    const n = R * 4; for (let y = 0; y < R; y++) img.data.set(buf.subarray((R - 1 - y) * n, (R - y) * n), y * n); tc.putImageData(img, 0, 0);
+    const c = i % cols, r = Math.floor(i / cols), x = c * size, y = r * size, h = size / 2; ctx.save(); ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+    if (RARO[it.r]) { const q = ctx.createRadialGradient(x + h, y + h, 0, x + h, y + h, h); q.addColorStop(0, `rgba(${RARO[it.r]},${0.3 + it.r * 0.07})`); q.addColorStop(0.6, `rgba(${RARO[it.r]},${0.1 + it.r * 0.03})`); q.addColorStop(1, `rgba(${RARO[it.r]},0)`); ctx.fillStyle = q; ctx.fillRect(x, y, size, size); if (it.r > 3) { ctx.translate(x + h, y + h); ctx.fillStyle = `rgba(${RARO[4]},.16)`; for (let a = 0; a < 10; a++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size * 0.055, -h); ctx.lineTo(size * 0.055, -h); ctx.fill(); } ctx.setTransform(1, 0, 0, 1, 0, 0); } }
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = size * 0.05; ctx.shadowOffsetY = size * 0.025; ctx.drawImage(tmp, x, y, size, size); ctx.restore(); map[id] = [c, r]; if (i % 6 === 5) yield i / ids.length;
   }
   rt.dispose(); return { canvas: cv, map, cols, rows, size };
 }

@@ -80,7 +80,7 @@ export function sheet(f, nu = 8, nv = 6, back = false) {
 /* ---------- montagem ---------- */
 /* espessura média da peça (área / diagonal): peças finas ganham contorno fino, para não virarem borrão preto */
 const thick = new WeakMap(), _a = new V(), _b = new V(), _g = new V();
-function thickness(geo) {
+export function thickness(geo) {
   if (thick.has(geo)) return thick.get(geo);
   const P = geo.attributes.position, I = geo.index && geo.index.array, n = I ? I.length : P.count; let A = 0;
   for (let i = 0; i < n; i += 3) { const a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, c = I ? I[i + 2] : i + 2; _g.fromBufferAttribute(P, a); _a.fromBufferAttribute(P, b).sub(_g); _b.fromBufferAttribute(P, c).sub(_g); A += _a.cross(_b).length() / 2; }
@@ -131,7 +131,7 @@ export class Kit {
     if (outline) { // normais suavizadas por posição, para o contorno não abrir nas quinas
       const map = new Map(), N3 = this.pos.length / 3, out = new Float32Array(this.nor.length), key = (i) => (Math.round(this.pos[i * 3] * 700) + 32768) * 4294967296 + (Math.round(this.pos[i * 3 + 1] * 700) + 32768) * 65536 + (Math.round(this.pos[i * 3 + 2] * 700) + 32768);
       for (let i = 0; i < this.pos.length / 3; i++) { const k = key(i), v = map.get(k) || [0, 0, 0]; v[0] += this.nor[i * 3]; v[1] += this.nor[i * 3 + 1]; v[2] += this.nor[i * 3 + 2]; map.set(k, v); }
-      for (let i = 0; i < this.pos.length / 3; i++) { const w = this.nl[i], v = w ? map.get(key(i)) : [0, 0, 0], l = (Math.hypot(v[0], v[1], v[2]) || 1) / (w || 1); out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
+      for (let i = 0; i < this.pos.length / 3; i++) { const w = this.nl[i], v = w ? (map.get(key(i)).some((q) => Math.abs(q) > 0.12) ? map.get(key(i)) : [this.nor[i * 3], this.nor[i * 3 + 1], this.nor[i * 3 + 2]]) : [0, 0, 0], l = (Math.hypot(v[0], v[1], v[2]) || 1) / (w || 1); out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
       g.setAttribute('snor', new THREE.BufferAttribute(out, 3));
       /* o contorno usa os mesmos vértices, mas só os triângulos das peças grossas */
       const lg = new THREE.BufferGeometry(); for (const n of ['position', 'snor', 'fxa', 'skinIndex', 'skinWeight']) if (g.attributes[n]) lg.setAttribute(n, g.attributes[n]); lg.setIndex(this.li); g.userData.line = lg;

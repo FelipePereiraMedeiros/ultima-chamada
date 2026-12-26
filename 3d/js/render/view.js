@@ -9,14 +9,15 @@ import { Hall } from './hall.js';
 import { THEME } from './themes.js';
 import { makeChar, setLod, LOD } from './chars.js';
 import { animate, kick } from './anim.js';
-import { makeWeapon, itemGeo, iconSheet, glowOf } from './items3d.js';
+import { makeWeapon, makeItem, itemGeo, iconSheet, glowOf, itemMatOf } from './items3d.js';
+import { Loot } from './loot3d.js';
 import { makeFx, FXC } from './fx.js';
 import { U, charMat, outlineMat, plainMat } from './materials.js';
 import { Kit, cyl, cylf, gem, box, tor, sph, tube, rock } from './kit.js';
 
 export const QUALITY = {
   /* near/far: densidade da malha dos campeões na escolha e na partida */
-  baixa: { keep: 3, near: 0.42, far: 0.26, tex: 256, leaf: 0.5, shEvery: 2, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 1, parts: 900, fx: 0.5, bloom: false, aa: false },
+  baixa: { ico: 112, keep: 3, near: 0.42, far: 0.26, tex: 256, leaf: 0.5, shEvery: 2, pr: 1, shadow: 1024, shR: 17, bump: 0, grass: 0.35, mist: 2, lights: 1, parts: 900, fx: 0.5, bloom: false, aa: false },
   media: { near: 0.85, far: 0.5, tex: 512, leaf: 0.7, shEvery: 2, pr: 1.6, shadow: 1024, shR: 19, bump: 1, grass: 0.8, mist: 3, lights: 3, parts: 1800, fx: 0.8, bloom: false, aa: true },
   alta: { near: 1, far: 0.75, tex: 512, leaf: 0.8, shEvery: 2, leafShadow: true, pr: 2, shadow: 2048, shR: 25, bump: 2, grass: 1.05, mist: 5, lights: 4, parts: 3200, fx: 1, bloom: true, aa: true },
 };
@@ -39,7 +40,7 @@ export class View {
   }
   *build() {
     yield 'Erguendo a ilha'; this.hall = new Hall(this.scene, this.Q, this.r); this.fx = makeFx(this.scene, () => 0, this.Q);
-    yield 'Forjando as armas'; const it = iconSheet(this.r); let s; while (!(s = it.next()).done) yield 'Forjando as armas'; this.icons = s.value;
+    this.loot = new Loot(this.scene, this.fx); yield 'Forjando as armas'; const it = iconSheet(this.r, this.Q.ico || 144); let s; while (!(s = it.next()).done) yield 'Forjando as armas'; this.icons = s.value;
     yield 'Chamando os amaldiçoados'; this.faces = []; for (let i = 0; i < HEROES.length; i++) { this.faces.push(this.portrait(HEROES[i].key)); if (i % 3 === 2) yield 'Chamando os amaldiçoados'; }
     yield 'Preparando o templo'; this.buildMenu(); this.buildHands(); this.post(); this.resize();
     const mark = new Kit(); mark.add(gem(0.09, 0.26, 4), 0xffe8a8, { glow: 1.4, ao: 0 }); this.mark = new THREE.InstancedMesh(mark.build(), plainMat, 24); this.mark.frustumCulled = false; this.mark.count = 0; this.scene.add(this.mark);
@@ -106,7 +107,7 @@ export class View {
   }
 
   /* ---------- mãos ---------- */
-  buildHands() { this.hands = new THREE.Group(); this.hands.visible = false; this.scene.add(this.hands); this.hm = charMat(); this.hm.color.setHex(0x7e7873); this.hl = outlineMat(0.006); this.right = new THREE.Group(); this.left = new THREE.Group(); this.hands.add(this.right, this.left);
+  buildHands() { this.hands = new THREE.Group(); this.hands.visible = false; this.scene.add(this.hands); this.hm = charMat(); this.hm.color.setHex(0x7e7873); itemMatOf(this.hm).color = new THREE.Color(0xa49e97); this.hl = outlineMat(0.006); this.right = new THREE.Group(); this.left = new THREE.Group(); this.hands.add(this.right, this.left);
     this.flm = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.24), new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, w: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'varying vec2 vU; uniform float uTime,w; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } void main(){ vec2 p = vec2(vU.x*2.0-1.0,vU.y); float t = uTime; p.x += (n(vec2(p.y*2.6-t*2.4,t*0.6))-0.5)*1.1*p.y*p.y + w*p.y*p.y; float body = 1.0-abs(p.x)/(0.62*pow(1.0-p.y,0.75)*smoothstep(-0.05,0.22,p.y)+0.02); float tn = n(vec2(p.x*4.0,p.y*3.4-t*3.6))*0.65+n(vec2(p.x*9.0,p.y*7.0-t*5.5))*0.35; float a = smoothstep(0.0,0.5,body-(tn-0.25)*p.y*1.5); a *= smoothstep(1.0,0.75,p.y); vec3 c = mix(vec3(1.0,0.2,0.03),vec3(1.0,0.56,0.12),smoothstep(0.05,0.5,a*(1.15-p.y))); c = mix(c,vec3(1.0,0.93,0.66),smoothstep(0.45,0.95,a*(1.12-p.y*1.05))); gl_FragColor = vec4(c*a*1.15,a);\n#include <colorspace_fragment>\n}' })); this.flm.position.set(0, 0.395, 0); this.flm.renderOrder = 14; this.flm.frustumCulled = false; }
   /* braço que sai do canto da tela e fecha a mão em torno do cabo */
   arm(key, side) {
@@ -117,14 +118,14 @@ export class View {
     const g = k.build(true); return new THREE.Mesh(g, this.hm);
   }
   equip(u) {
-    const id = u.equip.arma, key = HEROES[u.hero].key, tag = id + key; if (this.wtag === tag) return; this.wtag = tag; this.right.clear(); this.left.clear(); const wt = id ? ITEMS[id].wt : null; this.wt = wt; this.right.add(this.arm(key, 1)); if (id) { const w = makeWeapon(id, this.hm, null); this.wm = w; w.scale.setScalar(wt === 'arco' ? 0.72 : wt === 'adaga' ? 0.95 : 0.8);
+    const id = u.equip.arma, key = HEROES[u.hero].key, tag = id + key; if (this.wtag === tag) return; if (this.wtag && this.hs) this.hs[1] -= 0.42; this.wtag = tag; this.right.clear(); this.left.clear(); const wt = id ? ITEMS[id].wt : null; this.wt = wt; this.right.add(this.arm(key, 1)); if (id) { const w = makeWeapon(id, this.hm, null); this.wm = w; w.scale.setScalar(wt === 'arco' ? 0.74 : wt === 'adaga' ? 0.9 : 0.84);
       /* as armas são modeladas ao longo de +z, saindo da mão; aqui apontam para cima e para a frente */
-      w.rotation.set(...({ arco: [0, Math.PI, 0], lanca: [0.32, Math.PI, 0.1], cajado: [1.05, Math.PI, 0.1], machado: [1.0, Math.PI, 0.12], martelo: [1.0, Math.PI, 0.12], espada: [0.95, Math.PI, 0.16], adaga: [0.8, Math.PI, 0.25] }[wt])); w.position.set(0, 0.0, 0); this.right.add(w); }
+      w.rotation.set(...({ arco: [0, Math.PI, 0], lanca: [0.4, Math.PI, 1.2], cajado: [1.05, Math.PI, 0.1], machado: [1.0, Math.PI, 0.85], martelo: [1.0, Math.PI, 0.12], espada: [0.98, Math.PI, 1.12], adaga: [0.86, Math.PI, 1.15] }[wt])); w.position.set(0, 0.0, 0); this.right.add(w); }
     this.left.add(this.arm(key, -1)); if (wt !== 'arco') { const k = new Kit(); k.add(cyl(0.02, 0.016, 0.42, 9), 0x533a28, { p: [0, 0.06, 0], ao: 0 }); k.add(cyl(0.042, 0.026, 0.09, 10), 0x3a3230, { p: [0, 0.27, 0], ao: 0 }); k.add(sph(0.026, 10, 7), 0xff9a40, { p: [0, 0.3, 0], s: [1, 0.6, 1], glow: 1.6, ao: 0 }); const t = new THREE.Mesh(k.build(), plainMat); this.left.add(t, this.flm); this.tor = true; } else this.tor = false;
   }
 
   /* ---------- partida ---------- */
-  clearMatch() { for (const r of this.units.values()) { this.scene.remove(r.ch.g); r.ch.free(); } this.units.clear(); this.queue = []; this.shots.forEach((s) => s.m && this.scene.remove(s.m)); this.shots = []; this.nums = []; this.fx.clear(); this.sim = null; }
+  clearMatch() { for (const r of this.units.values()) { this.scene.remove(r.ch.g); r.ch.free(); } this.units.clear(); this.queue = []; this.shots.forEach((s) => s.m && this.scene.remove(s.m)); this.shots = []; this.nums = []; this.fx.clear(); this.loot.clear(); this.hall.S = null; this.sim = null; }
   setMatch(sim) { this.clearMatch(); this.sim = sim; this.watch = sim.S.me; const u = sim.me(); this.wtag = null; this.hall.night = clamp((sim.S.t - 30) / 330, 0, 1); this.region(u.reg); this.snapCam(u); this.fade = 1; this.pt = null; }
   region(r) { for (const q of this.units.values()) { this.scene.remove(q.ch.g); q.ch.free(); } this.units.clear(); this.fx.clear(); this.nums = []; this.hall.enter(r); this.hall.syncBoxes(this.sim.S); this.hall.mist = this.sim.S.areas[r] === 2 ? 0.6 : 0; this.hall.torch.distance = 13; }
   /* quem o jogador encara: o mais próximo à frente */
@@ -147,9 +148,9 @@ export class View {
   /* aproveita os momentos parados para montar o que vem a seguir */
   prepare(me) { if ((this.fr || 0) % 2) return; this.ready = this.ready || new Set(); const nb = [0, 1, 2, 3].map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) if (!this.ready.has(m)) { this.ready.add(m); makeChar(m, true).free(); return; } if (this.Q.keep !== 3) this.hall.warm(nb); }
   near(u) { const m = this.who(); return u && u.reg === m.reg && Math.max(Math.abs(u.x - m.x), Math.abs(u.y - m.y)) <= 7 && this.hall.vis.has(at(u.x, u.y)); }
-  shot(from, to, c, kind) { const m = new THREE.Mesh(kind === 'item' ? itemGeo(c) : (this.pg = this.pg || new THREE.SphereGeometry(0.1, 10, 8)), kind === 'item' ? plainMat : new THREE.MeshBasicMaterial({ color: c[0] })); if (kind === 'item') m.scale.setScalar(0.5); this.scene.add(m); this.shots.push({ m, a: from, b: to, t: 0, dur: 0.18 + from.distanceTo(to) * 0.012, c: kind === 'item' ? [0xffc060, 0xff7a2a] : c, kind }); }
+  shot(from, to, c, kind) { const m = kind === 'item' ? makeItem(c) : new THREE.Mesh((this.pg = this.pg || new THREE.SphereGeometry(0.1, 10, 8)), new THREE.MeshBasicMaterial({ color: c[0] })); if (kind === 'item') m.scale.setScalar(0.5); this.scene.add(m); this.shots.push({ m, a: from, b: to, t: 0, dur: 0.18 + from.distanceTo(to) * 0.012, c: kind === 'item' ? [0xffc060, 0xff7a2a] : c, kind }); }
   fire(e, u) {
-    const S = this.sim.S, F = this.fx, me = this.who(), r = u && this.units.get(u.id), mine = u && u.id === this.watch, vis = u ? u.reg === me.reg && (mine || !!r) : true; this.onEvent(e, u, vis); if (e.t === 'loot' || e.t === 'box' || e.t === 'toll') this.hall.syncBoxes(S); if (e.t === 'craft' || e.t === 'equip' || e.t === 'loot') if (mine) this.equip(u); if (!vis || !u) return;
+    const S = this.sim.S, F = this.fx, me = this.who(), r = u && this.units.get(u.id), mine = u && u.id === this.watch, vis = u ? u.reg === me.reg && (mine || !!r) : true; this.onEvent(e, u, vis); if (e.t === 'loot' || e.t === 'box' || e.t === 'toll') this.hall.syncBoxes(S); if (e.t === 'craft' || e.t === 'equip' || e.t === 'loot') if (mine) this.equip(u); if (!vis || !u) return; if (mine) this.passa(e, u);
     const X = r && !mine ? r.x : this.p.x, Z = r && !mine ? r.z : this.p.z, fw = [Math.sin(this.yaw), Math.cos(this.yaw)], H = mine ? 1.2 : r.h, tg = e.tg ? S.units[e.tg] : null, tr = tg && this.units.get(tg.id), tx = tg ? (tr && tg.id !== this.watch ? tr.x : tg.id === this.watch ? this.p.x : tg.x * CELL) : X, tz = tg ? (tr && tg.id !== this.watch ? tr.z : tg.id === this.watch ? this.p.z : tg.y * CELL) : Z;
     const from = () => (mine ? new V3(X + fw[0] * 0.7 - fw[1] * 0.25, 1.3, Z + fw[1] * 0.7 + fw[0] * 0.25) : new V3(X, H * 0.62, Z)), aimP = () => new V3(tg && tg.id === this.watch ? tx - 0 : tx, tg && tg.id === this.watch ? 1.35 : 1.15, tz);
     switch (e.t) {
@@ -175,6 +176,11 @@ export class View {
       case 'death': if (mine) { this.deadT = 0; break; } r.deadT = 0; if (e.by === this.watch && (u.kind === 'c' || u.mon === 'wyrm' || u.elite)) { this.slowT = 0.75; this.shake = 0.7; F.pillar(r.x, r.z, 0xffb060, 1.1, 1, 7); F.decal({ x: r.x, z: r.z, r: 3.4, mode: 1, dur: 0.7, fx: 'luz' }); } F.burst(34, r.x, 0.9, r.z, { c: u.kind === 'c' ? [0xffd0a0, 0xff5a3a] : [0xb8a8c8, 0x6a5a7a], v: 2.4, up: 3, r: 0.5, size: 0.24, life: 1, grav: -2 }); break;
     }
   }
+  /* o que você acha, forja ou come passa diante dos olhos */
+  passa(e, u) {
+    const L = this.loot; if (e.t === 'loot') { const c = at(u.x, u.y), b = this.sim.S.boxes.find((q) => q.reg === u.reg && q.c === c && q.k !== 'espolio' && q.k !== 'reliquia'), fw = b ? [DX[b.d] * 0.95, DY[b.d] * 0.95] : [Math.sin(this.yaw) * 1.1, Math.cos(this.yaw) * 1.1], de = new V3(u.x * CELL + fw[0], b ? 0.75 : 0.15, u.y * CELL + fw[1]), l = e.items.slice(0, 4); l.forEach((id, i) => L.show(id, de, { atraso: i * 0.13, lado: (i - (l.length - 1) / 2) * 0.3, para: e.want.includes(id) ? 0.55 : 0.34 })); }
+    else if (e.t === 'craft') L.show(e.id, null, { para: 0.75, s: 0.4 }); else if (e.t === 'eat') L.show(e.id, null, { ate: 'boca', para: 0.16, s: 0.2 });
+  }
   castFx(e, u, r, mine, X, Z, tx, tz, tg, from, aimP) {
     const ab = e.slot !== 'm' && this.sim.abilityOf(u, e.slot); if (ab) mine ? this.num(X + Math.sin(this.yaw) * 2.2, 1.55, Z + Math.cos(this.yaw) * 2.2, ab.n, 'nome') : this.num(r.x, r.h * 0.98, r.z, ab.n, 'nome'); const F = this.fx, c = FXC[e.fx] || FXC.aco, a = mine ? this.yaw : Math.atan2(tx - X, tz - Z) || r.dir, S = Math.sin(a), C = Math.cos(a); if (mine) this.hand = { t: 0, k: 'magia' }; else { r.castT = 0; r.dirLock = a; }
     F.burst(12, X + S * (mine ? 1 : 0.4), 1.2, Z + C * (mine ? 1 : 0.4), { c, v: 1.2, up: 1.2, r: 0.4, size: 0.16, life: 0.5, grav: 0 });
@@ -197,7 +203,7 @@ export class View {
     this.shake *= Math.exp(-dt * 6); this.hurtA = Math.max(0, this.hurtA - dt * 1.7); this.healA = Math.max(0, (this.healA || 0) - dt * 1.6); this.fade = Math.max(0, this.fade - dt * 1.8); if (me.alive) this.deadT = null; else this.deadT = (this.deadT ?? 0) + dt; const h = this.hand; h.t += dt; const jab = ['magia', 'forja', 'busca', 'guarda', 'come', 'descanso'].includes(h.k) ? 0 : Math.sin(clamp(h.t / 0.34, 0, 1) * Math.PI) * 0.4;
     const c = this.cam, s = this.calm || this.still ? 0 : this.shake * this.shake * 0.22, bb = this.calm ? 0 : this.bob, sx = Math.sin(this.yaw), cz = Math.cos(this.yaw), fall = this.deadT != null ? ease(clamp(this.deadT / 0.7, 0, 1)) : 0, back = (BACK - jab) * (1 - fall), peek = h.k === 'busca' ? Math.sin(clamp(h.t / 0.55, 0, 1) * Math.PI) : 0;
     c.position.set(this.p.x - sx * back + Math.sin(T * 61) * s, EYE - fall * 1.1 - peek * 0.22 + Math.abs(Math.sin(this.walk || 0)) * 0.055 * bb + Math.sin(T * 1.6) * 0.008 + Math.sin(T * 73 + 1) * s, this.p.z - cz * back); c.rotation.order = 'YXZ'; { let pt = -0.055; const fo = this.focusFoe(me); if (fo) { const r = this.units.get(fo.id); if (r) { const d2 = Math.max(1.8, Math.hypot(r.ch.g.position.x - c.position.x, r.ch.g.position.z - c.position.z)), hh = r.h - 0.3; pt = clamp(Math.atan2(hh - EYE, d2) - (this.portraitMode ? 0.13 : 0.2), -0.22, 0.42); } } this.pt = lerp(this.pt ?? pt, pt, 1 - Math.exp(-dt * 5)); } c.rotation.set(this.pt - peek * 0.3 + fall * 0.12, this.yaw + Math.PI, fall * 0.35 + Math.sin(this.walk || 0) * 0.008 * bb); c.updateMatrixWorld(); U.uHero.value.set(0, -50, 0);
-    this.hall.night = lerp(this.hall.night, clamp((S.t - 30) / 330, 0, 1), 1 - Math.exp(-dt * 2)); this.hall.update(c.position, T, dt, S.areas[me.reg] === 2 ? 0.62 : 0); this.drawHands(dt, T, me, bb);
+    this.hall.night = lerp(this.hall.night, clamp((S.t - 30) / 330, 0, 1), 1 - Math.exp(-dt * 2)); this.hall.update(c.position, T, dt, S.areas[me.reg] === 2 ? 0.62 : 0); this.drawHands(dt, T, me, bb); this.loot.sync(S, me.reg, me); this.loot.update(dt, T, c, this.hall.lit, this.calm);
 
     /* quem está na região */
     for (const id in S.units) { const u = S.units[id]; if (u.reg === me.reg && u.id !== this.watch && (u.alive || this.units.has(u.id))) this.rec(u); }
@@ -224,6 +230,7 @@ export class View {
     const e = h.t < 0.6 ? h.k : '', rev = (h.n || 0) % 2; if (e === 'espada' || e === 'machado') { const p = sw(e === 'machado' ? 0.42 : 0.34), w = p < 0.25 ? p / 0.25 : 1, q = p < 0.25 ? 0 : out((p - 0.25) / 0.75), b = Math.sin(clamp(p, 0, 1) * Math.PI); rz = (rev ? 1 : -1) * (0.7 * w - 2.2 * q) * b * 1.25; rx = -1.0 * b * q; px -= b * q * X * (rev ? 0.3 : 1.25); py += b * 0.2; pz -= b * 0.18; } else if (e === 'martelo') { const p = sw(0.44), b = Math.sin(p * Math.PI); rx = p < 0.35 ? 0.9 * (p / 0.35) : 0.9 - 2.5 * out((p - 0.35) / 0.65) * b * 1.2; px -= b * X * 0.7; py += b * 0.22; pz -= b * 0.16; } else if (e === 'adaga' || e === 'lanca') { const p = sw(0.32), b = Math.sin(p * Math.PI) * (e === 'adaga' && p > 0.5 ? 1 : 1); rx = -0.75 * b; pz -= b * 0.34; px -= b * X * 0.72; py += b * 0.13; } else if (e === 'arco') { const b = Math.exp(-h.t * 9); pz += b * 0.12; rx = b * 0.35; } else if (e === 'cajado' || e === 'magia') { const b = Math.sin(sw(0.5) * Math.PI); py += b * 0.12; pz -= b * 0.14; rx = -0.4 * b; ly += b * 0.18; lz -= b * 0.12; lx += b * X * 0.4; } else if (e === 'busca' || e === 'come' || e === 'joga') { const b = Math.sin(sw(0.55) * Math.PI); py -= b * 0.25; ly += b * 0.1; lz -= b * 0.1; lrx = -0.3 * b; } else if (e === 'forja') { const b = Math.abs(Math.sin(h.t * 11)) * (1 - sw(0.6)); py += b * 0.12; rx = -0.6 * b; }
     if (me.guard > this.sim.S.t) { px -= X * 0.62; py += 0.13; rz += 0.95; rx += 0.25; } if (me.act && me.act.k === 'descanso') { py -= 0.2; ly -= 0.05; } if (this.wt === 'arco') { px -= X * 0.42; lx = px - 0.05; ly = py - 0.03; lz = pz - 0.17; }
     const g = 1 - Math.exp(-dt * 22), S = this.hs || (this.hs = [px, py, pz, rx, ry, rz, lx, ly, lz, lrx]); [px, py, pz, rx, ry, rz, lx, ly, lz, lrx].forEach((v, i) => (S[i] = lerp(S[i], v, e ? 1 - Math.exp(-dt * 40) : g))); const sc = clamp(0.72 + k * 0.42, 0.9, 1.15); R.scale.setScalar(sc); L.scale.setScalar(sc); R.position.set(S[0], S[1], S[2]); R.rotation.set(S[3], S[4], S[5]); L.position.set(S[6], S[7], S[8]); L.rotation.set(S[9], 0, 0.12); this.hm.userData.u.uTint.value.setHex(this.sim.on(me, 'fera') ? 0x3a1204 : 0);
+    { const id = me.equip.arma, gl = id && glowOf(id); if (gl && this.wm && this.wm.parent && Math.random() < dt * (ITEMS[id].r > 3 ? 11 : 5) * this.Q.fx) { H.updateMatrixWorld(true); const B = this.wm.children[0].geometry.boundingBox, q = new V3((Math.random() - 0.5) * 0.05, B.min.y * Math.random() * 0.6, B.max.z * (0.35 + Math.random() * 0.62)).applyMatrix4(this.wm.children[0].matrixWorld); this.fx.burst(1, q.x, q.y, q.z, { c: gl, v: 0.05, up: 0.16, r: 0.01, h: 0, size: 0.013, life: 0.8, grav: 0.05 }); } } /* arma encantada solta faíscas da própria cor */
     if (this.tor) { const q = new V3(0, 0.33, 0).applyMatrix4(L.matrixWorld.compose(L.position, L.quaternion, L.scale)); q.applyQuaternion(H.quaternion).add(H.position); this.flm.material.uniforms.w.value = lerp(this.flm.material.uniforms.w.value, clamp((this.lyaw ?? this.yaw) - this.yaw, -0.2, 0.2) * 9 + (this.bob || 0) * 0.35, 1 - Math.exp(-dt * 8)); this.lyaw = this.yaw; if (Math.random() < dt * 5) this.fx.burst(1, q.x, q.y + 0.08, q.z, { c: 0xffa040, v: 0.12, up: 0.7, r: 0.02, h: 0, size: 0.014, life: 0.9, grav: 0.2, solid: 0.02 }); }
   }
   project(x, y, z) { const v = new V3(x, y, z).project(this.cam); return [(v.x * 0.5 + 0.5) * this.w, (0.5 - v.y * 0.5) * this.h, v.z < 1 && v.z > -1]; }

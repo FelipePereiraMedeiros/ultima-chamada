@@ -37,7 +37,11 @@ O céu escurece com os sinos (`hall.night`), as regiões vizinhas e as criaturas
 
 Até o primeiro sino, a Sentinela do Sarcófago e a Abominação do Lodo dormem (`SLEEP` e `nook` em turn.js): só acordam com um golpe e nunca ficam onde fechariam uma passagem. Tocar na cena não as acorda, só o botão.
 
+Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função por item, montados com `itemkit.js`. Cada vértice guarda o tipo de superfície (metal, madeira, couro, vidro...) e `itemMat` desenha o reflexo de cada uma. `items3d.js` gera a folha de ícones e `loot3d.js` mostra no mundo o que já está à vista: baú aberto, saque, relíquia e as suas armadilhas.
+
 ## Testes
+
+`tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
 
 `node tests/bal.mjs 300` mede vitórias e colocação por campeão. `node tests/perf.mjs media pasta1 pasta2` compara o custo do quadro entre versões.
 

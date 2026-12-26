@@ -70,3 +70,34 @@ export function outlineMat(w = 0.016) {
   };
   m.customProgramCacheKey = () => 'outline'; m.userData.u = u; return m;
 }
+
+/* itens e armas: cada superfície tem desenho e reflexo próprios. O reflexo é um céu inventado, visto pela câmera,
+   e por isso corre pela lâmina quando a mão balança; a força dele segue a luz que chega à peça. */
+const itemRamp = new THREE.DataTexture(new Uint8Array([70, 104, 150, 186, 214, 236, 250, 255]), 8, 1, THREE.RedFormat); itemRamp.minFilter = itemRamp.magFilter = THREE.LinearFilter; itemRamp.needsUpdate = true;
+export function itemMat(u) {
+  const m = patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: itemRamp }), {
+    rim: 0.22, extraU: u, key: 'item', vHead: 'attribute float srf; varying float vS; varying vec3 vO;', vMain: 'vS = srf; vO = position;',
+    fHead: `uniform float uFlash,uStone,uGhost; uniform vec3 uFlashCol,uTint; varying float vS; varying vec3 vO;
+      float ih(vec3 p){ p = fract(p*0.3183+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float in3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mix(ih(i),ih(i+vec3(1,0,0)),f.x),mix(ih(i+vec3(0,1,0)),ih(i+vec3(1,1,0)),f.x),f.y),mix(mix(ih(i+vec3(0,0,1)),ih(i+vec3(1,0,1)),f.x),mix(ih(i+vec3(0,1,1)),ih(i+vec3(1,1,1)),f.x),f.y),f.z); }`,
+    fMain: `float sid = floor(vS+0.01), sax = fract(vS+0.01); vec3 q3 = sax < 0.2 ? vO : sax < 0.45 ? vO.xzy : vO.zyx; float sw = 0.0;
+      if (uGhost < 0.99 && ign(gl_FragCoord.xy) > uGhost) discard;
+      if (sid == 3.0) { float g = in3(vec3(q3.xy*46.0,q3.z*5.0)), g2 = in3(vec3(q3.xy*130.0,q3.z*9.0)); diffuseColor.rgb *= 0.62+0.5*g+0.24*g2; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.12,0.98,0.82), g); }
+      else if (sid == 4.0) { float g = in3(vO*95.0), g2 = in3(vO*17.0); diffuseColor.rgb *= 0.74+0.28*g+0.24*g2; }
+      else if (sid == 5.0) { float a = sin(q3.x*330.0)*sin(q3.z*330.0+q3.y*330.0); diffuseColor.rgb *= 0.9+0.09*a+0.16*(in3(vO*22.0)-0.4); }
+      else if (sid == 6.0) { float g = in3(vec3(q3.xy*34.0,q3.z*7.0)); diffuseColor.rgb = mix(diffuseColor.rgb*vec3(0.84,0.74,0.58), diffuseColor.rgb, smoothstep(0.1,0.6,g)); }
+      else if (sid == 7.0) { float g = in3(vO*26.0)*0.6+in3(vO*70.0)*0.4, c = abs(in3(vO*9.0)-0.5); diffuseColor.rgb *= (0.62+0.62*g)*mix(0.55,1.0,smoothstep(0.0,0.035,c)); }
+      else if (sid == 10.0) { diffuseColor.rgb *= 0.84+0.3*in3(vO*30.0); }
+      else if (sid == 11.0) { float g = in3(vO*21.0)*0.6+in3(vO*62.0)*0.4; sw = smoothstep(0.4,0.62,g); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.085,0.034,0.017),vec3(0.24,0.094,0.036),in3(vO*90.0)), sw); }
+      else if (sid == 2.0) { diffuseColor.rgb *= 0.74+0.42*in3(vO*40.0); }
+      { float g = dot(diffuseColor.rgb, vec3(0.35,0.5,0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g*0.9+0.09), uStone); totalEmissiveRadiance *= 1.0-uStone; }`,
+    fEnd: `if (sid > 0.5 && uStone < 0.5) { vec3 V = normalize(vViewPosition), R = reflect(-V,normal), L = min(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(4.0))/max(diffuseColor.rgb,vec3(0.03)); L = min(L,vec3(1.7)); float nv = clamp(dot(V,normal),0.0,1.0), fr = pow(1.0-nv,3.0), key = pow(max(dot(R,vec3(-0.42,0.66,0.62)),0.0),1.0), sky = smoothstep(-0.45,0.75,R.y+R.x*0.15), hz = smoothstep(0.16,0.0,abs(R.y+0.12+R.x*0.22));
+        if (sid == 1.0 || sid == 2.0 || sid == 11.0) { float k = sid == 1.0 ? 1.0 : sid == 2.0 ? 0.55 : 0.6*(1.0-sw); vec3 met = diffuseColor.rgb*(0.16+0.72*sky*sky+0.42*hz)*L*0.98+(diffuseColor.rgb*0.7+0.3)*L*(1.5*pow(key,22.0)+0.35*fr); outgoingLight = mix(outgoingLight, met+totalEmissiveRadiance, k*0.88); }
+        else if (sid == 8.0) { outgoingLight = outgoingLight*(0.55+0.6*nv)+L*(1.3*pow(key,40.0)+0.55*fr)+diffuseColor.rgb*L*0.5*smoothstep(0.1,-0.8,R.y); }
+        else if (sid == 9.0) { float f = fract(dot(floor(normal*3.5),vec3(0.31,0.47,0.63))); outgoingLight = outgoingLight*(0.55+0.75*f)+diffuseColor.rgb*0.35*sky+L*(1.1*pow(key,16.0)+0.4*fr); }
+        else if (sid == 12.0) { outgoingLight += (diffuseColor.rgb*0.7+0.12)*L*(0.9*pow(key,12.0)+0.5*fr); }
+        else if (sid == 4.0 || sid == 6.0 || sid == 10.0) { outgoingLight += (diffuseColor.rgb*0.6+0.1)*L*(sid == 6.0 ? 0.45 : 0.32)*pow(key,9.0); } }
+      outgoingLight += uTint; outgoingLight = mix(outgoingLight, uFlashCol, uFlash);`,
+  });
+  m.userData.u = u; return m;
+}
