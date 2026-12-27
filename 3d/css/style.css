@@ -101,3 +101,5 @@ body.canhoto:not(.port) #move { grid-column: 3; } body.canhoto:not(.port) #acts 
 #hud.luta #place { top: calc(var(--vh) - 124px); font-size: 26px; } #hud.luta #place small { font-size: 14px; margin-top: 2px; }
 /* em pé e no meio da luta, a dica fica rente ao pé da imagem, sem cobrir o painel nem quem está à frente */
 body.port #hud.luta #hint { bottom: calc(100% - var(--vh) + 6px); font-size: 14px; padding: 7px 12px; width: min(330px, 92vw); } body.port #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; }
+/* deitado no celular, a dica de luta fica junto aos botões, sem cobrir o painel do inimigo */
+@media (orientation: landscape) and (max-height: 480px) { body:not(.port) #hud.luta #hint { bottom: calc(var(--sb) + 128px); font-size: 14px; padding: 6px 12px; } body:not(.port) #hud.luta #place { top: 47%; } body:not(.port) #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; } }
