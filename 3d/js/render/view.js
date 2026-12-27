@@ -22,7 +22,7 @@ import { fantasma, cabo, armaMat } from '../real/vivos.js';
 import { estudio, usaLuz } from '../real/luz.js';
 import { T0, SH, VP, FL } from '../real/mat.js';
 import { novoEf } from '../real/assets.js';
-import { trazer, campeao } from '../real/campeoes.js';
+import { trazer, campeao, FERAS } from '../real/campeoes.js';
 import { Kit, cyl, cylf, gem, box, tor, sph, tube, rock } from './kit.js';
 
 /* regiões já refeitas no estilo realista */
@@ -193,7 +193,7 @@ export class View {
   }
   /* aproveita os momentos parados para montar o que vem a seguir */
   /* a região atrás da porta mais perto do jogador é montada primeiro */
-  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) if (!this.ready.has(m)) { this.ready.add(m); const K = this.C[m]; if (K) { this.r.initTexture(K.c); this.r.initTexture(K.n); } else makeChar(m, true).free(); return; } if (this.Q.keep !== 3) this.hall.warm(nb); }
+  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) if (!this.ready.has(m)) { const K = this.C[m]; /* a criatura realista ainda a caminho não precisa do modelo antigo montado à toa */ if (!K && this.real && FERAS.includes(m)) continue; this.ready.add(m); if (K) { this.r.initTexture(K.c); this.r.initTexture(K.n); } else makeChar(m, true).free(); return; } if (this.Q.keep !== 3) this.hall.warm(nb); }
   near(u) { const m = this.who(); return u && u.reg === m.reg && Math.max(Math.abs(u.x - m.x), Math.abs(u.y - m.y)) <= 7 && this.hall.vis.has(at(u.x, u.y)); }
   fire(e, u) {
     const S = this.sim.S, F = this.fx, me = this.who(), r = u && this.units.get(u.id), mine = u && u.id === this.watch, vis = u ? u.reg === me.reg && (mine || !!r) : true; this.onEvent(e, u, vis); if (e.t === 'loot' || e.t === 'box' || e.t === 'toll') this.hall.syncBoxes(S); if (e.t === 'craft' || e.t === 'equip' || e.t === 'loot') if (mine) this.equip(u); if (!vis || !u) return; if (mine) this.passa(e, u);
