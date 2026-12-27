@@ -9,12 +9,23 @@ function harmonicos(r, rt) {
   return K.map((k) => k.multiplyScalar((4 * PI) / W));
 }
 export const usaLuz = (S, foto, forca) => { S.environment = foto.env; S.environmentIntensity = forca; foto.sh.forEach((v, i) => SH.value[i].copy(v)); };
-/* fica: o que deve aparecer na foto; o resto da cena some por um instante. voltas: quantas vezes a luz rebate */
-export function retrata(r, S, fica, pos, voltas = 2) {
-  const viz = S.children.filter((o) => !fica.has(o) && o.visible); viz.forEach((o) => (o.visible = false)); const pm = new THREE.PMREMGenerator(r), rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.05, 95, rt), au = r.shadowMap.autoUpdate, foto = { env: null, sh: null }; cc.position.copy(pos); S.add(cc); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; S.environment = null; SH.value.forEach((v) => v.set(0, 0, 0));
-  for (let i = 0; i < voltas; i++) { cc.update(r, S); const a = pm.fromCubemap(rt.texture); foto.env = a.texture; foto.sh = harmonicos(r, rt); usaLuz(S, foto, 1); }
-  S.remove(cc); rt.dispose(); pm.dispose(); r.shadowMap.autoUpdate = au; viz.forEach((o) => (o.visible = true)); return foto;
+/* fica: o que deve aparecer na foto; o resto da cena some por um instante. voltas: quantas vezes a luz rebate.
+   Vem aos pedaços (uma face por passo) para não travar a tela: monta() prepara a cena antes de cada passo e devolve quem a desfaz,
+   e entre um passo e outro tudo fica como estava. sombraCada: refaz a sombra a cada face, quando há quadros desenhados no meio */
+const PMS = new WeakMap();
+export function* aosPoucos(r, S, fica, pos, voltas = 2, monta = () => () => {}, sombraCada = () => false) {
+  let pm = PMS.get(r); if (!pm) PMS.set(r, (pm = new THREE.PMREMGenerator(r)));
+  const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(0.05, 95, rt), foto = { env: null, sh: null }; cc.position.copy(pos); cc.coordinateSystem = r.coordinateSystem; cc.updateCoordinateSystem(); cc.updateMatrixWorld(true);
+  const face = (f) => {
+    const volta = monta(), viz = S.children.filter((o) => !fica.has(o) && o.visible), au = r.shadowMap.autoUpdate, env = S.environment, forca = S.environmentIntensity, sh = SH.value.map((v) => v.clone()), alvo = r.getRenderTarget(); viz.forEach((o) => (o.visible = false)); r.shadowMap.autoUpdate = false; if (sombraCada() || (!foto.env && f === 0)) r.shadowMap.needsUpdate = true;
+    if (foto.env) usaLuz(S, foto, 1); else { S.environment = null; SH.value.forEach((v) => v.set(0, 0, 0)); }
+    rt.texture.generateMipmaps = f === 5; r.setRenderTarget(rt, f); r.render(S, cc.children[f]); r.setRenderTarget(alvo);
+    S.environment = env; S.environmentIntensity = forca; sh.forEach((v, i) => SH.value[i].copy(v)); r.shadowMap.autoUpdate = au; viz.forEach((o) => (o.visible = true)); volta();
+  };
+  try { for (let i = 0; i < voltas; i++) { for (let f = 0; f < 6; f++) { face(f); yield; } const velha = foto.env; foto.env = pm.fromCubemap(rt.texture).texture; foto.sh = harmonicos(r, rt); if (velha) velha.dispose(); if (i < voltas - 1) yield; } } finally { rt.dispose(); }
+  return foto;
 }
+export function retrata(r, S, fica, pos, voltas = 2) { const it = aosPoucos(r, S, fica, pos, voltas); let s; while (!(s = it.next()).done); usaLuz(S, s.value, 1); return s.value; }
 /* estúdio neutro para retratos e ícones */
 export function estudio(r) {
   const s = new THREE.Scene(), cx = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c.multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }; s.background = C(0.05, 0.05, 0.065); cx(-4, 4, 4, 4, 4, C(1, 0.86, 0.7), 9); cx(5, 1, -3, 3, 6, C(0.5, 0.68, 1), 6); cx(4, 0, 5, 1.5, 5, C(1, 0.95, 0.9), 2.2); cx(0, -5, 0, 9, 9, C(0.5, 0.38, 0.3), 0.35); return retrata(r, s, new Set(s.children), new V3(), 1);
