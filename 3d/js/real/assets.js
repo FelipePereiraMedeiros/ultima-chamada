@@ -1,23 +1,47 @@
-/* Carrega modelos e texturas do estilo realista. Um arquivo só guarda todas as malhas; cada uma tem
-   a versão cheia, uma leve para longe e outra bem leve só para projetar sombra (mesmos vértices, menos faces). */
+/* Acervo do estilo realista: busca pela rede, monta malhas e materiais. Três pacotes, cada um pedido só quando faz falta:
+   base (mãos, tocha, espada e superfícies do mundo), fantasma e opera. Cada malha tem a versão cheia, uma leve para longe e outra
+   bem leve só para projetar sombra. O celular recebe arquivos próprios (pasta m), já sem o que ele não desenharia. */
 import * as THREE from '../vendor/three.module.min.js';
-import { materiais, olhos, V3 } from './mat.js';
+import { materiais, olhos } from './mat.js';
 import { mundo, camadas, mato, SUPERF } from './mundo.js';
-import { U, usaRealista } from '../render/materials.js';
-import { velho, armaMat } from './vivos.js';
-const BASE = new URL('../../real3d/', import.meta.url).href, TX = ['damasco', 'nogueira', 'marmore', 'coluna', 'ouro', 'tapete'].flatMap((n) => ['c', 'n', 'o'].map((k) => [n + k, `${n}_${k}`, k === 'c'])).concat([['veludon', 'veludo_n'], ['dla', 'd_la'], ['dlinho', 'd_linho'], ['dcouro', 'd_couro'], ['dcabelo', 'd_cabelo'], ['fn', 'f_n'], ['fao', 'f_ao']]);
+import { U, materiaisDoMundo } from '../render/materials.js';
+export const RAIZ = new URL('../../real3d/', import.meta.url).href;
 export const novoEf = () => ({ uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(0xffffff) }, uStone: { value: 0 }, uGhost: { value: 1 }, uTint: { value: new THREE.Color(0, 0, 0) } });
-function geo(j, b) {
-  const v = j.nv, o = j.o, q = new Uint16Array(b, o, v * 4), nn = new Int8Array(b, o + v * 8, v * 4), u = new Uint16Array(b, o + v * 12, v * 2), d = new Float32Array(b.slice(o + v * 16, o + v * 24)), ix = new Uint32Array(b.slice(o + v * 24, o + v * 24 + j.ni * 4)), p = new Float32Array(v * 3), no = new Int8Array(v * 3), uv = new Float32Array(v * 2), ao = new Uint8Array(v), g = new THREE.BufferGeometry(), A = (k, a, n, z) => g.setAttribute(k, new THREE.BufferAttribute(a, n, z));
+/* lê um arquivo do acervo, com três tentativas; soma(bytes) informa o andamento */
+export async function ler(n, soma) {
+  for (let i = 0; ; i++) {
+    let lidos = 0; try {
+      const r = await fetch(RAIZ + n); if (!r.ok) throw new Error(`${n}: ${r.status}`); if (!soma || !r.body) return await r.arrayBuffer();
+      const rd = r.body.getReader(), p = []; for (;;) { const { done, value } = await rd.read(); if (done) break; p.push(value); lidos += value.length; soma(value.length); } const a = new Uint8Array(lidos); let o = 0; for (const x of p) { a.set(x, o); o += x.length; } return a.buffer;
+    } catch (e) { if (soma) soma(-lidos); if (i > 1) throw e; await new Promise((f) => setTimeout(f, 700 * (i + 1))); }
+  }
+}
+export const imagem = async (n, op, soma) => createImageBitmap(new Blob([await ler(n, soma)], { type: 'image/webp' }), { colorSpaceConversion: 'none', ...op });
+/* cabeçalho em JSON e, atrás dele, os números */
+export const abre = (a) => { const n = new Uint32Array(a, 0, 1)[0]; return [JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))), 4 + n]; };
+function geo(j, b, z0) {
+  const v = j.nv, o = z0 + j.o, q = new Uint16Array(b, o, v * 4), nn = new Int8Array(b, o + v * 8, v * 4), u = new Uint16Array(b, o + v * 12, v * 2), d = new Float32Array(b.slice(o + v * 16, o + v * 24)), pele = j.ossos ? v * 8 : 0, I = j.i2 ? Uint16Array : Uint32Array, nx = j.ni + (j.leve ? j.leve.n : 0), z1 = o + v * 24 + pele, todos = new I(b.slice(z1, z1 + nx * I.BYTES_PER_ELEMENT)), ix = todos.subarray(0, j.ni), p = new Float32Array(v * 3), no = new Int8Array(v * 3), uv = new Float32Array(v * 2), ao = new Uint8Array(v), g = new THREE.BufferGeometry(), A = (k, a, n, z) => g.setAttribute(k, new THREE.BufferAttribute(a, n, z));
   for (let i = 0; i < v; i++) { for (let k = 0; k < 3; k++) { p[i * 3 + k] = j.lo[k] + (q[i * 4 + k] / 65535) * (j.hi[k] - j.lo[k]); no[i * 3 + k] = nn[i * 4 + k]; } ao[i] = j.ao ? q[i * 4 + 3] >> 8 : 255; uv[i * 2] = u[i * 2] / 65535; uv[i * 2 + 1] = u[i * 2 + 1] / 65535; }
-  A('position', p, 3); A('normal', no, 3, true); A('uv', j.ao ? d : uv, 2); A('uv1', d, 2); A('aoV', ao, 1, true); if (j.ossos) { const s = o + v * 24 + j.ni * 4; A('skinIndex', new Uint8Array(b.slice(s, s + v * 4)), 4); A('skinWeight', new Uint8Array(b.slice(s + v * 4, s + v * 8)), 4, true); }
+  A('position', p, 3); A('normal', no, 3, true); A('uv', j.ao ? d : uv, 2); A('uv1', d, 2); A('aoV', ao, 1, true); if (j.ossos) { const s = o + v * 24; A('skinIndex', new Uint8Array(b.slice(s, s + v * 4)), 4); A('skinWeight', new Uint8Array(b.slice(s + v * 4, s + v * 8)), 4, true); }
   g.computeBoundingSphere(); const m = j.grupos.map((x) => x[0]), mk = (ind, gr) => { const x = new THREE.BufferGeometry(); for (const k in g.attributes) x.setAttribute(k, g.attributes[k]); x.setIndex(ind); x.boundingSphere = g.boundingSphere; if (gr) gr.forEach(([, s, c], i) => x.addGroup(s, c, i)); return x; };
-  const r = { m, cheia: mk(new THREE.BufferAttribute(ix, 1), j.grupos), j }; r.leve = r.somb = r.cheia; if (j.leve) { const l = j.leve, li = new THREE.BufferAttribute(new Uint32Array(b.slice(l.o, l.o + l.n * 4)), 1), z = l.niveis[j.ossos ? 0 : 1], e = z[z.length - 1]; r.leve = mk(li, l.niveis[0]); r.somb = mk(li); r.somb.setDrawRange(z[0][1], e[1] + e[2] - z[0][1]); } return r;
+  const r = { m, cheia: mk(new THREE.BufferAttribute(ix, 1), j.grupos), j }; r.leve = r.somb = r.cheia; if (j.leve) { const l = j.leve, li = new THREE.BufferAttribute(todos.subarray(j.ni), 1), z = l.niveis[j.ossos ? 0 : 1], e = z[z.length - 1]; r.leve = mk(li, l.niveis[0]); r.somb = mk(li); r.somb.setDrawRange(z[0][1], e[1] + e[2] - z[0][1]); } return r;
 }
-/* lê com andamento: a resposta chega em pedaços, e quem espera vê quanto falta */
-async function ler(n, soma) { const r = await fetch(BASE + n); if (!r.ok) throw new Error(`${n}: ${r.status}`); if (!r.body) { const b = await r.arrayBuffer(); soma(b.byteLength); return b; } const rd = r.body.getReader(), p = []; let t = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; p.push(value); t += value.length; soma(value.length); } const a = new Uint8Array(t); let o = 0; for (const x of p) { a.set(x, o); o += x.length; } return a.buffer; }
-export async function carrega(ani, passo, lado = 512) {
-  let t = 0; const total = 22.4e6, soma = (n) => passo(Math.min(1, (t += n) / total)), T = {}, S = [], imagem = async (n, op) => createImageBitmap(new Blob([await ler(`t/${n}.webp`, soma)], { type: 'image/webp' }), op), [idx, bin] = await Promise.all([ler('modelos.json', soma), ler('modelos.bin', soma), ...SUPERF.concat('rug', 'mato', 'mato2').map(async (n, i) => { S[i] = await imagem('s_' + n, { colorSpaceConversion: 'none' }); }), ...TX.map(async ([k, n, cor]) => { const im = await imagem(n, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), x = new THREE.Texture(im); x.flipY = false; x.wrapS = x.wrapT = k[0] === 'f' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; x.anisotropy = ani; if (cor) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; T[k] = x; })]);
-  const J = JSON.parse(new TextDecoder().decode(idx)), G = {}; for (const n in J) G[n] = geo(J[n], bin); const ef = novoEf(), M = materiais(T, ef); olhos(G.fantasma.cheia, G.fantasma.m, M); U.tLeaf.value = mato(S[13], S[14], ani); const W = mundo(camadas(S.slice(0, 12), S[12], lado, ani), U); usaRealista({ env: W.env, folha: W.folha, simples: W.simples, pessoa: (u) => { const m = velho(u); m.userData.u = u; return m; }, item: (u) => { const m = armaMat(u, false); m.userData.u = u; m.userData.novo = 1; return m; } }); S.forEach((i) => i.close()); return { G, M, T, ef, W };
+const TEX = {
+  base: ['dcouro:d_couro', 'dla:d_la', 'dlinho:d_linho', 'ouron:ouro_n', 'nogueirac:nogueira_c', 'nogueiran:nogueira_n', 'nogueirao:nogueira_o'],
+  fantasma: ['fn:f_n', 'fao:f_ao', 'dcabelo:d_cabelo', 'damascoc:damasco_c', 'damascon:damasco_n', 'veludon:veludo_n'],
+  opera: ['damascoc:damasco_c', 'damascon:damasco_n', 'damascoo:damasco_o', 'ouroc:ouro_c', 'ouroo:ouro_o', 'veludon:veludo_n', ...['marmore', 'coluna', 'tapete'].flatMap((n) => ['c', 'n', 'o'].map((k) => `${n}${k}:${n}_${k}`))],
+};
+export class Acervo {
+  /* cheio: computador, qualidade alta; lado: tamanho das superfícies do mundo; ani: nitidez em ângulo raso */
+  constructor(cheio, ani, lado) { Object.assign(this, { cheio, ani, lado, G: {}, M: {}, T: {}, ef: novoEf(), vem: {} }); }
+  textura(par, soma) { const [k, n] = par.split(':'); return (this.vem[k] ||= (async () => { const x = new THREE.Texture(await imagem(`${!this.cheio && k[0] === 'f' ? 'm/t' : 't'}/${n}.webp`, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }, soma)); x.flipY = false; x.wrapS = x.wrapT = k[0] === 'f' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; x.anisotropy = this.ani; if (k.endsWith('c')) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; this.T[k] = x; })()); }
+  /* um pacote: malhas, texturas e os materiais que elas vestem; os que já existem ficam */
+  pacote(n, soma) { return (this.vem['_' + n] ||= (async () => { try {
+    const [a] = await Promise.all([ler(`${n === 'fantasma' && !this.cheio ? 'm/' : ''}${n}.bin`, soma), ...TEX[n].map((p) => this.textura(p, soma))]), [J, z] = abre(a), usa = new Set(n === 'opera' ? ['marmore'] : []); for (const k in J) { this.G[k] = geo(J[k], a, z); for (const m of this.G[k].m) usa.add(n === 'base' && m === 'folha' ? 'ourom' : n === 'opera' && m === 'veludo' ? 'veludo2' : m); }
+    const M = materiais(this.T, this.ef); for (const k of usa) this.M[k] = M[k]; /* mesmo os repetidos: a placa desenha na ordem em que os materiais nasceram, e misturar pacotes custou 5% na Ópera */ if (n === 'fantasma') olhos(this.G.fantasma.cheia, this.G.fantasma.m, this.M);
+  } catch (e) { delete this.vem['_' + n]; for (const k in this.vem) if (k[0] !== '_' && !this.T[k]) delete this.vem[k]; throw e; } })()); }
+  /* chão, paredes, mato e folhas de todas as regiões */
+  async superficies(soma) {
+    const S = await Promise.all(SUPERF.concat('rug', 'mato', 'mato2').map((n, i) => imagem(`${!this.cheio && i < SUPERF.length ? 'm/t' : 't'}/s_${n}.webp`, {}, soma))); U.tLeaf.value = mato(S[13], S[14], this.ani); this.W = mundo(camadas(S.slice(0, 12), S[12], this.lado, this.ani), U); materiaisDoMundo(this.W); S.forEach((i) => i.close());
+  }
 }
-export { V3 };

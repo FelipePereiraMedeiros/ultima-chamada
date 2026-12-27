@@ -1,6 +1,6 @@
 /* Fotografa o lugar em volta e transforma a foto em reflexo e luz ambiente. */
 import * as THREE from '../vendor/three.module.min.js';
-import { V3, SH, C } from './mat.js';
+import { V3, SH } from './mat.js';
 const PI = Math.PI, H = THREE.DataUtils.fromHalfFloat;
 /* luz difusa resumida em nove cores */
 function harmonicos(r, rt) {
@@ -26,7 +26,3 @@ export function* aosPoucos(r, S, fica, pos, voltas = 2, monta = () => () => {}, 
   return foto;
 }
 export function retrata(r, S, fica, pos, voltas = 2) { const it = aosPoucos(r, S, fica, pos, voltas); let s; while (!(s = it.next()).done); usaLuz(S, s.value, 1); return s.value; }
-/* estúdio neutro para retratos e ícones */
-export function estudio(r) {
-  const s = new THREE.Scene(), cx = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c.multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }; s.background = C(0.05, 0.05, 0.065); cx(-4, 4, 4, 4, 4, C(1, 0.86, 0.7), 9); cx(5, 1, -3, 3, 6, C(0.5, 0.68, 1), 6); cx(4, 0, 5, 1.5, 5, C(1, 0.95, 0.9), 2.2); cx(0, -5, 0, 9, 9, C(0.5, 0.38, 0.3), 0.35); return retrata(r, s, new Set(s.children), new V3(), 1);
-}

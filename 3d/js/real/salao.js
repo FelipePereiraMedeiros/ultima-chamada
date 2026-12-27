@@ -23,7 +23,7 @@ const SOMBRA = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: fals
 export class Salao {
   constructor(scene, Q, renderer, A) {
     Object.assign(this, { scene, Q, r: renderer, A }); this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.reg = -1; this.vis = new Set(); this.lit = null; this.night = 0; this.mist = 0; this.marks = []; this.somb = []; this.mods = []; this.velas = []; this.nq = 0;
-    this.torch = new THREE.PointLight(C(1, 0.53, 0.22), 46, 20, 2); const s = this.torch.shadow; this.torch.castShadow = true; s.mapSize.setScalar(Q.sombraReal || 1024); s.bias = -0.0016; s.normalBias = 0.022; s.radius = 3.5; s.camera.near = 0.12; s.camera.far = 16; this.g.add(this.torch); this.chama = new V3(20, 2, 20);
+    this.torch = new THREE.PointLight(C(1, 0.53, 0.22), 46, 20, 2); const s = this.torch.shadow; this.torch.castShadow = true; s.mapSize.setScalar(Q.sombra); s.bias = -0.0016; s.normalBias = 0.022; s.radius = 3.5; s.camera.near = 0.12; s.camera.far = 16; this.g.add(this.torch); this.chama = new V3(20, 2, 20);
     this.hemi = new THREE.HemisphereLight(0xe8b890, 0x3a2018, 0.55); this.g.add(this.hemi); this.fundo = C(0.004, 0.002, 0.003); this.fog = new THREE.FogExp2(C(0.018, 0.0065, 0.0075), 0.055); this.sky = { position: new V3(), visible: false };
     this.K = {}; for (const k of ['bau', 'caixote', 'urna', 'espolio', 'reliquia']) for (const o of [0, 1]) this.K[k + o] = this.mod({ espolio: 'espolio0', reliquia: 'bau' + o }[k] || k + o, 16, { solto: true });
   }
@@ -35,7 +35,7 @@ export class Salao {
   }
   preenche(o, casa) { let i = 0, j = 0, k = 0; for (const e of o.list) { if (!e.cells.some((c) => this.lit.has(c))) continue; const d = Math.min(...e.cells.map((c) => Math.hypot((c % GS) - casa[0], ((c / GS) | 0) - casa[1]))); if (d < LONGE) o.a.setMatrixAt(i++, e.m); else o.b.setMatrixAt(j++, e.m); if (o.s && d < 4.2) o.s.setMatrixAt(k++, e.m); } o.a.count = i; o.b.count = j; o.a.instanceMatrix.needsUpdate = o.b.instanceMatrix.needsUpdate = true; if (o.s) { o.s.count = k; o.s.instanceMatrix.needsUpdate = true; } }
   monta(r) {
-    if (this.reg === r) return; this.reg = r; const m = regionMap(r), T = THEME[r], R = rngOf({ rs: 1311 + r * 53 }), L = { parede: [], janela: [], pilar: [], coluna: [], viga: [], teto: [], arandela: [], quadro: [], tapete: [], franja: [], portal: [], poltronas: [], lustre: [], caixote0: [], urna0: [] };
+    if (this.reg === r) return; this.reg = r; const m = regionMap(r), R = rngOf({ rs: 1311 + r * 53 }), L = { parede: [], janela: [], pilar: [], coluna: [], viga: [], teto: [], arandela: [], quadro: [], tapete: [], franja: [], portal: [], poltronas: [], lustre: [], caixote0: [], urna0: [] };
     const gate = (x, y, d) => GATE[d][0] === x && GATE[d][1] === y && m.gates[d] >= 0, bset = new Map(m.boxes.map((b) => [b.c, b.d])), ocup = new Set(), dentro = (x, y) => x >= 0 && y >= 0 && x < GS && y < GS;
     /* encosta um módulo na parede do lado d da casa: frente para dentro, x correndo por 4 m */
     const face = (x, y, d, rec = ESP) => { const nx = -DX[d], nz = -DY[d], ry = Math.atan2(nx, nz), px = x * CELL + DX[d] * (HALF - rec) - Math.cos(ry) * 2, pz = y * CELL + DY[d] * (HALF - rec) + Math.sin(ry) * 2; return [px, pz, ry]; }, noMeio = (x, y, d, alt, u = 0, rec = ESP) => { const [px, pz, ry] = face(x, y, d, rec); return [px + Math.cos(ry) * (2 + u), alt, pz - Math.sin(ry) * (2 + u), ry]; };

@@ -4,7 +4,7 @@
    vasculhar sorteia por etapas (armadilha, alguém escondido, item, experiência), posturas, ferimentos e regiões
    que se fecham a cada sino. Quem age é o turno: enquanto o jogador pensa, ninguém se move. */
 import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS } from './data.js';
-import { HEROES, TW, WS, TM, HPX } from './moves.js';
+import { HEROES, TW, WS, HPX } from './moves.js';
 import { GS, DX, DY, GATE, at, regionMap, beside, neighbors, pass, sight, flood } from './maps.js';
 import { rngOf, shuffled, clamp } from './util.js';
 import { goals, owned, canCraft, slotOf } from './planner.js';
@@ -136,7 +136,7 @@ function makeSim(S) {
     return { d: damage(v, a.atk * m * boost(u, stealth), u, { crit: !!(k.back && back) }) * (k.hits || 1), p: stealth ? 1 : chance(u, v), reach: reach(u, v) };
   }
   function strike(u, v, m, o = {}) {
-    const a = stats(u), b = stats(v), back = !(front(v, u)) && gap(u, v) <= 2, stealth = u.kind === 'c' && u.stance === 'furtiva' && S.t - u.seenAt > 2;
+    const a = stats(u), back = !(front(v, u)) && gap(u, v) <= 2, stealth = u.kind === 'c' && u.stance === 'furtiva' && S.t - u.seenAt > 2;
     const hit = o.sure || stealth ? 1 : chance(u, v);
     if (R() > hit) { emit('miss', { u: v.id, by: u.id }); v.fightAt = u.fightAt = S.t; if (v.kind === 'm' && !v.tgt) v.tgt = u.id; if (v.human) v.dir = foes(v).some((q) => front(v, q)) ? v.dir : dirTo(v, u); return 0; }
     const raw = a.atk * m * rnd(0.9, 1.1) * boost(u, stealth);

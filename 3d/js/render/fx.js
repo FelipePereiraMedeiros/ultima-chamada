@@ -2,8 +2,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, TAU } from '../core/util.js';
 import { U } from './materials.js';
-import { Kit } from './kit.js';
-import { PROP } from './props.js';
 import { folha, FIG, COL, LIN } from './atlas.js';
 import { FL } from '../real/mat.js';
 
@@ -14,12 +12,12 @@ export const FXC = {
 };
 const col = new THREE.Color();
 
-export function makeFx(scene, ground, Q, real, cam) {
+export function makeFx(scene, Q, cam) {
   /* ---------- partículas ----------
      cada uma tem figura (folha), giro, crescimento e redemoinho; `solid` vai de luz pura (0) a matéria iluminada pela tocha (1) */
   const N = Q.parts, g = new THREE.BufferGeometry(), A = (n, k) => { const a = new THREE.BufferAttribute(new Float32Array(N * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
   const P = A('position', 3), V = A('aV', 3), C = A('aC', 4), D = A('aD', 4), S = A('aS', 4), G = A('aG', 2); let head = 0, novas = 0; D.array.fill(-99);
-  const uS = { value: 600 }, uLz = { value: real ? 0.42 : 1 }, pm = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uS, uLz, tF: { value: folha() } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  const uS = { value: 600 }, uLz = { value: 0.42 }, pm = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uS, uLz, tF: { value: folha() } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `attribute vec3 aV; attribute vec4 aC,aD,aS; attribute vec2 aG; varying vec4 vC; varying vec4 vR; uniform float uTime,uS,uLz;
       void main(){ float t = uTime-aD.x, k = t/aD.y; if (k<0.0||k>1.0){ gl_Position = vec4(2.0,2.0,2.0,1.0); gl_PointSize = 0.0; return; } float dr = (1.0-exp(-t*3.0))/3.0; vec3 p = position + aV*mix(t,dr,0.7); p.y += aD.w*t*t*0.5;
         if (aG.y != 0.0) { float w = t*4.0+aD.x*37.0+aS.y*3.0; p += vec3(sin(w),0.4*sin(w*1.3+1.0),cos(w*0.9))*aG.y*min(1.0,t*3.0); } if (aS.w > 2.5) p.y = max(p.y,position.y-0.25);
@@ -69,7 +67,7 @@ export function makeFx(scene, ground, Q, real, cam) {
   /* mode: aviso 0, onda 1, zona 2, leque 3, rachadura 4, runas 5, poça 6, queimado 7; luz: força do brilho */
   function decal(o) {
     let d = decals.find((q) => !q.m.visible) || decals.reduce((a, b) => (a.t0 < b.t0 && !a.hold ? a : b)); const pa = d.m.geometry.attributes.position, uv = d.m.geometry.attributes.uvd, arc = o.arc ?? TAU, full = arc >= 6.2;
-    d.shape = (x, z, ang) => { let k = 0; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++, k++) { const r = (j / SR) * o.r, a = ang - arc / 2 + (i / SA) * arc, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; pa.setXYZ(k, X, Math.max(ground(X, Z), -0.02) + 0.07 + (o.lift || 0), Z); uv.setXY(k, j / SR, i / SA); } pa.needsUpdate = uv.needsUpdate = true; };
+    d.shape = (x, z, ang) => { let k = 0; for (let j = 0; j <= SR; j++) for (let i = 0; i <= SA; i++, k++) { const r = (j / SR) * o.r, a = ang - arc / 2 + (i / SA) * arc, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; pa.setXYZ(k, X, 0.07 + (o.lift || 0), Z); uv.setXY(k, j / SR, i / SA); } pa.needsUpdate = uv.needsUpdate = true; };
     d.shape(o.x, o.z, o.ang || 0); const c = o.c || FXC[o.fx] || FXC.aco; d.u.c1.value.set(c[0]); d.u.c2.value.set(c[1]); d.u.mode.value = o.mode || 0; d.u.seed.value = Math.random() * 50; d.u.full.value = full ? 1 : 0; d.u.p.value = 0; d.u.a.value = o.a ?? 1; d.u.uB.value = o.luz ?? 1; d.u.uR.value = o.r;
     d.t0 = U.uTime.value; d.end = d.t0 + o.dur; d.dur = o.dur; d.mode = o.mode || 0; d.a = o.a ?? 1; d.follow = o.follow || null; d.hold = o.hold || null; d.m.visible = true; return d;
   }
@@ -89,7 +87,7 @@ export function makeFx(scene, ground, Q, real, cam) {
   function slash(x, y, z, ang, r, arc, o = {}) {
     const d = arcs.find((q) => !q.m.visible) || arcs[0], pa = d.m.geometry.attributes.position, n = 22, ri = r * (o.inner ?? 0.42), tilt = o.tilt || 0;
     for (let i = 0; i <= n; i++) { const a = -arc / 2 + (i / n) * arc, s = Math.sin(a), c = Math.cos(a); if (o.vert) { pa.setXYZ(i * 2, 0, -s * ri, c * ri); pa.setXYZ(i * 2 + 1, 0, -s * r, c * r); } else { pa.setXYZ(i * 2, s * ri, s * ri * tilt, c * ri); pa.setXYZ(i * 2 + 1, s * r, s * r * tilt, c * r); } } pa.needsUpdate = true;
-    const c = o.c || FXC[o.fx] || (o.glow ? [0xffffff, o.glow] : FXC.aco); d.m.material.uniforms.c1.value.set(c[0]); d.m.material.uniforms.c2.value.set(c[1]); const un = d.m.material.uniforms; un.dir.value = o.rev ? -1 : 1; un.es.value = o.es || 0; un.lz.value = (o.luz ?? 1) * (real ? 1 : 0.9); un.sd.value = Math.random() * 40; d.m.position.set(x, y, z); d.m.rotation.y = ang; d.t0 = U.uTime.value + (o.delay || 0); d.dur = o.dur || 0.22; d.m.visible = true; d.m.material.uniforms.p.value = 0;
+    const c = o.c || FXC[o.fx] || (o.glow ? [0xffffff, o.glow] : FXC.aco); d.m.material.uniforms.c1.value.set(c[0]); d.m.material.uniforms.c2.value.set(c[1]); const un = d.m.material.uniforms; un.dir.value = o.rev ? -1 : 1; un.es.value = o.es || 0; un.lz.value = (o.luz ?? 1) ; un.sd.value = Math.random() * 40; d.m.position.set(x, y, z); d.m.rotation.y = ang; d.t0 = U.uTime.value + (o.delay || 0); d.dur = o.dur || 0.22; d.m.visible = true; d.m.material.uniforms.p.value = 0;
   }
 
   /* ---------- fitas de luz: raios que tremem e ramificam, riscos de projétil, feixes ----------
@@ -116,26 +114,21 @@ export function makeFx(scene, ground, Q, real, cam) {
   const beamG = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true); beamG.translate(0, 0.5, 0);
   const mkBeam = () => { const m = new THREE.Mesh(beamG, new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(0xffc050) }, a: { value: 1 }, uTime: U.uTime }, vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 v = modelViewMatrix*vec4(position,1.0); vec3 n = normalize(normalMatrix*normal); vF = abs(dot(normalize(-v.xyz),n)); gl_Position = projectionMatrix*v; }', fragmentShader: 'varying vec2 vU; varying float vF; uniform vec3 c; uniform float a,uTime; void main(){ float s = 0.7+0.3*sin(vU.x*40.0+uTime*2.0)*sin(vU.x*23.0-uTime*1.3); float o = pow(1.0-vU.y,1.6)*vF*vF*s*a; gl_FragColor = vec4(c*o,o*0.1);\n#include <colorspace_fragment>\n}', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.renderOrder = 10; m.visible = false; m.frustumCulled = false; scene.add(m); return m; };
   const beams = [mkBeam(), mkBeam(), mkBeam()].map((m) => ({ m, end: 0 }));
-  function pillar(x, z, c, dur, r = 0.9, h = 7) { const b = beams.find((q) => q !== beams[0] && !q.m.visible) || beams[1]; b.m.material.uniforms.c.value.set(c); b.m.position.set(x, ground(x, z), z); b.m.scale.set(r, h, r); b.t0 = U.uTime.value; b.end = b.t0 + dur; b.m.visible = true; }
-  function relic(r) { const b = beams[0]; b.m.visible = !!r; if (r) { b.m.material.uniforms.c.value.set(0xffb840); b.m.material.uniforms.a.value = 0.85; b.m.position.set(r.x, ground(r.x, r.z), r.z); b.m.scale.set(1.0, 26, 1.0); } }
+  function pillar(x, z, c, dur, r = 0.9, h = 7) { const b = beams.find((q) => q !== beams[0] && !q.m.visible) || beams[1]; b.m.material.uniforms.c.value.set(c); b.m.position.set(x, 0, z); b.m.scale.set(r, h, r); b.t0 = U.uTime.value; b.end = b.t0 + dur; b.m.visible = true; }
+  function relic(r) { const b = beams[0]; b.m.visible = !!r; if (r) { b.m.material.uniforms.c.value.set(0xffb840); b.m.material.uniforms.a.value = 0.85; b.m.position.set(r.x, 0, r.z); b.m.scale.set(1.0, 26, 1.0); } }
 
   /* ---------- lustre que cai ---------- */
-  const lk = new Kit(); PROP.lustre(lk, Math.random); const lus = new THREE.Mesh(lk.build(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x6a4a1a })); lus.visible = false; lus.castShadow = true; lus.frustumCulled = false; scene.add(lus); const drop = { t0: 0, dur: 1, x: 0, z: 0 };
-  let esL = 1.5; const lustreReal = (geo, mats) => { lus.geometry = geo; lus.material = mats; esL = 1.3; };
-  function chandelier(x, z, dur) { Object.assign(drop, { t0: U.uTime.value, dur, x, z }); lus.visible = true; lus.scale.setScalar(esL); }
-
-  /* ---------- ambiente: partículas em volta da câmera conforme a região ---------- */
-  const AMB = { 1: [0xffb060, 0.5, -0.1], 2: [0xd8b0d8, 0.35, 0], 5: [0xc8ff8a, 0.7, 0], 6: [0xc0f0ff, 0.5, 0], 8: [0x9affc0, 0.9, 0.05], 11: [0xffd0dc, 0.8, -0.4], 12: [0x9affc8, 0.45, 0.1], 13: [0xffd890, 0.5, -0.1], 14: [0xf0d8a0, 0.6, 0], 15: [0xc080ff, 1, 0.35], 10: [0x9ae0ff, 0.5, 0.2] };
-  let ambT = 0;
-  function ambient(x, z, reg, dt) { const a = AMB[reg]; if (!a) return; ambT += dt * 9 * a[1] * Q.fx; while (ambT > 1) { ambT--; const X = x + (Math.random() - 0.5) * 22, Z = z + (Math.random() - 0.5) * 20; burst(1, X, ground(X, Z) + 0.4 + Math.random() * 2.5, Z, { c: a[0], v: 0.5, up: a[2] < 0 ? -0.35 : 0.3, size: 0.1, life: 3.2, grav: a[2] * 0.2, delay: 0 }); } }
+  const lus = new THREE.Mesh(); lus.visible = false; lus.castShadow = true; lus.frustumCulled = false; scene.add(lus); const drop = { t0: 0, dur: 1, x: 0, z: 0 };
+  const lustre = (geo, mats) => { lus.geometry = geo; lus.material = mats; lus.scale.setScalar(1.3); lus.userData.ok = true; };
+  function chandelier(x, z, dur) { Object.assign(drop, { t0: U.uTime.value, dur, x, z }); lus.visible = !!lus.userData.ok; }
 
   function update(dt) {
     const t = U.uTime.value; if (novas) { /* só sobe para a placa o trecho novo do anel */ const n = Math.min(novas, N), a = (head - n + N) % N; for (const q of [P, V, C, D, S, G]) { if (a + n <= N) q.addUpdateRange(a * q.itemSize, n * q.itemSize); else { q.addUpdateRange(a * q.itemSize, (N - a) * q.itemSize); q.addUpdateRange(0, (a + n - N) * q.itemSize); } q.needsUpdate = true; } novas = 0; } fitas(t);
     for (const d of decals) { if (!d.m.visible) continue; const q = d.hold ? d.hold() : t < d.end; if (!q) { d.m.visible = false; d.hold = d.follow = null; continue; } if (d.follow) { const f = d.follow(); if (f) d.shape(f.x, f.z, f.ang || 0); } const k = d.hold ? Math.min(1, t - d.t0) : clamp((t - d.t0) / d.dur, 0, 1); d.u.p.value = d.mode === 1 || d.mode === 3 ? 1 - (1 - k) ** 2 : k; if (d.mode === 2) d.u.a.value = d.a * Math.min(1, (t - d.t0) * 4) * (d.hold ? 1 : Math.min(1, (d.end - t) * 3)); }
     for (const d of arcs) if (d.m.visible) { const k = (t - d.t0) / d.dur; if (k > 1) d.m.visible = false; else d.m.material.uniforms.p.value = clamp(k, 0, 1); }
     for (let i = 1; i < beams.length; i++) { const b = beams[i]; if (!b.m.visible) continue; const k = (t - b.t0) / (b.end - b.t0); if (k > 1) b.m.visible = false; else b.m.material.uniforms.a.value = Math.sin(Math.min(1, k * 1.4 + 0.1) * 3.14) * 1.3; }
-    if (lus.visible) { const k = (t - drop.t0) / drop.dur; const gy = ground(drop.x, drop.z); const q = (t - drop.t0) - drop.dur; if (k < 1) { lus.position.set(drop.x, gy + 5.5 * (1 - k * k), drop.z); lus.rotation.set(k * 0.12, k * 0.5, 0); } else if (q < 1.9) { lus.position.y = gy - 0.12 + Math.exp(-q * 9) * Math.abs(Math.sin(q * 22)) * 0.14 - Math.max(0, q - 1.4) * 4; lus.rotation.x = 0.12 + 0.1 * (1 - Math.exp(-q * 14)); } else lus.visible = false; }
+    if (lus.visible) { const k = (t - drop.t0) / drop.dur; const q = (t - drop.t0) - drop.dur; if (k < 1) { lus.position.set(drop.x, 5.5 * (1 - k * k), drop.z); lus.rotation.set(k * 0.12, k * 0.5, 0); } else if (q < 1.9) { lus.position.y = -0.12 + Math.exp(-q * 9) * Math.abs(Math.sin(q * 22)) * 0.14 - Math.max(0, q - 1.4) * 4; lus.rotation.x = 0.12 + 0.1 * (1 - Math.exp(-q * 14)); } else lus.visible = false; }
   }
   const clear = () => { for (const d of decals) { d.m.visible = false; d.hold = d.follow = null; } for (const d of arcs) d.m.visible = false; relic(null); lus.visible = false; raios.length = riscos.length = 0; cl.dur = 0.001; FL.c.value.set(0, 0, 0); };
-  return { lustreReal, part, burst, decal, slash, bolt, risco, clarao, pillar, relic, chandelier, ambient, update, clear, setScale: (v) => (uS.value = v) };
+  return { lustre, part, burst, decal, slash, bolt, risco, clarao, pillar, relic, chandelier, update, clear, setScale: (v) => (uS.value = v) };
 }

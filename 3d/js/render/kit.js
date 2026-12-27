@@ -1,5 +1,5 @@
 /* Oficina de modelagem: junta muitas peças simples numa só malha com cor por vértice.
-   Cada peça recebe cor, sombra de contato na base (ao), brilho próprio (glow), balanço ao vento (sway) e osso (bone). */
+   Cada peça recebe cor, sombra de contato na base (ao), brilho próprio (glow), balanço ao vento (sway) */
 import * as THREE from '../vendor/three.module.min.js';
 const V = THREE.Vector3;
 
@@ -32,24 +32,18 @@ export const tor = (R, r, n = 16, m = 6, arc = Math.PI * 2) => keep(`t${R},${r},
 /* perfil descrito de cima para baixo é invertido, para a face ficar sempre para fora */
 export const lathe = (pts, n = 12) => keep('l' + JSON.stringify(pts) + n, () => new THREE.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? pts.slice().reverse() : pts).map((p) => new THREE.Vector2(p[0], p[1])), n));
 export const gem = (r, h, n = 5) => keep(`g${r},${h},${n}`, () => { const a = [], up = h * 0.72, dn = -h * 0.28; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2832, u = ((i + 1) / n) * 6.2832, p = [Math.sin(t) * r, 0, Math.cos(t) * r], q = [Math.sin(u) * r, 0, Math.cos(u) * r]; a.push(...p, ...q, 0, up, 0, ...q, ...p, 0, dn, 0); } return raw(a); });
-/* rocha de verdade: planos de quebra grandes, lascas médias e um pouco de desgaste */
-const rocha = (seed, d) => keep(`rr${seed},${d}`, () => {
+/* rocha: planos de quebra grandes, lascas médias e um pouco de desgaste; varia com a semente */
+export const rock = (seed = 1, d = 1) => keep(`rr${seed},${d}`, () => {
   const g = new THREE.IcosahedronGeometry(1, d > 1 ? 7 : 4), p = g.attributes.position, rr = (i) => { const v = Math.sin(seed * 71.3 + i * 47.3) * 43758.5453; return v - Math.floor(v); }, pl = [], key = new Map(), P = [], idx = [], v = new V(), w = (x, y, z, f, s) => Math.sin(x * f + s) * Math.cos(y * f * 1.13 + s * 1.7) * Math.sin(z * f * 0.93 - s * 2.3);
   for (let i = 0; i < 34; i++) { const y = 1 - (2 * (i + 0.5)) / 34, a = i * 2.39996 + rr(i) * 1.6, q = Math.sqrt(1 - y * y); pl.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.80 + rr(i + 60) * 0.30]); }
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = `${Math.round(v.x * 900)},${Math.round(v.y * 900)},${Math.round(v.z * 900)}`; if (!key.has(k)) { let t = 1.12; for (const q of pl) { const c = v.x * q[0] + v.y * q[1] + v.z * q[2]; if (c > 0.05) t = Math.min(t, q[3] / c); } const { x, y, z } = v; t += w(x, y, z, 6.1, seed) * 0.05 - Math.abs(w(x, y, z, 11.3, seed + 3)) * 0.07 + w(x, y, z, 23, seed + 8) * 0.014; key.set(k, P.length / 3); P.push(x * t, y * t, z * t); } idx.push(key.get(k)); }
   return raw(P, idx);
 });
-/* pedra facetada, com variação por semente */
-export const rock = (seed = 1, d = 1) => Kit.real ? rocha(seed, d) : keep(`r${seed},${d}`, () => {
-  const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.8 + 0.34 * Math.abs(Math.sin(x * 3.1 + seed * 1.7) * Math.cos(y * 2.7 + seed) + 0.5 * Math.sin(z * 4.1 - seed * 2.3)); p.setXYZ(i, x * k, y * k, z * k); }
-  g.computeVertexNormals(); return g;
-});
 /* matacão: esfera cortada por planos, com quinas gastas */
 export const boulder = (seed = 1, d = 2) => keep(`bo${seed},${d}`, () => {
   const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, pl = [], rr = (i) => { const v = Math.sin(seed * 91.7 + i * 47.3) * 43758.5453; return v - Math.floor(v); };
   for (let i = 0; i < 15; i++) { const y = 1 - (2 * (i + 0.5)) / 15, a = i * 2.4 + rr(i) * 1.4, q = Math.sqrt(1 - y * y); pl.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.72 + rr(i + 40) * 0.22]); }
-  const key = new Map(), P = [], idx = [], N = []; const v = new V();
+  const key = new Map(), P = [], idx = []; const v = new V();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let t = 1.04; for (const q of pl) { const c = v.x * q[0] + v.y * q[1] + v.z * q[2]; if (c > 0.05) t = Math.min(t, q[3] / c); } v.multiplyScalar(t); const k = `${Math.round(v.x * 400)},${Math.round(v.y * 400)},${Math.round(v.z * 400)}`; if (!key.has(k)) { key.set(k, P.length / 3); P.push(v.x, v.y, v.z); } idx.push(key.get(k)); }
   return raw(P, idx);
 });
@@ -84,18 +78,22 @@ export function sheet(f, nu = 8, nv = 6, back = false) {
   return raw(pos, idx);
 }
 
-/* ---------- montagem ---------- */
-/* espessura média da peça (área / diagonal): peças finas ganham contorno fino, para não virarem borrão preto */
-const thick = new WeakMap(), _a = new V(), _b = new V(), _g = new V();
-export function thickness(geo) {
-  if (thick.has(geo)) return thick.get(geo);
-  const P = geo.attributes.position, I = geo.index && geo.index.array, n = I ? I.length : P.count; let A = 0;
-  for (let i = 0; i < n; i += 3) { const a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, c = I ? I[i + 2] : i + 2; _g.fromBufferAttribute(P, a); _a.fromBufferAttribute(P, b).sub(_g); _b.fromBufferAttribute(P, c).sub(_g); A += _a.cross(_b).length() / 2; }
-  geo.computeBoundingBox(); const t = A / Math.max(1e-6, geo.boundingBox.min.distanceTo(geo.boundingBox.max)); thick.set(geo, t); return t;
+/* superfície f(u,v) -> [x,y,z]; fechada em u por padrão; a face vira sozinha para fora do eixo */
+export function surf(f, nu, nv, { closed = true, flip = false, out = null } = {}) {
+  const pos = [], idx = [], n = closed ? nu : nu + 1;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i < n; i++) pos.push(...f(i / nu, j / nv));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * n + i, b = j * n + ((i + 1) % n), c = a + n, d = b + n; idx.push(a, b, c, b, d, c); }
+  let s = 0; const cx = [], P = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  for (let j = 0; j <= nv; j++) { const c = out ? out(j / nv) : [0, 0, 0]; if (!out) { for (let i = 0; i < n; i++) { const p = P(j * n + i); c[0] += p[0] / n; c[1] += p[1] / n; c[2] += p[2] / n; } } cx.push(c); }
+  for (let t = 0; t < idx.length; t += 3) { const a = P(idx[t]), b = P(idx[t + 1]), c = P(idx[t + 2]), o = cx[Math.floor(idx[t] / n)], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; s += (uy * vz - uz * vy) * (a[0] - o[0]) + (uz * vx - ux * vz) * (a[1] - o[1]) + (ux * vy - uy * vx) * (a[2] - o[2]); }
+  if (s < 0 !== flip) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+
+/* ---------- montagem ---------- */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new V(), _s = new V(), _v = new V(), _n = new V(), _c = new THREE.Color(), _c2 = new THREE.Color(), _nm = new THREE.Matrix3(), _pc = [0, 0, 0], _Y = new V(0, 1, 0), _d = new V();
 export class Kit {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.nl = []; this.li = []; this.si = []; this.sw = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.bones = null; this.lights = []; this.flames = []; this.parts = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.fx = []; this.idx = []; this.stack = [new THREE.Matrix4()]; this.lights = []; this.flames = []; this.parts = []; }
   get top() { return this.stack[this.stack.length - 1]; }
   at(x, y, z, ry = 0, s = 1, f, rx = 0, rz = 0) { this.stack.push(new THREE.Matrix4().multiplyMatrices(this.top, new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new V(...s) : new V(s, s, s)))); f(this); this.stack.pop(); return this; }
   add(geo, color, o = {}) {
@@ -103,7 +101,7 @@ export class Kit {
     _m.compose(_p.set(x, y, z), o.dir ? _q.setFromUnitVectors(_Y, _d.set(...o.dir).normalize()) : _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s));
     _m.premultiply(this.top); _nm.getNormalMatrix(_m);
     const P = geo.attributes.position, Nn = geo.attributes.normal, base = this.pos.length / 3, flip = _m.determinant() < 0;
-    const olf = typeof o.ol === 'function' ? o.ol : null; let ol = o.cloth ? 0 : olf ? 1 : this.bones ? o.ol ?? Math.min(1, Math.max(0, (thickness(geo) * Math.cbrt(Math.abs(_m.determinant()))) / 0.36)) : 1; if (ol < 0.11) ol = 0; let lo = 1e9, hi = -1e9; const tmp = [];
+    let lo = 1e9, hi = -1e9; const tmp = [];
     for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(_m); tmp.push(_v.x, _v.y, _v.z); if (_v.y < lo) lo = _v.y; if (_v.y > hi) hi = _v.y; }
     if (this.surface) this.surface(geo, color, o, base);
     const ao = o.ao ?? 0.3, h = Math.max(1e-4, hi - lo); _c.set(color); if (o.top) _c2.set(o.top);
@@ -114,35 +112,23 @@ export class Kit {
       let r = _c.r, g = _c.g, b = _c.b; if (o.top) { const k = o.topPow ? t ** o.topPow : t; r += (_c2.r - r) * k; g += (_c2.g - g) * k; b += (_c2.b - b) * k; }
       if (o.paint) { _pc[0] = r; _pc[1] = g; _pc[2] = b; o.paint(X, Y, Z, _pc); r = _pc[0]; g = _pc[1]; b = _pc[2]; }
       const l = (1 - ao * (1 - t) ** 1.5) * jit * (geo.attributes.tom ? geo.attributes.tom.getX(i) : 1); this.col.push(r * l, g * l, b * l);
-      this.nl.push(olf ? olf(X, Y, Z) : ol); this.fx.push(o.glow || 0, o.sway ? (typeof o.sway === 'function' ? o.sway(X, Y, Z) : o.sway * (o.swayAll ? 1 : t)) : 0);
-      if (this.bones) { const w = typeof o.bone === 'function' ? o.bone(X, Y, Z) : [o.bone || 'chest']; const a = this.bones[w[0]], bb = this.bones[w[1] ?? w[0]], k = w[2] ?? 0; this.si.push(a, bb, 0, 0); this.sw.push(1 - k, k, 0, 0); }
+      this.fx.push(o.glow || 0, o.sway ? (typeof o.sway === 'function' ? o.sway(X, Y, Z) : o.sway * (o.swayAll ? 1 : t)) : 0);
     }
-    const outl = this.bones && ol > 0; this.i0 = this.idx.length;
     if (geo.index) { const I = geo.index.array; for (let i = 0; i < I.length; i += 3) flip ? this.idx.push(base + I[i], base + I[i + 2], base + I[i + 1]) : this.idx.push(base + I[i], base + I[i + 1], base + I[i + 2]); }
     else for (let i = 0; i < P.count; i += 3) flip ? this.idx.push(base + i, base + i + 2, base + i + 1) : this.idx.push(base + i, base + i + 1, base + i + 2);
-    if (outl) { const n0 = this.i0; for (let i = n0; i < this.idx.length; i++) this.li.push(this.idx[i]); }
     return this;
   }
   /* pano de duas faces com cor de forro */
-  cloth(f, color, lining, o = {}, nu = 8, nv = 6) { o = { ...o, cloth: true }; this.add(sheet(f, nu, nv, true), color, o); return this.add(sheet(f, nu, nv, false), lining, o); }
+  cloth(f, color, lining, o = {}, nu = 8, nv = 6) { this.add(sheet(f, nu, nv, true), color, o); return this.add(sheet(f, nu, nv, false), lining, o); }
   light(x, y, z, color, power = 1, dist = 9) { _v.set(x, y, z).applyMatrix4(this.top); this.lights.push({ x: _v.x, y: _v.y, z: _v.z, color, power, dist }); return this; }
   /* peça que se move sozinha: malha à parte, com o eixo de giro na origem local */
   part(x, y, z, f, anim) { this.at(x, y, z, 0, 1, () => { const k = new this.constructor(this.opt); f(k); this.parts.push({ kit: k, m: this.top.clone(), anim }); }); return this; }
   flame(x, y, z, s = 1, color = 0xff8a3c) { _v.set(x, y, z).applyMatrix4(this.top); this.flames.push({ x: _v.x, y: _v.y, z: _v.z, s, color }); return this; }
-  build(outline = false) {
+  build() {
     const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
     f('position', this.pos, 3); f('normal', this.nor, 3); f('color', this.col, 3); f('fxa', this.fx, 2);
     if (this.lp) f('lp', this.lp, 4);
-    if (this.bones) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); f('skinWeight', this.sw, 4); }
     g.setIndex(this.idx);
-    if (outline) { // normais suavizadas por posição, para o contorno não abrir nas quinas
-      const map = new Map(), N3 = this.pos.length / 3, out = new Float32Array(this.nor.length), key = (i) => (Math.round(this.pos[i * 3] * 700) + 32768) * 4294967296 + (Math.round(this.pos[i * 3 + 1] * 700) + 32768) * 65536 + (Math.round(this.pos[i * 3 + 2] * 700) + 32768);
-      for (let i = 0; i < this.pos.length / 3; i++) { const k = key(i), v = map.get(k) || [0, 0, 0]; v[0] += this.nor[i * 3]; v[1] += this.nor[i * 3 + 1]; v[2] += this.nor[i * 3 + 2]; map.set(k, v); }
-      for (let i = 0; i < this.pos.length / 3; i++) { const w = this.nl[i], v = w ? (map.get(key(i)).some((q) => Math.abs(q) > 0.12) ? map.get(key(i)) : [this.nor[i * 3], this.nor[i * 3 + 1], this.nor[i * 3 + 2]]) : [0, 0, 0], l = (Math.hypot(v[0], v[1], v[2]) || 1) / (w || 1); out[i * 3] = v[0] / l; out[i * 3 + 1] = v[1] / l; out[i * 3 + 2] = v[2] / l; }
-      g.setAttribute('snor', new THREE.BufferAttribute(out, 3));
-      /* o contorno usa os mesmos vértices, mas só os triângulos das peças grossas */
-      const lg = new THREE.BufferGeometry(); for (const n of ['position', 'snor', 'fxa', 'skinIndex', 'skinWeight']) if (g.attributes[n]) lg.setAttribute(n, g.attributes[n]); lg.setIndex(this.li); g.userData.line = lg;
-    }
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
@@ -179,7 +165,7 @@ export class EnvKit extends Kit {
   }
   /* ramo de agulhas ou fronde: sai da base e cai na ponta */
   frond(x, y, z, a, len, wid, drop, c1, c2, sway = 0.05) {
-    if (EnvKit.real) wid = Math.max(wid * 1.6, len * 0.62); const d = [Math.sin(a), -drop, Math.cos(a)], l = Math.hypot(...d), D = d.map((v) => (v / l) * len * 0.5), S = [Math.cos(a) * wid * 0.5, (this.rnd() - 0.5) * wid * 0.35, -Math.sin(a) * wid * 0.5], c = new THREE.Color(c1).lerp(new THREE.Color(c2), this.rnd());
+    wid = Math.max(wid * 1.6, len * 0.62); const d = [Math.sin(a), -drop, Math.cos(a)], l = Math.hypot(...d), D = d.map((v) => (v / l) * len * 0.5), S = [Math.cos(a) * wid * 0.5, (this.rnd() - 0.5) * wid * 0.35, -Math.sin(a) * wid * 0.5], c = new THREE.Color(c1).lerp(new THREE.Color(c2), this.rnd());
     this.leafQuad([x + D[0], y + D[1], z + D[2]], S, D, [Math.sin(a) * 0.55, 0.8, Math.cos(a) * 0.55], c, 1, sway);
   }
   buildLeaves() { const L = this.leafs; if (!L.i.length) return null; const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', L.p, 3); f('normal', L.n, 3); f('color', L.c, 3); f('fxa', L.f, 2); f('luv', L.u, 3); g.setIndex(L.i); g.computeBoundingSphere(); return g; }

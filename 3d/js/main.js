@@ -2,12 +2,12 @@
    entre um turno e outro, a tela tem o tempo de mostrar o que cada um fez. */
 import { createMatch, resumeMatch } from './core/turn.js';
 import { HEROES } from './core/moves.js';
-import { ITEMS, AREAS } from './core/data.js';
-import { FERAS } from './real/campeoes.js';
+import { ITEMS } from './core/data.js';
 import { GATE, beside, regionMap, toward } from './core/maps.js';
 import { route } from './core/foes.js';
 import { View, QUALITY } from './render/view.js';
-import { carrega } from './real/assets.js';
+import { RAIZ } from './real/assets.js';
+import { ICONES } from './real/folhas.js';
 import { makeUI } from './ui/ui.js';
 import { ic } from './ui/icons.js';
 import { makeInput } from './input.js';
@@ -21,11 +21,11 @@ const q = new URLSearchParams(location.search); if (q.get('q')) cfg.qual = q.get
 let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 2) saved = null;
 const WHY = { atacar: 'Ninguém ao alcance à sua frente.', habil: 'Ninguém ao alcance desta habilidade.', vasculhar: 'Esta casa já foi vasculhada.', descansar: 'Não dá para descansar na névoa.', usar: 'Não dá para usar isso agora.', forjar: 'Faltam materiais.' };
 const G = {
-  cfg, faceURL: [], sim: () => sim, me: () => sim && sim.me(), view: () => view, icons: () => view.icons, inMatch: () => screen === 'hud', playing: () => screen === 'hud' && intro <= 0 && !ui.modal && G.me().alive && !sim.S.over, saveCfg: () => store.set(CFG, cfg), saved: () => !!saved, reload: () => { persist(); location.reload(); },
+  cfg, sim: () => sim, me: () => sim && sim.me(), view: () => view, icons: () => ICONES, inMatch: () => screen === 'hud', playing: () => screen === 'hud' && intro <= 0 && !view.esperando && !ui.modal && G.me().alive && !sim.S.over, saveCfg: () => store.set(CFG, cfg), saved: () => !!saved, reload: () => { persist(); location.reload(); },
   /* o que está sendo segurado: a tecla, o botão ou o dedo mais recente manda; soltou, volta o anterior */
   hold: (c, id = 0) => { const topo = segura[segura.length - 1]; segura = segura.filter((h) => h.id !== id); if (c) segura.push({ c, id }); const h = segura[segura.length - 1]; if (h !== topo) desde = c ? 0 : 9; }, soltaTudo: () => { segura = []; }, escape: () => { if (screen !== 'hud') { ui.close(); return; } if (ui.modal) ui.close(); else ui.open('pausa'); }, menuKey: (c) => ui && ui.key(c), quick: (i) => { const s = ui.quick(i); if (s) G.send('usar', { i: s.i }); },
   /* uma ação do jogador; se um turno ainda está na tela, entra na fila, na ordem em que foi pedida */
-  send: (c, a) => { if (!sim || intro > 0 || screen !== 'hud' || !G.me().alive || sim.S.over) return false; if (c !== 'auto') { trip = -1; walk = null; } if (['postura', 'fixar', 'largar', 'trocar'].includes(c)) { if (sim.busy()) return false; const k = sim.cmd(c, a); flush(); return k >= 0; } if (wait > 0.06 || sim.busy()) { if (c === 'atacar' && fila.length && fila[fila.length - 1][0] === 'atacar') return true; if (fila.length < 3) fila.push([c, a]); else fila[2] = [c, a]; return true; } return doit(c, a); },
+  send: (c, a) => { if (!sim || intro > 0 || view.esperando || screen !== 'hud' || !G.me().alive || sim.S.over) return false; if (c !== 'auto') { trip = -1; walk = null; } if (['postura', 'fixar', 'largar', 'trocar'].includes(c)) { if (sim.busy()) return false; const k = sim.cmd(c, a); flush(); return k >= 0; } if (wait > 0.06 || sim.busy()) { if (c === 'atacar' && fila.length && fila[fila.length - 1][0] === 'atacar') return true; if (fila.length < 3) fila.push([c, a]); else fila[2] = [c, a]; return true; } return doit(c, a); },
   travel: (r, foge = false) => { trip = r; walk = null; fuga = foge; ferido = false; tripHp = G.me().hp; fila = []; }, walk: (c) => startWalk(c), dest: () => (walk && sim && walk.reg === G.me().reg ? walk.c : -1),
   /* região segura mais próxima de quem está numa região condenada */
   refuge: () => { const S = sim.S, u = G.me(); if (!S.areas[u.reg]) return -1; const r = route(sim, u.reg, (i) => S.areas[i] === 0) || (S.areas[u.reg] === 2 ? route(sim, u.reg, (i) => S.areas[i] === 0, false) || route(sim, u.reg, (i) => S.areas[i] === 1, false) : null); return r ? r.goal : -1; }, swap: () => ui.swapOpen(), skip: () => { if (intro > 0) { endIntro(); return true; } return false; }, skipIntro: () => { if (intro > 0) endIntro(); }, go: (n) => { document.body.classList.remove('fallen', 'win'); finale = false; intro = 0; ui && ui.intro(null); $('hud').style.visibility = ''; sceneReg = -1; screen = n; sim = null; layout(); view.setMenu(true); ui.screen(n); }, start: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); intro = 6.4; ui.intro(G.me().hero); }, resume: () => { const s = saved || store.get(SAVE); if (s) begin(resumeMatch(s)); else G.go('select'); }, quit: () => { persist(); G.go('title'); }, again: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); }, prefs: () => prefs(), watch: () => { const w = sim.champs().sort((a, b) => b.kills - a.kills)[0]; if (w) view.watch = w.id; },
@@ -74,7 +74,7 @@ function sound(e, u, vis) {
 }
 function tick(t) { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - prev) / 1000 || 0.016); prev = t; advance(dt); }
 function advance(dt) {
-  if (screen === 'title' || screen === 'select') { view.menuFrame(dt, cfg.hero, screen); audio.tick(dt, false); return; } if (screen !== 'hud') return; const S = sim.S, me = G.me(); if (finale) { view.menuFrame(dt, me.hero, 'fim'); audio.tick(dt, false); return; } if (intro > 0) { intro -= dt; view.frame(dt); ui.hud(dt); if (intro <= 0) endIntro(); return; }
+  if (screen === 'title' || screen === 'select') { view.menuFrame(dt, cfg.hero, screen); audio.tick(dt, false); return; } if (screen !== 'hud') return; const S = sim.S, me = G.me(); if (finale) { view.menuFrame(dt, me.hero, 'fim'); audio.tick(dt, false); return; } if (intro > 0) { intro -= dt; view.frame(dt); ui.hud(dt); if (intro <= 0) endIntro(); return; } if (view.esperando) { view.frame(dt); ui.hud(dt); audio.tick(dt, false); return; }
   /* com comando na fila, o turno em cena corre mais depressa: quem tem pressa não espera a animação */
   const ritmo = !ui.modal && view.slowT <= 0 && me.alive ? Math.max(cfg.ritmo || 1, fila.length ? 1.7 : 1) : 1; view.pressa = ritmo; dt *= ritmo; desde += dt;
   if (!ui.modal) { wait -= view.slowT > 0 ? dt * 0.3 : dt; if (wait <= 0 && !S.over) { if (!me.alive) { if (view.watch !== S.me || endT < 1.4) { sim.tick(); wait = Math.max(flush(), 0.3); if (view.watch !== S.me && !sim.U(view.watch).alive) G.watch(); } } else if (sim.busy()) turn(0.2); else if (fila.length) doit(...fila.shift()); else if (segura.length) { const h = segura[segura.length - 1].c; if (desde >= (h[0] === 'girar' ? 0.34 : 0.27)) { const ok = doit(...h); if (h[0] === 'girar') espera(0.24); else if (!ok) espera(0.3); } } else if (trip >= 0) stepTrip(); else if (walk) stepWalk(); }
@@ -83,16 +83,16 @@ function advance(dt) {
 }
 async function boot() {
   const bar = $('bar'), msg = $('msg'), nx = () => new Promise((r) => setTimeout(r, 0)); await nx(); await nx(); layout();
-  let A = null; if (!q.has('antigo')) { msg.textContent = 'Trazendo a Ópera'; try { A = await carrega({ baixa: 2, media: 4, alta: 8 }[cfg.qual], (p) => { bar.style.width = `${4 + p * 46}%`; }, { baixa: 256, media: 512, alta: 1024 }[cfg.qual]); } catch (e) { console.warn('estilo realista indisponível', e); } }
-  try { view = new View($('gl'), $('ov'), cfg.qual, A); } catch (e) { msg.textContent = 'Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'; return; }
-  let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${Math.min(97, (A ? 50 : 6) + (k / 28) * (A ? 46 : 90))}%`; await nx(); }
+  const falha = (m, denovo) => { msg.textContent = m; if (denovo) { const b = document.createElement('button'); b.className = 'btn go'; b.textContent = 'Tentar de novo'; b.onclick = () => location.reload(); $('load').append(b); } };
+  try { view = new View($('gl'), $('ov'), cfg.qual); } catch (e) { falha('Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'); return; }
+  try { await view.base((p) => { bar.style.width = `${4 + p * 76}%`; }); } catch (e) { console.warn(e); falha('A conexão caiu antes de a ilha chegar.', true); return; }
+  let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${80 + k * 6}%`; await nx(); }
   try { await Promise.race([Promise.all(['500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '600 40px "Grenze Gotisch"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* usa a fonte do sistema */ }
-  const root = document.documentElement.style; { /* a folha não cabe numa variável (limite de 2 MB): vira regra própria */ const f = [...document.styleSheets].find((s) => { try { return s.cssRules.length; } catch { return false; } }); f.insertRule(`.ico { background-image: url(${view.icons.canvas.toDataURL('image/webp', 0.92)}); }`, f.cssRules.length); } root.setProperty('--cols', view.icons.cols); root.setProperty('--rows', view.icons.rows); G.faceURL = view.faces.map((c) => c.toDataURL());
+  { const s = document.documentElement.style, u = (n) => `url("${RAIZ}${n}.webp")`; s.setProperty('--icones', u('icones')); s.setProperty('--caras', u('caras')); s.setProperty('--cols', ICONES.cols); s.setProperty('--rows', ICONES.rows); }
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = ic(e.dataset.i) + e.innerHTML)); audio.volume(cfg.vol); prefs(); ui = makeUI(G); ui.init(); makeInput(G); view.onEvent = (e, u, vis) => { sound(e, u, vis); ui.event(e, u); };
   addEventListener('resize', () => { layout(); view.resize(); }); document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (document.hidden) persist(); }); addEventListener('pagehide', persist); addEventListener('pointerdown', () => audio.unlock(), { capture: true });
   $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); persist(); location.reload(); }); G.go('title'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
-  /* os campeões realistas chegam em segundo plano, começando pelo escolhido */
-  const chega = view.reforcos([HEROES[cfg.hero].key, ...HEROES.map((h) => h.key)], (i, cv) => { G.faceURL[i] = cv.toDataURL(); const u = `url(${G.faceURL[i]})`, b = document.querySelector(`#faces [data-v="${i}"]`); if (b) b.style.backgroundImage = u; const m = G.me(); if (m && m.hero === i && $('face')) $('face').style.backgroundImage = u; }); window.prontos = chega.then(() => view.feras(FERAS));
-  if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, resumeMatch, regionMap, toward, ok: 1 }); } else requestAnimationFrame(tick);
+  view.quer([HEROES[cfg.hero].key]); view.queroTudo();
+  if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, resumeMatch, regionMap, toward, aberto: 1 }); /* nos testes, ok só com a ilha inteira carregada */ while (view.vindo || view.espera.length) await new Promise((r) => setTimeout(r, 60)); window.ok = 1; } else requestAnimationFrame(tick);
 }
 boot();

@@ -72,4 +72,3 @@ export function goals(u) {
   return res;
 }
 /* Receitas possíveis agora */
-export const craftable = (u) => { const own = owned(u); return RECIPES.filter((r) => canCraft(own, r)); };

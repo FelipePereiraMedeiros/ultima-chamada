@@ -3,9 +3,7 @@ export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /* Ângulos medidos a partir de +z (para onde o modelo olha), girando para +x */
-export const angTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* Gerador com semente; o estado fica num objeto simples para poder ser salvo com a partida */

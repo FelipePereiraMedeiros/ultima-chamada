@@ -2,7 +2,6 @@
    Regra da casa: a forma diz o que é (flecha, garra, corda, sangue, pedra); a cor só confirma. */
 import * as THREE from '../vendor/three.module.min.js';
 import { HEROES } from '../core/moves.js';
-import { ITEMS } from '../core/data.js';
 import { CELL } from '../core/maps.js';
 import { FXC } from './fx.js';
 import { glowOf } from './items3d.js';
@@ -52,7 +51,7 @@ export class Golpes {
 
   /* ---------- golpe de arma ou de bicho ---------- */
   arma(e, u, r, mine, tg) {
-    const v = this.v, F = this.F, P = this.P, wt = e.wt || 'garra'; this.ult.set(u.id, e); const a = mine ? v.yaw : (() => { const t = this.peito(tg)?.(), o = r.ch.g.position; return t ? Math.atan2(t.x - o.x, t.z - o.z) : r.dir; })(), S = Math.sin(a), C = Math.cos(a), de = this.mao(u, mine, a), al = this.peito(tg), gl = u.kind === 'c' ? glowOf(u.equip.arma) : 0, X = mine ? v.p.x : r.ch.g.position.x, Z = mine ? v.p.z : r.ch.g.position.z, dur = Golpes.voo(e, v.sim.S);
+    const v = this.v, F = this.F, wt = e.wt || 'garra'; this.ult.set(u.id, e); const a = mine ? v.yaw : (() => { const t = this.peito(tg)?.(), o = r.ch.g.position; return t ? Math.atan2(t.x - o.x, t.z - o.z) : r.dir; })(), S = Math.sin(a), C = Math.cos(a), de = this.mao(u, mine, a), al = this.peito(tg), gl = u.kind === 'c' ? glowOf(u.equip.arma) : 0, X = mine ? v.p.x : r.ch.g.position.x, Z = mine ? v.p.z : r.ch.g.position.z, dur = Golpes.voo(e, v.sim.S);
     if (wt === 'arco') { if (!tg) return; const p = de(), q = al() || p.clone(); this.F.burst(2, p.x, p.y, p.z, { s: 'fumaca', c: POEIRA, solid: 0.8, v: 0.5, up: 0.2, r: 0.02, size: 0.16, life: 0.3, grav: 0, cresce: 2 }); this.flecha(p, q, { alvo: al, dur, gl, meu: tg.id === v.watch }); return; }
     if (wt === 'cajado') { if (!tg) return; const c = gl ? [new THREE.Color(gl).lerp(new THREE.Color(0xffffff), 0.45).getHex(), gl] : [0xdcc8ff, 0x7a4aff]; this.orbe(de(), al() || de(), { alvo: al, dur, c, esc: 0.12, lado: rnd(-0.7, 0.7) }); return; }
     if (u.kind === 'm') return this.bicho(u, r, a, X, Z, tg);

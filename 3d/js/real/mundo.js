@@ -1,7 +1,7 @@
 /* As outras regiões no mesmo padrão: doze superfícies com relevo e aspereza no lugar das pintadas à mão.
    A cor continua vindo do modelo; aqui entram a pedra, a madeira, a terra e o jeito de cada uma refletir. */
 import * as THREE from '../vendor/three.module.min.js';
-import { mat, C, V3 } from './mat.js';
+import { mat } from './mat.js';
 export const SUPERF = ['madeira', 'pedra', 'casca', 'folha', 'reboco', 'palha', 'telha', 'metal', 'grama', 'terra', 'laje', 'areia'];
 /* empilha as imagens numa textura só, em camadas: uma leitura traz relevo, claro e escuro e aspereza */
 export function camadas(ims, rug, S, ani) {

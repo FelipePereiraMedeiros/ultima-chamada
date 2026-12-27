@@ -1,28 +1,20 @@
 /* Oficina dos itens: a mesma do resto, com o tipo de superfície guardado em cada vértice (metal, madeira, couro...),
    mais as peças que as armas usam: lâmina com gume e sulco, cabo enrolado, torneado, runas, penas. */
 import * as THREE from '../vendor/three.module.min.js';
-import { Kit, box, tor, lathe, gem, plate, tube, thickness } from './kit.js';
-import { surf } from './sculpt.js';
-import { charMat, itemMat } from './materials.js';
+import { Kit, box, tor, lathe, gem, plate, tube, surf } from './kit.js';
 export * from './kit.js';
-export { surf } from './sculpt.js';
 
 /* superfícies que o material sabe desenhar; `ax` diz para onde corre o veio (0 z, 1 y, 2 x) */
 export const M = { liso: 0, metal: 1, ferro: 2, madeira: 3, couro: 4, pano: 5, osso: 6, pedra: 7, vidro: 8, gema: 9, comida: 10, ferrugem: 11, escama: 12 };
-export const TAU = Math.PI * 2, OURO = 0xe2a43a, ACO = 0xb6bfcc, PRATA = 0xe2e9f4, BREU = 0x2c2832, PAU = 0x7a5232, SOLA = 0x5c3a26, LATAO = 0xb88a48, FE = 0x6c727e, MARFIM = 0xeadfc2;
+export const TAU = Math.PI * 2, OURO = 0xe2a43a, ACO = 0xb6bfcc, PRATA = 0xe2e9f4, PAU = 0x7a5232, SOLA = 0x5c3a26, LATAO = 0xb88a48, FE = 0x6c727e;
 export const lerp = (a, b, t) => a + (b - a) * t, S = Math.sin, C = Math.cos, rnd = (i) => { const v = S(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export class ItemKit extends Kit {
   constructor() { super(); this.srf = []; }
   surface(geo, c, o) { const v = (o.m || 0) + (o.ax || 0) * 0.25, n = geo.attributes.position.count; for (let i = 0; i < n; i++) this.srf.push(v); }
-  /* peça fina ganha contorno fino; o que brilha não ganha nenhum */
-  add(geo, c, o = {}) { const s = Array.isArray(o.s) ? Math.cbrt(Math.abs(o.s[0] * o.s[1] * o.s[2])) : o.s ?? 1, w = o.ol ?? (o.glow > 0.8 ? 0 : Math.min(1, Math.max(0.16, (thickness(geo) * s) / 0.12))); return super.add(geo, c, { ao: 0.12, ...o, ol: () => w }); }
-  build() { const g = super.build(true); g.setAttribute('srf', new THREE.Float32BufferAttribute(this.srf, 1)); return g; }
+  add(geo, c, o = {}) { return super.add(geo, c, { ao: 0.12, ...o }); }
+  build() { const g = super.build(); g.setAttribute('srf', new THREE.Float32BufferAttribute(this.srf, 1)); return g; }
 }
-
-/* material dos itens que divide brilho, fantasma e tinta com o material do dono */
-export function itemMatOf(mat) { if (!mat.userData.item) { const m = (mat.userData.item = itemMat(mat.userData.u)); if (!m.userData.novo) m.color = mat.color; mat.addEventListener('dispose', () => m.dispose()); } return mat.userData.item; }
-export const freeItemMat = () => itemMatOf(charMat());
 
 /* ---------- peças de arma: tudo ao longo de +z, gume para -y ---------- */
 const SEC = { losango: [[0, 1], [1, 0.0], [0, -1]], chanfro: [[0, 1], [1, 0.56], [1, -0.56], [0, -1]], sulco: [[0, 1], [0.94, 0.56], [1, 0.27], [0.35, 0.09], [0.35, -0.09], [1, -0.27], [0.94, -0.56], [0, -1]], sabre: [[0.6, 1], [1, 0.62], [0.92, -0.2], [0, -1]], foice: [[0.7, 1], [1, 0.7], [0.5, 0.35], [0.7, -0.1], [0, -1]] };
@@ -35,7 +27,7 @@ export function blade(k, c, up, dn, th, cor, gume, o = {}) {
   const strip = (g, f0, f1, flip) => { const b = g[0].length / 3; for (let i = 0; i <= n; i++) g[0].push(...f0(R[i]), ...f1(R[i])); for (let i = 0; i < n; i++) { const a = b + i * 2, q = a + 1, r = a + 2, d = a + 3; flip ? g[1].push(a, q, r, q, d, r) : g[1].push(a, r, q, q, r, d); } };
   for (const s of [1, -1]) for (let j = 0; j < Q.length - 1; j++) strip(G[Math.abs(Q[j][1]) === 1 && Q[j][0] === 0 || Q[j + 1][1] === -1 ? 1 : 0], (r) => r(Q[j], s), (r) => r(Q[j + 1], s), s < 0);
   if (back) strip(G[0], (r) => r(Q[0], 1), (r) => r(Q[0], -1), true);
-  G.forEach(([p, ix], i) => { if (!ix.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); k.add(g, i ? gume : cor, { m: M.metal, ao: 0, ol: o.ol ?? 0.6, ...(i ? o.g || {} : o.b || {}) }); });
+  G.forEach(([p, ix], i) => { if (!ix.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); k.add(g, i ? gume : cor, { m: M.metal, ao: 0, ...(i ? o.g || {} : o.b || {}) }); });
 }
 /* fio que acompanha a lâmina, deslocado `d` do centro */
 export const fio = (k, c, d, t0, t1, r, cor, o = {}) => { d = fn(d); const pts = Array.from({ length: 9 }, (_, i) => { const t = lerp(t0, t1, i / 8), a = c(Math.max(0, t - 0.01)), b = c(Math.min(1, t + 0.01)), p = c(t), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [o.x || 0, p[1] + ((b[0] - a[0]) / l) * d(t), p[0] - ((b[1] - a[1]) / l) * d(t)]; }); k.add(tube(pts, r, 5, 2), cor, { glow: 1.8, ao: 0, ...o }); };
@@ -57,5 +49,5 @@ export const volta = (k, n, z, f, a0 = 0) => { for (let i = 0; i < n; i++) k.at(
 export const runas = (k, c, n, t0, t1, x, cor, s = 1, o = {}) => { for (let i = 0; i < n; i++) { const [z, y] = c(lerp(t0, t1, n > 1 ? i / (n - 1) : 0)); for (const q of [-1, 1]) k.at(q * x, y, z, 0, s, () => { const b = (w, h, py, pz, r) => k.add(box(0.006, h, w), cor, { p: [0, py, pz], r: [r, 0, 0], glow: 1.9, ao: 0, m: 0, ...o }); b(0.006, 0.05, 0, 0, 0); if (i % 3 === 0) { b(0.006, 0.026, 0.012, 0.011, 0.9); b(0.006, 0.026, -0.008, 0.011, 0.9); } else if (i % 3 === 1) { b(0.006, 0.03, 0, 0, 0.9); b(0.006, 0.03, 0, 0, -0.9); } else { b(0.006, 0.03, 0.012, 0.01, -0.8); b(0.006, 0.03, -0.012, -0.01, -0.8); } }); } };
 export const PENA = [[0, 0.004], [0.05, 0.026], [0.13, 0.03], [0.2, 0.012], [0.22, 0], [0.14, -0.016], [0.04, -0.014]];
 /* asa: penas abertas em leque a partir de (y, z) */
-export const asa = (k, y, z, n, cor, o = {}) => { for (let i = 0; i < n; i++) k.at(o.x || 0, y, z, 0, (o.s || 1) * (1 - i * (o.cai ?? 0.14)), () => bl(k, PENA, i % 2 ? o.cor2 ?? cor : cor, 0.01, { bev: 0.004, m: o.m ?? M.metal, glow: o.glow || 0, ol: 0.4 }), -(o.a0 ?? 0.5) - i * (o.da ?? 0.32)); };
+export const asa = (k, y, z, n, cor, o = {}) => { for (let i = 0; i < n; i++) k.at(o.x || 0, y, z, 0, (o.s || 1) * (1 - i * (o.cai ?? 0.14)), () => bl(k, PENA, i % 2 ? o.cor2 ?? cor : cor, 0.01, { bev: 0.004, m: o.m ?? M.metal, glow: o.glow || 0 }), -(o.a0 ?? 0.5) - i * (o.da ?? 0.32)); };
 export const joia = (k, p, r, cor, o = {}) => { k.add(gem(r, r * 2, 8), cor, { p, m: M.gema, glow: 0.7, ao: 0, ...o }); };

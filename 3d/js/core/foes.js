@@ -1,5 +1,5 @@
 /* Adversários e criaturas. Usam as mesmas ações e pagam os mesmos turnos e vigor do jogador. Devolvem o custo da ação. */
-import { ITEMS, AREAS, MONS } from './data.js';
+import { ITEMS, AREAS } from './data.js';
 import { GS, GATE, at, regionMap, beside, neighbors, pass, flood, toward } from './maps.js';
 import { goals } from './planner.js';
 import { HEROES, TM } from './moves.js';

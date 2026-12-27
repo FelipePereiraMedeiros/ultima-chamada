@@ -1,7 +1,7 @@
 /* As suas mãos: fechadas no cabo, com a palma atrás e os dedos na frente. O giro de cada golpe continua vindo da
    tela do jogo; aqui só se define a pegada, a luva de cada amaldiçoado e onde nasce a chama da tocha. */
 import * as THREE from '../vendor/three.module.min.js';
-import { C, V3, mat } from './mat.js';
+import { C, V3 } from './mat.js';
 import { armaMat, cabo } from './vivos.js';
 import { tochaFogo, halo } from './salao.js';
 const PI = Math.PI, base = (z, y) => { const Z = new V3(...z).normalize(), Y = new V3(...y).addScaledVector(Z, -new V3(...y).dot(Z)).normalize(), X = new V3().crossVectors(Y, Z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); };

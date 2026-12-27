@@ -19,14 +19,13 @@ export class Pos {
     this.n = [];
   }
   alvo(w, h, s = 0, z = false) { return new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { ...this.tipo, samples: s, depthBuffer: z, generateMipmaps: false }); }
-  tamanho(w, h, s) { this.solta(); this.w = w; this.h = h; this.cena = this.alvo(w, h, s, true); for (const k of [4, 8, 16]) this.n.push([this.alvo(w / k, h / k), this.alvo(w / k, h / k)]); this.fim.uniforms.uF.value = s < 3 ? 1 : 0; this.fim.uniforms.p.value.set(1 / w, 1 / h); this.dois = null; }
-  solta() { this.cena?.dispose(); this.dois?.dispose(); this.n.forEach((x) => x.forEach((y) => y.dispose())); this.n = []; }
+  tamanho(w, h, s) { this.solta(); this.w = w; this.h = h; this.cena = this.alvo(w, h, s, true); for (const k of [4, 8, 16]) this.n.push([this.alvo(w / k, h / k), this.alvo(w / k, h / k)]); this.fim.uniforms.uF.value = s < 3 ? 1 : 0; this.fim.uniforms.p.value.set(1 / w, 1 / h); }
+  solta() { this.cena?.dispose(); this.n.forEach((x) => x.forEach((y) => y.dispose())); this.n = []; }
   passa(m, rt) { this.q.material = m; this.R.setRenderTarget(rt); this.R.render(this.S, this.C); }
-  render(S, cam, dt) {
-    const R = this.R; R.setRenderTarget(this.cena); R.render(S, cam); let src = this.cena;
-    if (this.ao) { this.dois ||= new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, depthBuffer: false }); const ac = R.autoClear; R.autoClear = false; this.ao.renderToScreen = false; this.ao.render(R, this.dois, src, dt); R.autoClear = ac; if (this.ao.needsSwap !== false) src = this.dois; }
-    const n = this.n, c = this.claro.uniforms, b = this.borra.uniforms; c.t.value = src.texture; c.p.value.set(1 / this.w, 1 / this.h); this.passa(this.claro, n[0][0]);
+  render(S, cam) {
+    const R = this.R; R.setRenderTarget(this.cena); R.render(S, cam);
+    const n = this.n, c = this.claro.uniforms, b = this.borra.uniforms; c.t.value = this.cena.texture; c.p.value.set(1 / this.w, 1 / this.h); this.passa(this.claro, n[0][0]);
     n.forEach(([x, y], i) => { let e = x; if (i) e = n[i - 1][0]; b.t.value = e.texture; b.d.value.set(1 / x.width, 0); this.passa(this.borra, y); b.t.value = y.texture; b.d.value.set(0, 1 / x.height); this.passa(this.borra, x); });
-    const f = this.fim.uniforms; f.t.value = src.texture; f.a.value = n[0][0].texture; f.b.value = n[1][0].texture; f.c.value = n[2][0].texture; this.passa(this.fim, null);
+    const f = this.fim.uniforms; f.t.value = this.cena.texture; f.a.value = n[0][0].texture; f.b.value = n[1][0].texture; f.c.value = n[2][0].texture; this.passa(this.fim, null);
   }
 }

@@ -28,8 +28,10 @@ js/core/      regras, sem tela nem som (roda no Node)
 js/render/    desenho (three.js); só lê o estado
   hall.js       monta a região atual e só desenha o que se vê da casa; themes.js, paredes, chão e luz de cada uma
   view.js       câmera, mãos, personagens e a encenação dos turnos
-  kit.js, props.js, texgen.js, materials.js, fx.js, items3d.js   modelagem, objetos, texturas, efeitos e itens por código
-  chars.js, heroes3d.js, monsters.js, rigs.js, sculpt.js, anim.js   personagens e animação
+  kit.js, props.js, materials.js, fx.js, items3d.js   modelagem, objetos, materiais comuns, efeitos e itens por código
+  anim.js       animação de campeões e criaturas
+js/real/      materiais, luz, modelos prontos e a ordem em que eles chegam
+real3d/       modelos e imagens; m/ é o jogo de arquivos do celular
 js/ui/ js/input.js js/audio.js js/main.js
 ```
 
@@ -37,16 +39,24 @@ O céu escurece com os sinos (`hall.night`), as regiões vizinhas e as criaturas
 
 Até o primeiro sino, a Sentinela do Sarcófago e a Abominação do Lodo dormem (`SLEEP` e `nook` em turn.js): só acordam com um golpe e nunca ficam onde fechariam uma passagem. Tocar na cena não as acorda, só o botão.
 
-Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função por item, montados com `itemkit.js`. Cada vértice guarda o tipo de superfície (metal, madeira, couro, vidro...) e `itemMat` desenha o reflexo de cada uma. `items3d.js` gera a folha de ícones e `loot3d.js` mostra no mundo o que já está à vista: baú aberto, saque, relíquia e as suas armadilhas.
+Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função por item, montados com `itemkit.js`. Cada vértice guarda o tipo de superfície (metal, madeira, couro, vidro...) e `armaMat` (vivos.js) desenha o reflexo de cada uma. `loot3d.js` mostra no mundo o que já está à vista: baú aberto, saque, relíquia e as suas armadilhas.
 
 ## Estilo realista
 
-`js/real/` troca o desenho sem tocar nas regras; `?antigo` na URL mostra o estilo anterior, que também entra sozinho se os arquivos de `real3d/` não carregarem.
-
-- `assets.js` lê `real3d/` (malhas num binário só, texturas em WebP); `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
+- `assets.js` é o acervo: busca os pacotes de `real3d/` (base, fantasma, opera) e as superfícies do mundo; `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
 - `salao.js` monta a Ópera com peças modeladas; `mundo.js` veste as outras 15 regiões (doze superfícies em camadas, folhagem, céu, água).
-- `vivos.js`: o Fantasma realista com os ossos do jogo e o material novo dos outros personagens; `maos.js`: luvas, tocha e arma na mão; `pos.js`: brilho, exposição e bordas.
+- `vivos.js`: o Fantasma e o material das armas; `maos.js`: luvas, tocha e arma na mão; `pos.js`: brilho, exposição e bordas.
 - A sombra da tocha é refeita a cada 2 quadros em movimento e a cada 8 parado, só com as paredes próximas.
+
+## O que chega quando
+
+Nada é baixado sem ser desenhado, e nenhum modelo provisório aparece.
+
+- Antes do menu (`View.base`): mãos, superfícies, folhas de imagem e os campeões da frente da chama.
+- Depois, um modelo por vez (`quer`, `anda`, `busca` em view.js): o campeão escolhido, os outros, as criaturas, a Ópera. Ao entrar numa região, quem vive nela e nas vizinhas passa na frente (`adianta`).
+- Quem ainda não chegou é um vulto (`vulto.js`). Na passagem para uma região, a tela escura espera quem falta: a Ópera sempre, pessoas e bichos por até 12 s.
+- Celular (qualidades média e baixa) usa `real3d/m/`: só os vértices da malha leve e texturas na metade do tamanho. `fontes3d/assar/pacotes.py origem destino` recorta os dois jogos de arquivos a partir dos modelos cheios que o Blender grava; os atuais estão no commit `f3c832a` (`git show f3c832a:3d/real3d/...`).
+- Ícones, retratos e vultos são imagens prontas: `node fontes3d/assar/assar.mjs` as refaz. Rodar sempre que mudar um item ou personagem.
 
 ## Campeões
 
@@ -54,14 +64,13 @@ Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman
 
 - `gente.py`: corpo, rosto, tintas, pano simulado, fios, pesos dos ossos e gravação. `roupas.py` e `camadas.py`: peças e relevos.
 - `faz.sh dracula` refaz um campeão; `fila.sh a b c` refaz vários em sequência (2 a 7 minutos cada, não rodar junto com o navegador).
-- `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine.
-- `js/real/campeoes.js` carrega os arquivos em segundo plano depois do menu, com o campeão escolhido na frente. Se um faltar, fica o modelo antigo.
+- `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine (`q=media` mostra a versão do celular).
 
 ## Criaturas realistas
 
-As criaturas usam o mesmo formato e o mesmo material dos campeões e chegam depois deles (`FERAS` em `campeoes.js` lista as prontas); as que faltam, ou que não carregarem, ficam com o modelo de `monsters.js`.
+As criaturas usam o mesmo formato e o mesmo material dos campeões (`FERAS` em `campeoes.js`).
 
-- `fontes3d/gente/bicho.py`: corpo esculpido por campo de distância (uniões suaves), crânio humano, pelos, pesos pelos ossos de `rigs.js` (`rigs_.py`). O ladrão de túmulos e a gárgula partem do corpo MakeHuman, como os campeões.
+- `fontes3d/gente/bicho.py`: corpo esculpido por campo de distância (uniões suaves), crânio humano, pelos, pesos pelos ossos de `rigs_.py`. O ladrão de túmulos e a gárgula partem do corpo MakeHuman, como os campeões.
 - `cranio_parede.py` gera `js/render/cranio.js`, o crânio leve dos nichos e ossadas.
 - `filab.sh` assa a fila escrita em `/tmp/filab` ("nome resolução" por linha), 1 a 3 minutos cada.
 - `tests/campeao.html?k=lobo&v=3333&poses=anda,prepara,bate,cai` mostra as poses.
@@ -76,7 +85,7 @@ As criaturas usam o mesmo formato e o mesmo material dos campeões e chegam depo
 
 ## Testes
 
-`tests/itens.html?s=144` mostra todos os ícones; `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
+`tests/*.mjs` esperam `window.ok`, que só vem com a ilha inteira carregada (`window.aberto` marca o menu). `MAPA="maca,osso;*alvorada" node tests/mao.mjs m 390 844 media alvorada` fotografa armas na mão e itens no chão.
 
 `node tests/resposta.mjs real` mede os controles com relógio falso: toques perdidos, passos a mais e demora entre o toque e a ação. Nenhum toque pode sumir, e um toque de até 260 ms vale um passo só.
 
