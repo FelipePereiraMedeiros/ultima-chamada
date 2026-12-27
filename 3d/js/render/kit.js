@@ -113,7 +113,7 @@ export class Kit {
       this.pos.push(X, Y, Z); _n.fromBufferAttribute(Nn, i).applyMatrix3(_nm).normalize(); this.nor.push(_n.x, _n.y, _n.z);
       let r = _c.r, g = _c.g, b = _c.b; if (o.top) { const k = o.topPow ? t ** o.topPow : t; r += (_c2.r - r) * k; g += (_c2.g - g) * k; b += (_c2.b - b) * k; }
       if (o.paint) { _pc[0] = r; _pc[1] = g; _pc[2] = b; o.paint(X, Y, Z, _pc); r = _pc[0]; g = _pc[1]; b = _pc[2]; }
-      const l = (1 - ao * (1 - t) ** 1.5) * jit; this.col.push(r * l, g * l, b * l);
+      const l = (1 - ao * (1 - t) ** 1.5) * jit * (geo.attributes.tom ? geo.attributes.tom.getX(i) : 1); this.col.push(r * l, g * l, b * l);
       this.nl.push(olf ? olf(X, Y, Z) : ol); this.fx.push(o.glow || 0, o.sway ? (typeof o.sway === 'function' ? o.sway(X, Y, Z) : o.sway * (o.swayAll ? 1 : t)) : 0);
       if (this.bones) { const w = typeof o.bone === 'function' ? o.bone(X, Y, Z) : [o.bone || 'chest']; const a = this.bones[w[0]], bb = this.bones[w[1] ?? w[0]], k = w[2] ?? 0; this.si.push(a, bb, 0, 0); this.sw.push(1 - k, k, 0, 0); }
     }
