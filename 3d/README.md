@@ -62,7 +62,6 @@ Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman
 As criaturas usam o mesmo formato e o mesmo material dos campeões e chegam depois deles (`FERAS` em `campeoes.js` lista as prontas); as que faltam, ou que não carregarem, ficam com o modelo de `monsters.js`.
 
 - `fontes3d/gente/bicho.py`: corpo esculpido por campo de distância (uniões suaves), crânio humano, pelos, pesos pelos ossos de `rigs.js` (`rigs_.py`). O ladrão de túmulos e a gárgula partem do corpo MakeHuman, como os campeões.
-- `troll.py` ainda não foi aprovado: a Abominação do Lodo segue com o modelo antigo.
 - `cranio_parede.py` gera `js/render/cranio.js`, o crânio leve dos nichos e ossadas.
 - `filab.sh` assa a fila escrita em `/tmp/filab` ("nome resolução" por linha), 1 a 3 minutos cada.
 - `tests/campeao.html?k=lobo&v=3333&poses=anda,prepara,bate,cai` mostra as poses.
