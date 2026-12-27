@@ -93,13 +93,18 @@ function makeSim(S) {
   const aim = (u) => awake(u, foes(u).filter((v) => front(u, v) && reach(u, v)));
 
   /* ---------- dano ---------- */
+  /* quanto um golpe tira, sem sorteio: serve ao golpe de verdade e à previsão na tela */
+  function damage(def, raw, att, o = {}) {
+    const sd = stats(def), sa = att ? stats(att) : null; let d = raw; if (!o.fixed) d *= 100 / (100 + sd.def * 1.7 * (1 - ((sa && sa.k.pierce) || 0)));
+    if (o.crit) d *= 1.5; if (on(def, 'escudo')) d *= 1 - def.fx.escudo.v; if (has(def, 'baluarte')) d *= 0.93; if (sd.full) d *= 0.9; if (def.stance === 'ofensiva') d *= 1.15; if (def.guard > S.t && !o.fixed) d *= 0.42; else if (sd.block && att) d *= 1 - sd.block * 0.6;
+    if (att && att.kind === 'c' && !att.human && def.human) d *= lv.dmg; if (att && att.kind === 'm' && def.human) d *= 0.55 + lv.dmg * 0.4;
+    return Math.max(1, Math.round(d));
+  }
   function hurt(def, raw, att, o = {}) {
     if (!def.alive || S.over) return 0; if (on(def, 'intocavel') && o.src !== 'nevoa') { emit('miss', { u: def.id }); return 0; }
-    const sd = stats(def), sa = att ? stats(att) : null; let d = raw; if (!o.fixed) d *= 100 / (100 + sd.def * 1.7 * (1 - ((sa && sa.k.pierce) || 0)));
-    if (o.crit) d *= 1.5; if (on(def, 'escudo')) d *= 1 - def.fx.escudo.v; if (has(def, 'baluarte')) d *= 0.93; if (sd.full) d *= 0.9; if (def.stance === 'ofensiva') d *= 1.15; const g = def.guard > S.t && !o.fixed; if (g) d *= 0.42; else if (sd.block && att) d *= 1 - sd.block * 0.6;
-    if (att && att.kind === 'c' && !att.human && def.human) d *= lv.dmg; if (att && att.kind === 'm' && def.human) d *= 0.55 + lv.dmg * 0.4;
-    d = Math.max(1, Math.round(d)); def.hp -= d; def.hurtAt = S.t; if (o.src !== 'nevoa') def.fightAt = S.t; def.seenAt = S.t; if (def.act) { def.act = null; def.free = Math.min(def.free, S.t + 1); emit('broke', { u: def.id }); }
-    emit('hit', { u: def.id, by: att ? att.id : 0, d, crit: !!o.crit, guard: g, src: o.src || 'arma' });
+    const sd = stats(def), sa = att ? stats(att) : null, g = def.guard > S.t && !o.fixed, d = damage(def, raw, att, o); def.hp -= d; def.hurtAt = S.t; if (o.src !== 'nevoa') def.fightAt = S.t; def.seenAt = S.t; if (def.act) { def.act = null; def.free = Math.min(def.free, S.t + 1); emit('broke', { u: def.id }); }
+    /* rel: de que lado veio, visto por quem apanha (0 frente, 1 direita, 2 costas, 3 esquerda), antes de ele se virar */
+    emit('hit', { u: def.id, by: att ? att.id : 0, d, crit: !!o.crit, guard: g, src: o.src || 'arma', rel: att && att.reg === def.reg && (att.x !== def.x || att.y !== def.y) ? (dirTo(def, att) - def.dir + 4) % 4 : 0 });
     if (att) { def.lastBy = att.id; att.fightAt = att.seenAt = S.t; if (att.kind === 'c') { att.dealt += d; const l = sa.leech + (has(att, 'vampirismo') ? 0.08 : 0) + (on(att, 'fera') ? 0.18 : 0) + (o.drain || 0); if (l && o.src !== 'sangue') heal(att, d * l, l > 0.3); } if (sd.thorns && !o.fixed && gap(att, def) <= 1 && att.hp > 2) { const t = Math.min(att.hp - 1, Math.max(1, Math.round(d * sd.thorns))); att.hp -= t; emit('hit', { u: att.id, by: def.id, d: t, src: 'espinho' }); } if (def.kind === 'm') { def.tgt = att.id; def.lost = 0; } }
     if (def.hp > 0) {
       if (o.stun && !(g && R() < 0.7) && !(def.kind === 'm' && (def.mon === 'wyrm'))) { const n = R() < sd.stun ? 0 : o.stun; if (n && !(S.t < (def.noStun || 0))) { def.free = Math.max(def.free, S.t + 1) + n; def.wind = 0; def.noStun = S.t + n + 3; emit('stun', { u: def.id, n, fx: o.fx }); } }
@@ -122,11 +127,19 @@ function makeSim(S) {
   function check() { if (S.over) return; const c = champs(); if (c.length <= 1) { S.over = true; if (c[0]) { c[0].rank = 1; S.winner = c[0].id; log(0, `${c[0].name} é o último de pé.`, 'sys'); } emit('over', {}); } }
 
   /* ---------- golpes ---------- */
+  const chance = (u, v) => (v.free > S.t + 1 && v.act ? 1 : clamp(0.86 + (has(u, 'precisao') ? 0.1 : 0) + (stats(u).spd - stats(v).spd) * 0.012 - (wound(u, 'cabeca') ? 0.2 : 0), 0.5, 1));
+  const boost = (u, stealth) => (stealth ? 1.4 : 1) * (u.stance === 'ofensiva' ? 1.15 : 1) * (on(u, 'fera') ? 1.25 : 1) * (has(u, 'furia') && u.hp < stats(u).maxHp * 0.5 ? 1.25 : 1);
+  /* previsão do golpe básico de u em v, sem gastar sorteio: dano de uma ação (sem crítico), chance, se alcança */
+  function forecast(u, v) {
+    const a = stats(u), k = a.k, d = gap(u, v), back = !front(v, u) && d <= 2, stealth = u.kind === 'c' && u.stance === 'furtiva' && S.t - u.seenAt > 2; let m = k.m;
+    if (k.near && d <= 1) m *= k.near; if (k.tip && d === 2) m *= k.tip; if (k.opener && !(u.opened && u.opened[v.id])) m *= k.opener;
+    return { d: damage(v, a.atk * m * boost(u, stealth), u, { crit: !!(k.back && back) }) * (k.hits || 1), p: stealth ? 1 : chance(u, v), reach: reach(u, v) };
+  }
   function strike(u, v, m, o = {}) {
     const a = stats(u), b = stats(v), back = !(front(v, u)) && gap(u, v) <= 2, stealth = u.kind === 'c' && u.stance === 'furtiva' && S.t - u.seenAt > 2;
-    let hit = 0.86 + (has(u, 'precisao') ? 0.1 : 0) + (a.spd - b.spd) * 0.012 - (wound(u, 'cabeca') ? 0.2 : 0); if (v.free > S.t + 1 && v.act) hit = 1; if (o.sure || stealth) hit = 1; hit = clamp(hit, 0.5, 1);
+    const hit = o.sure || stealth ? 1 : chance(u, v);
     if (R() > hit) { emit('miss', { u: v.id, by: u.id }); v.fightAt = u.fightAt = S.t; if (v.kind === 'm' && !v.tgt) v.tgt = u.id; if (v.human) v.dir = foes(v).some((q) => front(v, q)) ? v.dir : dirTo(v, u); return 0; }
-    let raw = a.atk * m * rnd(0.9, 1.1); if (stealth) raw *= 1.4; if (u.stance === 'ofensiva') raw *= 1.15; if (on(u, 'fera')) raw *= 1.25; if (has(u, 'furia') && u.hp < a.maxHp * 0.5) raw *= 1.25;
+    const raw = a.atk * m * rnd(0.9, 1.1) * boost(u, stealth);
     const crit = o.crit || (a.k.back && back && !o.skill) || R() < a.crit, d = hurt(v, raw, u, { ...o, crit });
     if (d && v.guard > S.t && v.alive && u.alive && gap(u, v) <= 1 && !o.skill && u.reg === v.reg) { const sw = stats(v).wt === 'espada'; emit('swing', { u: v.id, tg: u.id, wt: stats(v).wt, parry: true }); hurt(u, stats(v).atk * (sw ? 0.85 : 0.6), v, { src: 'aparo' }); }
     return d;
@@ -252,5 +265,5 @@ function makeSim(S) {
     if (c !== 'descansar') u.aid = c === 'descansar' ? u.aid : 0; if (k > 0) act(u, k); explore(u); return k;
   }
   const A = { S, R, U, on, has, stats, sees, foes, front, gap, reach, nearest, attack, strike, cast, castable, shape, target, needs, landing, step, travel, search, craft, use, rest, guard, boxAt, blocks, dirTo, here, unitAt, lv, count, sought, abilityW: (u) => abilityOf(u, 'w'), emit, danger, wound };
-  return { ...A, fits, explore, addChamp, addMon, condemn, champs, tick, cmd, me, aim, abilityOf, drain: () => { const e = ev; ev = []; return e; }, busy: () => { const u = me(); return u.alive && !S.over && u.free > S.t; } };
+  return { ...A, forecast, fits, explore, addChamp, addMon, condemn, champs, tick, cmd, me, aim, abilityOf, drain: () => { const e = ev; ev = []; return e; }, busy: () => { const u = me(); return u.alive && !S.over && u.free > S.t; } };
 }
