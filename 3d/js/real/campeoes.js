@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { mat, C, V3 } from './mat.js';
 import { HUMAN } from '../render/rigs.js';
 import { charMat } from '../render/materials.js';
-const BASE = new URL('../../real3d/c/', import.meta.url).href, PAI = Object.fromEntries(HUMAN.map((b) => [b[0], b[1]]));
+const BASE = new URL('../../real3d/c/', import.meta.url).href, PAIH = Object.fromEntries(HUMAN.map((b) => [b[0], b[1]]));
 /* 0 pele, 1 lã, 2 linho, 3 veludo, 4 couro, 5 metal, 6 ferro, 7 cabelo, 8 pelo, 9 osso, 10 olho, 11 escama, 12 luz, 13 seda, 14 pena, 15 véu, 16 pele com marcas que brilham */
 const LA = [0, 1, 2, 1, 3, 9, 9, 4, 5, 0, 0, 6, 0, 1, 7, 8, 0], ES = [26, 26, 24, 34, 13, 7, 5, 1, 1, 14, 1, 22, 1, 70, 1, 7, 26], FO = [0.42, 0.7, 0.7, 0.5, 0.75, 0.35, 0.9, 1.0, 0.9, 0.5, 0, 1.0, 0, 0.12, 0.9, 0.7, 0.42], arr = (a) => `float[17](${a.map((v) => v.toFixed(3)).join(',')})`;
 let DET = null, detP = null; const url = (n) => BASE + n;
@@ -32,8 +32,10 @@ export async function trazer(id, lado, ani) {
 }
 /* monta uma cópia pronta para animar, com os nomes de osso do jogo */
 export function campeao(K, cheio) {
-  const j = K.j, def = j.ossos, pos = Object.fromEntries(def.map((b) => [b[0], b])), bones = {}, list = []; for (const [n, x, y, z] of def) { const b = new THREE.Bone(), q = pos[PAI[n]]; b.name = n; b.position.set(x - (q ? q[1] : 0), y - (q ? q[2] : 0), z - (q ? q[3] : 0)); b.userData.rest = b.position.clone(); bones[n] = b; list.push(b); } for (const n in bones) if (PAI[n]) bones[PAI[n]].add(bones[n]);
-  const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), u = EF(), M = [material(K, u, 0), material(K, u, 1)], sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(cheio ? K.G.cheia : K.G.leve, M), somb = mk(K.G.somb, sm); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; g.add(inner);
-  const h = pos.haR, pega = new THREE.Group(), add = bones.haR.add.bind(bones.haR); pega.position.set(j.cabo[0] - h[1], j.cabo[1] - h[2], j.cabo[2] - h[3]); pega.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(...j.eixo)); add(pega); bones.haR.add = (o) => (o === pega ? add(o) : pega.add(o)); bones.haR.remove = (o) => pega.remove(o);
-  const dm = charMat(); return { g, inner, bones, mesh, line: null, mat: dm, u, lu: null, scale: j.alt / 1.78, kind: 'human', id: K.id, pose: {}, somb, novo: true, alt: j.alt, free: () => { dm.dispose(); M.forEach((m) => m.dispose()); sm.dispose(); sk.dispose(); } };
+  const j = K.j, PAI = j.pai || PAIH, def = j.ossos, pos = Object.fromEntries(def.map((b) => [b[0], b])), bones = {}, list = []; for (const [n, x, y, z] of def) { const b = new THREE.Bone(), q = pos[PAI[n]]; b.name = n; b.position.set(x - (q ? q[1] : 0), y - (q ? q[2] : 0), z - (q ? q[3] : 0)); b.userData.rest = b.position.clone(); bones[n] = b; list.push(b); } for (const n in bones) if (PAI[n]) bones[PAI[n]].add(bones[n]);
+  const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), u = EF(), M = [material(K, u, 0), material(K, u, 1)], sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(cheio ? K.G.cheia : K.G.leve, M), somb = mk(K.G.somb, sm); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; if (j.escala) inner.scale.setScalar(j.escala); g.add(inner);
+  if (!j.tipo) { const h = pos.haR, pega = new THREE.Group(), add = bones.haR.add.bind(bones.haR); pega.position.set(j.cabo[0] - h[1], j.cabo[1] - h[2], j.cabo[2] - h[3]); pega.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(...j.eixo)); add(pega); bones.haR.add = (o) => (o === pega ? add(o) : pega.add(o)); bones.haR.remove = (o) => pega.remove(o); }
+  const dm = charMat(); return { g, inner, bones, mesh, line: null, mat: dm, u, lu: null, scale: j.escala || j.alt / 1.78, kind: j.tipo || 'human', id: K.id, pose: {}, somb, novo: true, alt: j.alt, free: () => { dm.dispose(); M.forEach((m) => m.dispose()); sm.dispose(); sk.dispose(); } };
 }
+/* criaturas que já têm modelo realista, das mais comuns às mais raras */
+export const FERAS = ['esqueleto'];

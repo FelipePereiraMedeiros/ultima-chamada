@@ -24,7 +24,7 @@ export function makeProj(scene, F, cam, real) {
   let k0 = null; const preparaCorda = () => { if (!k0) { const k = new ItemKit(); for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283; k.add(cyl(0.0085, 0.0085, 1, 6), [0x8a6a42, 0x7a5a36, 0x957650][i], { p: [Math.cos(a) * 0.0085, Math.sin(a) * 0.0085, 0], r: [Math.PI / 2, 0, 0], m: M.pano, ao: 0 }); } k0 = k.build(); } return cordaM(); };
 
   const FAZ = {
-    flecha: (o) => new THREE.Mesh(geo('flecha' + (o.pena || 0), () => haste(0x8a6440, 0, 0.74, o.pena || 0xb8ac98, 1.25)), mat()),
+    flecha: (o) => new THREE.Mesh(geo('flecha' + (o.pena || 0), () => haste(0xb08455, 0, 0.92, o.pena || 0xf0e6cc, 1.75)), mat()),
     prata: () => new THREE.Mesh(geo('prata', () => haste(0xd8e2f2, 1, 0.5, 0xc4d0e4, 1.3)), mat()),
     orbe: (o) => { const g = new THREE.Group(), s = new THREE.Mesh(geo('esfera', () => new THREE.IcosahedronGeometry(1, 3)), orbeM(o.cor)), a = geo('aro', () => new THREE.TorusGeometry(1.55, 0.035, 6, 40)), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(o.cor[0]).multiplyScalar(real ? 1.5 : 1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); g.add(s); if (o.aro) g.add(new THREE.Mesh(a, m), new THREE.Mesh(a, m)); s.scale.setScalar(0.92); g.scale.setScalar(o.esc || 0.13); g.userData = { mats: [s.material, m], gira: 1 }; return g; },
     alma: (o) => { const m = new THREE.Mesh(plano(0.8, 1.2), almaM(o.cor)); m.scale.setScalar(o.esc || 1); m.userData = { mats: [m.material], olha: 1 }; return m; },

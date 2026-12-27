@@ -3,6 +3,7 @@
 import { createMatch, resumeMatch } from './core/turn.js';
 import { HEROES } from './core/moves.js';
 import { ITEMS, AREAS } from './core/data.js';
+import { FERAS } from './real/campeoes.js';
 import { GATE, beside, regionMap, toward } from './core/maps.js';
 import { route } from './core/foes.js';
 import { View, QUALITY } from './render/view.js';
@@ -76,7 +77,7 @@ async function boot() {
   addEventListener('resize', () => { layout(); view.resize(); }); document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (document.hidden) persist(); }); addEventListener('pagehide', persist); addEventListener('pointerdown', () => audio.unlock(), { capture: true });
   $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); persist(); location.reload(); }); G.go('title'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
   /* os campeões realistas chegam em segundo plano, começando pelo escolhido */
-  const chega = view.reforcos([HEROES[cfg.hero].key, ...HEROES.map((h) => h.key)], (i, cv) => { G.faceURL[i] = cv.toDataURL(); const u = `url(${G.faceURL[i]})`, b = document.querySelector(`#faces [data-v="${i}"]`); if (b) b.style.backgroundImage = u; const m = G.me(); if (m && m.hero === i && $('face')) $('face').style.backgroundImage = u; }); window.prontos = chega;
+  const chega = view.reforcos([HEROES[cfg.hero].key, ...HEROES.map((h) => h.key)], (i, cv) => { G.faceURL[i] = cv.toDataURL(); const u = `url(${G.faceURL[i]})`, b = document.querySelector(`#faces [data-v="${i}"]`); if (b) b.style.backgroundImage = u; const m = G.me(); if (m && m.hero === i && $('face')) $('face').style.backgroundImage = u; }); window.prontos = chega.then(() => view.feras(FERAS));
   if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, regionMap, toward, ok: 1 }); } else requestAnimationFrame(tick);
 }
 boot();
