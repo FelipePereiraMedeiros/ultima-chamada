@@ -48,7 +48,7 @@ F2.elip(T(0,.004,.268),(.024,.019,.020),.010); F2.tubo([T(0,-.062,-.01),T(0,-.06
 cb=F2.malha('cabeca',2)
 osso_=lambda X:sm(-.10,.16,ruido(X,16,41,2)*.62+ruido(X,52,42,2)*.42+ruido(X*A(1,1,.3),130,43,2)*.22+(X[:,2]-H[2]-.150)*3.0-np.abs(X[:,1]-H[1]+.018)*2.)
 rugas=lambda X:np.exp(-((np.abs(S((X[:,2]-H[2])*150+np.abs(X[:,0])*70)))/.32)**2)*sm(.08,.13,X[:,2]-H[2])*sm(.24,.19,X[:,2]-H[2])*sm(-.03,.0,X[:,1]-H[1])
-desl(cb,lambda X:.0016*ruido(X,60,1)-.0040*osso_(X)+.0022*ruido(X*A(1,1,.35),95,9,2)*np.exp(-((osso_(X)-.35)/.25)**2)+(.0016*ruido(X*A(1,.8,.28),150,21,2)+.0010*ruido(X*A(1,.8,.3),70,22,2))*(1-osso_(X))-.0022*rugas(X)*(1-osso_(X))-.0016*crosta(X)*(1-osso_(X))-.0009*rach(X,45,8,.05)*osso_(X))
+desl(cb,lambda X:.0016*ruido(X,60,1)-.0040*osso_(X)+.0022*ruido(X*A(1,1,.35),95,9,2)*np.exp(-((osso_(X)-.35)/.25)**2)+(.0030*ruido(X*A(1,.8,.28),120,21,2)+.0016*ruido(X*A(1,.8,.3),60,22,2))*(1-osso_(X))-.0022*rugas(X)*(1-osso_(X))-.0016*crosta(X)*(1-osso_(X))-.0009*rach(X,45,8,.05)*osso_(X))
 def pcab(X,N):
     k,r=pcor(X,N); o=osso_(X); n=ruido(X,70,3); w=sm(.52,.74,o); b=np.tile(A(.36,.28,.165),(len(X),1)); b=mist(b,(.115,.060,.030),sm(-.1,.5,n)*.8); b*=(1-.7*rach(X,45,8,.05))[:,None]; k=k*(1-w[:,None])+b*w[:,None]; n4=ruido(X*A(1,1,.35),95,9,2); cr_=sm(.03,.40,o)*(1-sm(.60,.95,o)); k=mist(k,(.105,.016,.010),cr_*.88); k=mist(k,(.030,.010,.008),cr_*sm(-.1,.5,n4)*.85); k=mist(k,(.20,.060,.036),cr_*sm(.35,.75,-n4)*.6); k=mist(k,(.085,.045,.025),w*sm(-.2,.5,ruido(X,30,19))*.55); r=r-.22*cr_
     e=np.min([np.linalg.norm(X-T(s*.052,.021,.054),axis=1) for s in (-1,1)],0); k*=(1-.85*sm(.026,.012,e))[:,None]; k=mist(k,(.014,.011,.011),np.exp(-(np.linalg.norm((X-T(0,.004,.272))/A(1.2,1,1),axis=1)/.032)**4)); return k,r-.12*w
@@ -94,9 +94,9 @@ def rumo(p,n):
     return A(p[0]*.5,-.12 if p[1]>.76 else -.62,-1.)
 nl=lambda X:1-np.clip(lava(X)*4,0,1)
 pelos(co_,K_(1500),lambda p:.060+.055*float(np.exp(-(p[0]/.05)**2)+sm(.28,.40,p[2])*.8)*float(sm(.60,.74,p[1])),.0150,R2,'corpo',rumo,1,lambda X:crina(X)*nl(X),levanta=.16,seg=2,cai=.30)
-pelos(co_,K_(3800),lambda p:.046+.014*float(sm(.5,.7,p[1])),.0165,R1,'corpo',rumo,2,lambda X:(1-.8*crina(X))*(X[:,1]>.07)*nl(X)*(.35+.65*sm(-.35,.1,ruido(X,8,14))),levanta=.07,seg=1)
-pelos(cb,K_(1500),lambda p:.021+.024*float(sm(.68,.52,p[2])),.0085,R1,'head',lambda p,n:A(p[0]*2,-.15,-1.),3,lambda X:(1-osso_(X)*1.8).clip(0,1)*(X[:,2]<H[2]+.20)*(1-sm(.030,.018,np.min([np.linalg.norm(X-T(s*.052,.021,.054),axis=1) for s in (-1,1)],0))),levanta=.10,seg=1)
-pelos(mj,K_(260),.024,.0085,R1,'jaw',lambda p,n:A(p[0]*2,-.25,-1.),8,lambda X:1.*(X[:,2]<.84)*(X[:,1]<.85),levanta=.10,seg=1)
+pelos(co_,K_(3800),lambda p:.046+.014*float(sm(.5,.7,p[1])),.0165,R1,'corpo',rumo,2,lambda X:(1-.8*crina(X))*(X[:,1]>.07)*nl(X)*(.35+.65*sm(-.35,.1,ruido(X,8,14))),levanta=.15,seg=1,cai=.08)
+pelos(cb,K_(1900),lambda p:.026+.024*float(sm(.68,.52,p[2])),.0100,R1,'head',lambda p,n:A(p[0]*2,-.15,-1.),3,lambda X:(1-osso_(X)*1.8).clip(0,1)*(X[:,2]<H[2]+.20)*(1-sm(.030,.018,np.min([np.linalg.norm(X-T(s*.052,.021,.054),axis=1) for s in (-1,1)],0))),levanta=.30,seg=1,cai=.05)
+pelos(mj,K_(260),.024,.0085,R1,'jaw',lambda p,n:A(p[0]*2,-.25,-1.),8,lambda X:1.*(X[:,2]<.84)*(X[:,1]<.85),levanta=.28,seg=1)
 pelos(or_,K_(170),.022,.0085,R1,'head',lambda p,n:A(p[0],1.,-.6),6,levanta=.05,seg=1)
 tp=suave(A(0,.700,-.62,0,.720,-.74,0,.700,-.90,0,.64,-1.04,0,.585,-1.15).reshape(-1,3),8); XW=lambda X:dict(xA=1-sm(-.78,-.96,X[:,2]),xB=sm(-.78,-.96,X[:,2])); ta=jtubo('cauda',tp,np.linspace(.030,.007,len(tp)),10); jpinta(ta,pcor); pelos(ta,K_(380),.10,.018,R2,XW,lambda p,n:A(n[0]*.6,n[1]*.5-.15,-1.),4,lambda X:sm(-.62,-.72,X[:,2])+.2,levanta=.16,seg=2)
 parte(co_,9000,1.,'corpo:hips,chest,fR,fR2,fL,fL2,bR,bR2,bL,bL2',(.003,.007),['couro_q','brasa']); parte(cb,3400,2.0,'head',(.0016,.004),['couro_q']); parte(mj,1000,1.5,'jaw',(.0014,.003),['couro_q']); parte(li,260,1.,'jaw',(.001,.003),['lingua']); parte(junte('dc',de),900,1.2,'head',(.0006,.0014),['dente']); parte(junte('db',dj),800,1.1,'jaw',(.0006,.0014),['dente'])

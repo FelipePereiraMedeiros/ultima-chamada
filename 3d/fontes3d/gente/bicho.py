@@ -53,11 +53,12 @@ def rach(X,esc,sem,w=.04):
     """rachaduras: 1 no fundo da fenda"""
     v=np.abs(ruido(X,esc,sem,3)); return np.clip(1-v/w,0,1)
 def mist(k,c,w): return k*(1-np.asarray(w)[:,None])+np.array(c)*np.asarray(w)[:,None]
+PELOS_C=[None]
 class Bicho:
     """ossos: [nome, pai, x, y, z] no sistema do jogo; envol: osso -> [(a, b, raio)] para os pesos"""
     e=1.
     def __init__(s,nome,tipo,ossos,envol,alt,escala=1.,cabo=None,eixo=(0,0,1),p=5.,**ex):
-        s.nome=nome; s.alt=alt; s.ossos={o[0]:list(o[2:]) for o in ossos}; gente.NOMES[:]=[o[0] for o in ossos]; gente.ID.clear(); gente.ID.update({n:i for i,n in enumerate(gente.NOMES)}); s.cabo=P2(cabo or (0,0,0)); s.eixo=P2(eixo); s.extra=dict(tipo=tipo,pai={o[0]:o[1] for o in ossos},escala=escala,**ex); s.env=envol; s.p=p; gente.Pesos=PesosB
+        s.nome=nome; s.alt=alt; s.ossos={o[0]:list(o[2:]) for o in ossos}; gente.NOMES[:]=[o[0] for o in ossos]; gente.ID.clear(); gente.ID.update({n:i for i,n in enumerate(gente.NOMES)}); s.cabo=P2(cabo or (0,0,0)); s.eixo=P2(eixo); s.extra=dict(tipo=tipo,pai={o[0]:o[1] for o in ossos},escala=escala,**ex); s.env=envol; s.p=p; gente.Pesos=PesosB; PELOS_C[:]=[s]
 class PesosB:
     def __init__(s,c): s.c=c
     def __call__(s,t,X,N):
@@ -72,13 +73,14 @@ class PesosB:
             for a,b,r in L: d,_=dseg(Y,np.array(a,float),np.array(b,float)); o[:,ID[n]]=np.maximum(o[:,ID[n]],1/(np.maximum(d-r,0)+.012)**s.c.p)
         return o/o.sum(1)[:,None]
 def jfita(pts,larg,norm,id,rp,peso,**k): FIOS.fita(np.c_[np.array(pts)[:,0],-np.array(pts)[:,2],np.array(pts)[:,1]],larg,P2(norm) if np.ndim(norm)==1 else np.c_[norm[:,0],-norm[:,2],norm[:,1]],id,rp,peso,**k)
-def pelos(o,n,comp,larg,rp,peso,campo,sem=0,filtro=None,levanta=.3,seg=2,id=8,ao0=.45,cai=.25):
+def pelos(o,n,comp,larg,rp,peso,campo,sem=0,filtro=None,levanta=.3,seg=2,id=8,ao0=.45,cai=.25,raiz=False):
     """tufos deitados sobre a pele: campo(p,n) dá o rumo; comp e larg podem ser função do ponto"""
     P_,N_=espalha(o,n,sem,(lambda X:filtro(J2(X))) if filtro else None); P_=J2(P_); N_=J2(N_); rg=np.random.default_rng(sem+99)
     for p,m in zip(P_,N_):
         d=np.array(campo(p,m),float); d=d-m*(d@m); d=un(un(d)+rg.normal(size=3)*.16); L=(comp(p) if callable(comp) else comp)*rg.uniform(.75,1.25); w=(larg(p) if callable(larg) else larg)*rg.uniform(.85,1.2); q=[p-m*.003]; v=un(d+m*levanta)
         for k in range(seg): v=un(v+np.array([0,-cai/seg,0])+(-m*levanta*.35 if k else 0)); q.append(q[-1]+v*L/seg)
-        jfita(q,np.linspace(1,.8,seg+1)*w,m,id,rp[rg.integers(len(rp))],peso,ao=(ao0,1),t=(0,rg.uniform(.7,1)))
+        ps=(lambda W:(lambda X:{n:np.full(len(X),v) for n,v in W.items()}))({n:float(v) for n,v in zip(gente.NOMES,gente.Pesos(PELOS_C[0])(peso,P2(p)[None],None)[0]) if v>.02}) if raiz else peso
+        jfita(q,np.linspace(1,.8,seg+1)*w,m,id,rp[rg.integers(len(rp))],ps,ao=(ao0,1),t=(0,rg.uniform(.7,1)))
 def HUMANO(alt=1.,qu=.97,pe=1.18,ca=1.55,om=(.19,1.47),co_=(.283,1.18),pu=(.335,.93),zp=.02,qd=.10,jo=(.11,.51)):
     """esqueleto de gente com os nomes do jogo; medidas em metros antes de escala"""
     B=[['root',None,0,0,0],['hips','root',0,qu,0],['chest','hips',0,pe,0],['head','chest',0,ca,0]]
