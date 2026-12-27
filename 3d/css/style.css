@@ -110,3 +110,11 @@ body.port #hud.luta #loot { bottom: calc(100% - var(--vh) + 96px); } body.port #
 body:not(.port) #hud.luta #place { top: 8%; } @media (orientation: landscape) and (max-height: 480px) { body:not(.port) #hud.luta #place { top: 16px; font-size: 24px; } }
 /* em pé, no meio da luta a dica vai sem o rodapé, para ficar baixa e não chegar ao rosto */
 body.port #hud.luta #hint::after { display: none; }
+/* em pé, avisos, espólio e dica formam uma pilha só ao pé da imagem: nenhum cai em cima do outro */
+body.port #msgs { --pe: 12px; position: absolute; left: calc(var(--sl) + 10px); right: calc(var(--sr) + 10px); bottom: calc(100% - var(--vh) + var(--pe)); display: flex; flex-direction: column; align-items: center; gap: 8px; } body.port #hud:has(#gate:not([hidden]), #eye:not([hidden])) #msgs { --pe: 72px; } body.port #hud.luta #msgs { --pe: 96px; } body.port #hud.luta:has(#gate:not([hidden])) #msgs { --pe: 148px; }
+body.port #msgs #feed, body.port #msgs #loot, body.port #msgs #hint { position: static; transform: none; translate: none; } body.port #msgs > :empty { display: none; }
+body.port #loot { width: 100%; grid-template-columns: 1fr 1fr; gap: 3px 8px; } body.port #loot p { min-width: 0; line-height: 1.1; } body.port #loot p:only-child { grid-column: 1 / -1; justify-self: center; }
+#hud:has(#hint:not([hidden])) #feed p:nth-last-child(n+2) { display: none; }
+@media (orientation: portrait) and (max-height: 760px) { body.port #loot p:nth-last-child(n+5), body.port #feed p:nth-last-child(n+3), body.port #hud.luta #loot p:nth-last-child(n+3), body.port #hud:has(#hint:not([hidden])) #loot p:nth-last-child(n+3) { display: none; } }
+@media (orientation: landscape) and (max-height: 480px) { body:not(.port) #loot { bottom: 134px; gap: 2px; max-width: 186px; } body:not(.port) #loot p { font-size: 14px; line-height: 1.1; } body:not(.port) #loot .ico { width: 26px; height: 26px; flex: none; } body:not(.port) #loot p:nth-last-child(n+5) { display: none; } }
+@media (orientation: portrait) and (max-height: 760px) { body.port #hud:has(#hint:not([hidden])):has(#gate:not([hidden])) #loot, body.port #hud.luta:has(#hint:not([hidden])) #loot { display: none; } }
