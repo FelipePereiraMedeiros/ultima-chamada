@@ -16,5 +16,7 @@ export class Maos {
     const lv = this.luvas(key, cor), D = this.dir, E = this.esq; D.clear(); E.clear(); D.add(this.malha('mao_d', lv)); D.quaternion.copy(base(RUMO[wt] || RUMO.espada, [0.68, -0.58, 0.44])); this.arma = null; this.arco = wt === 'arco'; this.luz = !this.arco;
     if (id) { const g = new THREE.Group(); if (id === 'lamina_prata') g.add(this.malha('espada')); else { const m = new THREE.Mesh(cabo(id), this.am); m.frustumCulled = false; m.scale.setScalar(wt === 'lanca' || wt === 'cajado' ? 0.8 : wt === 'arco' ? 0.8 : 0.96); g.add(m); } g.rotation.z = GIRO[wt] || 0; D.add(g); this.arma = g; }
     if (this.luz) { E.add(this.malha('mao_e', lv)); const t = this.malha('tocha'); t.position.z = DT; this.fogo.position.set(0, 0, 0.42 + DT); this.hl.position.set(0, 0, 0.55 + DT); E.add(t, this.fogo, this.hl); E.quaternion.copy(base([0.02, 0.95, -0.24], [-0.68, -0.58, 0.44])); } this.semArma = !id;
+    /* o que está a um palmo do olho vai primeiro à placa: o cenário atrás das mãos nem chega a ser pintado */
+    for (const g of [D, E]) g.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -1; });
   }
 }
