@@ -35,7 +35,7 @@ export const QUALITY = {
 };
 const V3 = THREE.Vector3, YAW = [Math.PI, Math.PI / 2, 0, -Math.PI / 2], EYE = 1.62, BACK = 0.5, ease = (t) => t * t * (3 - 2 * t), out = (t) => 1 - (1 - t) ** 3;
 /* pele, manga e punho de cada campeão, para as mãos na tela */
-const HANDS = { criatura: [0xa39b74, 0x9a8a6a, 0x8a7048], mumia: [0xb09a70, 0xa89468, 0xd8a040], dracula: [0x9a9298, 0x7a1420, 0xb08a40], lobisomem: [0x3a2e26, 0x33281f, 0x6a6460], sereia: [0x5a9a88, 0x2a7a70, 0x8a7048], helsing: [0x5a3a24, 0x6e4526, 0x4a2e1c], fantasma: [0xe8e0d4, 0x16141c, 0xe8e0d4], medusa: [0x6a7a3a, 0xc8b890, 0xb07a38], morgana: [0x3c3a38, 0x1c3a34, 0xa07a3a], noiva: [0x9aa0a8, 0xcabf9c, 0x7a1824] };
+const HANDS = { criatura: [0xa39b74, 0x9a8a6a, 0x8a7048], mumia: [0x9c8a6a, 0xa89468, 0xd8a040], dracula: [0x9a9298, 0x7a1420, 0xb08a40], lobisomem: [0x3a2e26, 0x33281f, 0x6a6460], sereia: [0x6f8680, 0x2a7a70, 0x8a7048], helsing: [0x5a3a24, 0x6e4526, 0x4a2e1c], fantasma: [0xe8e0d4, 0x16141c, 0xe8e0d4], medusa: [0x77775a, 0xc8b890, 0xb07a38], morgana: [0x3c3a38, 0x1c3a34, 0xa07a3a], noiva: [0x9aa0a8, 0xcabf9c, 0x7a1824] };
 const posOf = (u) => [u.x * CELL, u.y * CELL];
 
 /* de que distância fotografar cada um para o retrato: quem tem coroa, galhada ou serpentes pede mais espaço */
