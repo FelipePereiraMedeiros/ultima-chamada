@@ -215,7 +215,7 @@ export class View {
       case 'act': if (mine) this.hand = { t: 0, k: e.k }; else r.actK = e.k; break;
       case 'guard': if (mine) this.hand = { t: 0, k: 'guarda' }; else { this.num(r.x, r.h * 0.9, r.z, 'defende', 'miss'); } break;
       case 'eat': if (mine) this.hand = { t: 0, k: 'come' }; break; case 'aggro': this.num(r.x, r.h, r.z, '!', 'warn'); break;
-      case 'wind': r.windT = 0; F.decal({ x: (u.x + DX[u.dir]) * CELL, z: (u.y + DY[u.dir]) * CELL, r: 1.95, mode: 0, dur: 9, fx: 'perigo', hold: () => u.alive && !!u.wind }); if (this.sim.gap(u, me) <= 3) this.num(r.x, r.h, r.z, 'prepara um golpe!', 'warn'); break;
+      case 'wind': r.windT = 0; F.decal({ x: (u.x + DX[u.dir]) * CELL, z: (u.y + DY[u.dir]) * CELL, r: 1.95, mode: 0, dur: 9, fx: 'perigo', hold: () => u.alive && !!u.wind }); if (this.sim.gap(u, me) <= 3) this.num(r.x, r.h * 0.42, r.z, 'prepara um golpe!', 'warn'); break;
       case 'snap': this.golpes.faiscas(X + (mine ? fw[0] : 0), 0.3, Z + (mine ? fw[1] : 0), 18); this.golpes.poeira(X, 0.1, Z, 4, 1); break;
       case 'throw': this.hand = mine ? { t: 0, k: 'joga' } : this.hand; this.golpes.arremessa(e, u, mine, tg); break;
       case 'buff': break;
