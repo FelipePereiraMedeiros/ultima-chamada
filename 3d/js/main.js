@@ -6,7 +6,7 @@ import { ITEMS } from './core/data.js';
 import { GATE, beside, regionMap, toward } from './core/maps.js';
 import { route } from './core/foes.js';
 import { View, QUALITY } from './render/view.js';
-import { RAIZ } from './real/assets.js';
+import { FOLHAS } from './real/assets.js';
 import { ICONES } from './real/folhas.js';
 import { makeUI } from './ui/ui.js';
 import { ic } from './ui/icons.js';
@@ -88,7 +88,7 @@ async function boot() {
   try { await view.base((p) => { bar.style.width = `${4 + p * 76}%`; }); } catch (e) { console.warn(e); falha('A conexão caiu antes de a ilha chegar.', true); return; }
   let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${80 + k * 6}%`; await nx(); }
   try { await Promise.race([Promise.all(['500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '600 40px "Grenze Gotisch"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* usa a fonte do sistema */ }
-  { const s = document.documentElement.style, u = (n) => `url("${RAIZ}${n}.webp")`; s.setProperty('--icones', u('icones')); s.setProperty('--caras', u('caras')); s.setProperty('--cols', ICONES.cols); s.setProperty('--rows', ICONES.rows); }
+  { const s = document.documentElement.style, u = (n) => `url("${FOLHAS[n]}")`; s.setProperty('--icones', u('icones')); s.setProperty('--caras', u('caras')); s.setProperty('--cols', ICONES.cols); s.setProperty('--rows', ICONES.rows); }
   document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = ic(e.dataset.i) + e.innerHTML)); audio.volume(cfg.vol); prefs(); ui = makeUI(G); ui.init(); makeInput(G); view.onEvent = (e, u, vis) => { sound(e, u, vis); ui.event(e, u); };
   addEventListener('resize', () => { layout(); view.resize(); }); document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (document.hidden) persist(); }); addEventListener('pagehide', persist); addEventListener('pointerdown', () => audio.unlock(), { capture: true });
   $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); persist(); location.reload(); }); G.go('title'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);

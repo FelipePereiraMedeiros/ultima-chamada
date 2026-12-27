@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { materiais, olhos } from './mat.js';
 import { mundo, camadas, mato, SUPERF } from './mundo.js';
 import { U, materiaisDoMundo } from '../render/materials.js';
-export const RAIZ = new URL('../../real3d/', import.meta.url).href;
+const RAIZ = new URL('../../real3d/', import.meta.url).href;
 export const novoEf = () => ({ uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(0xffffff) }, uStone: { value: 0 }, uGhost: { value: 1 }, uTint: { value: new THREE.Color(0, 0, 0) } });
 /* lê um arquivo do acervo, com três tentativas; soma(bytes) informa o andamento */
 export async function ler(n, soma) {
@@ -17,6 +17,9 @@ export async function ler(n, soma) {
   }
 }
 export const imagem = async (n, op, soma) => createImageBitmap(new Blob([await ler(n, soma)], { type: 'image/webp' }), { colorSpaceConversion: 'none', ...op });
+/* folhas prontas (ícones, caras, vultos): baixadas uma vez e servidas da memória para a página e para o 3D */
+export const FOLHAS = {};
+export async function folhas(soma) { await Promise.all(['icones', 'caras', 'vultos'].map(async (n) => { FOLHAS[n] = URL.createObjectURL(new Blob([await ler(n + '.webp', soma)], { type: 'image/webp' })); })); }
 /* cabeçalho em JSON e, atrás dele, os números */
 export const abre = (a) => { const n = new Uint32Array(a, 0, 1)[0]; return [JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))), 4 + n]; };
 function geo(j, b, z0) {

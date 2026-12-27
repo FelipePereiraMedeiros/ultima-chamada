@@ -19,7 +19,7 @@ import { Pos } from '../real/pos.js';
 import { Maos } from '../real/maos.js';
 import { fantasma, cabo, armaMat } from '../real/vivos.js';
 import { FL, RU, T0 } from '../real/mat.js';
-import { Acervo, RAIZ, novoEf } from '../real/assets.js';
+import { Acervo, folhas, novoEf } from '../real/assets.js';
 import { trazer, campeao, FERAS } from '../real/campeoes.js';
 import { vulto } from '../real/vulto.js';
 import { Kit, cylf, gem, tor, rock } from './kit.js';
@@ -52,7 +52,7 @@ export class View {
   }
   /* o que o menu precisa para abrir: mãos, superfícies e quem está na frente da chama. passo(0..1) */
   async base(passo) {
-    let n = 0; const total = this.Q.cheio ? 19e6 : 9.6e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), ...['icones', 'caras', 'vultos'].map((f) => { const m = ((this.folhas ||= {})[f] = new Image()); m.src = `${RAIZ}${f}.webp`; return m.decode().catch(() => {}); }), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
+    let n = 0; const total = this.Q.cheio ? 19e6 : 10.4e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), folhas(soma), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
   }
   *build() {
     yield 'Erguendo a ilha'; SOLTO.mat = armaMat(novoEf(), false); this.pos = new Pos(this.r, T0); this.hall = this.velha = new Hall(this.scene, this.Q, this.r, this.A.W); this.nevoa = this.scene.fog; this.fx = makeFx(this.scene, this.Q, this.cam); this.proj = makeProj(this.scene, this.fx, this.cam); this.golpes = new Golpes(this); this.loot = new Loot(this.scene, this.fx);
