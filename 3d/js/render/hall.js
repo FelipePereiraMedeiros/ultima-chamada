@@ -8,7 +8,7 @@ import { U, patch, envMat, leafMat, leafDepth } from './materials.js';
 import { PROP, BOX, matOf, BITS } from './props.js';
 import { WALL, POST, THEME, BIT, BITS_ } from './themes.js';
 import { makeTextures } from './texgen.js';
-import { retrata, usaLuz } from '../real/luz.js';
+import { aosPoucos, usaLuz } from '../real/luz.js';
 import { VP, VC, NV, T0, RU } from '../real/mat.js';
 import { CEU, AGUA, tom } from '../real/mundo.js';
 
@@ -47,7 +47,11 @@ export class Hall {
   /* ---------- monta uma região ---------- */
   build(r) { if (this.cache.has(r)) { const h = this.cache.get(r); this.cache.delete(r); this.cache.set(r, h); return h; } const it = this.job && this.job.r === r ? this.job.it : this.make(r); this.job = null; let s; while (!(s = it.next()).done); return s.value; }
   /* adianta uma região vizinha, um pedaço por quadro, enquanto nada acontece; devolve true se trabalhou */
-  warm(list) { if (this.job) { if (this.job.it.next().done) this.job = null; return true; } const r = list.find((q) => q >= 0 && !this.cache.has(q)); if (r == null) return false; this.job = { r, it: this.make(r) }; return true; }
+  warm(list) {
+    if (this.job) { if (this.job.it.next().done) this.job = null; return true; } if (this.fj) { if (!this.revelando) this.passoFoto(); return true; }
+    const r = list.find((q) => q >= 0 && !this.cache.has(q)); if (r != null) { this.job = { r, it: this.make(r) }; return true; }
+    const f = this.A && this.cur && list.find((q) => q >= 0 && q !== this.reg && this.cache.has(q) && !this.cache.get(q).foto); if (f == null || f === false) return false; this.fj = { r: f, h: this.cache.get(f), it: this.fotografa(f, this.cache.get(f)) }; return true;
+  }
   *make(r) {
     const m = regionMap(r), T = THEME[r], Q = this.Q, R = rngOf({ rs: 311 + r * 53 }), g = new THREE.Group(), out = { g, mods: [], walls: [], fires: [], lights: [], parts: [], T }, opt = { mat: matOf, musgo: T.musgo }, span = GS * CELL, x0 = -HALF;
     /* paredes: quais existem e em que casas encostam */
@@ -94,18 +98,38 @@ export class Hall {
     const tk = []; { const cand = []; for (const c of m.cells) for (let d = 0; d < 4; d++) { const x = c % GS, y = (c / GS) | 0; if (m.wall(x, y, d) && !isGate(x, y, d) && bset.get(c) !== d) cand.push([c, d]); } for (const [c, d] of cand.sort(() => R() - 0.5)) { const x = c % GS, y = (c / GS) | 0; if (tk.some((t) => Math.abs(t.x - x) + Math.abs(t.y - y) < 3)) continue; tk.push({ x, y, d }); if (tk.length >= 17) break; } }
     { const k = new EnvKit(opt); k.add(cyl(0.045, 0.03, 0.62, 7), 0x533a28, { p: [0, 0, 0.12], r: [0.42, 0, 0], ao: 0 }); k.add(cyl(0.13, 0.07, 0.22, 8), 0x4a505c, { p: [0, 0.33, 0.26], ao: 0 }); k.add(box(0.12, 0.34, 0.06, 0.02), 0x4a505c, { p: [0, -0.12, 0], ao: 0 }); const im = new THREE.InstancedMesh(k.build(), envMat, Math.max(1, tk.length)), off = [7, 15, 5, 8].includes(r) ? 0.62 : [2, 6].includes(r) ? 0.46 : 0.36; tk.forEach((t, i) => { const X = t.x * CELL + DX[t.d] * (HALF - off), Z = t.y * CELL + DY[t.d] * (HALF - off); im.setMatrixAt(i, new M4().compose(new V3(X, 1.95, Z), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-DX[t.d], -DY[t.d])), new V3(1, 1, 1))); const fx = X - DX[t.d] * 0.26, fz = Z - DY[t.d] * 0.26, c = at(t.x, t.y); out.fires.push({ x: fx, y: 2.36, z: fz, s: 0.44, color: T.fire }); out.lights.push({ x: fx, y: 2.5, z: fz, color: T.fire, power: 1, dist: 8.5, c }); }); im.frustumCulled = false; g.add(im); }
     g.visible = false; this.scene.add(g); this.cache.set(r, out);
-    while (this.cache.size > (this.Q.keep || 6)) { const [k, h] = [...this.cache.entries()].find(([q]) => q !== this.reg && q !== r) || []; if (k == null) break; this.cache.delete(k); this.scene.remove(h.g); h.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+    while (this.cache.size > (this.Q.keep || 6)) { const [k, h] = [...this.cache.entries()].find(([q]) => q !== this.reg && q !== r) || []; if (k == null) break; this.cache.delete(k); this.scene.remove(h.g); if (this.fj && this.fj.h === h) { this.fj.it.return(); this.fj = null; } if (h.foto && h.foto.env !== this.scene.environment) h.foto.env.dispose(); h.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
     return out;
   }
   enter(r) { this.lit = null; const h = this.build(r); if (this.cur) this.cur.g.visible = false; this.cur = h; this.reg = r; h.g.visible = true; h.last = null; const T = h.T; this.setFires(h.fires); this.scene.fog.near = 4; this.scene.fog.far = T.fog[1]; this.sky.visible = !T.roof; this.torch.color.setHex(T.fire).lerp(new THREE.Color(0xffc890), this.A ? 0.8 : 0.55); U.uRim.value.setHex(T.sky[0]).lerp(new THREE.Color(T.fire), 0.35); this.shade(this.night, true); if (this.A) this.acende(h, T, r); }
   /* luz realista da região: foto do lugar, cor das tochas de parede e quanto entra de céu */
   acende(h, T, r) {
-    if (!h.foto) { const m = regionMap(r), c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL; this.look([c]); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 26; this.sky.position.set(x, 1.7, z); this.sun.target.position.set(x, 0, z); this.sun.position.set(x - 9, 24, z + 7); VP.value.forEach((v) => v.set(0, -1e4, 0)); const f = this.scene.fog; f.near = 30; f.far = 90; h.foto = retrata(this.r3, this.scene, new Set([h.g, this.hemi, this.sun, this.sun.target, this.torch, this.sky, this.fm1, this.fm2]), new V3(x + 0.6, 1.75, z + 0.3), 2); f.near = 4; f.far = T.fog[1]; h.last = null; this.lit = null; }
-    usaLuz(this.scene, h.foto, T.roof === 'arenito' ? 0.7 : 1.0); const c = new THREE.Color(T.fire).lerp(new THREE.Color(0xffa050), 0.35); VC.value.set(c.r, c.g, c.b).multiplyScalar(5.2); this.nq = 0; this.sun.castShadow = !T.roof && this.Q.shadow > 0;
+    if (this.fj && this.fj.r !== r) { this.fj.it.return(); this.fj = null; }
+    if (!h.foto) { if (!this.fj) this.fj = { r, h, it: this.fotografa(r, h) }; /* a primeira partida espera a foto; depois ela chega aos pedaços, atrás do escurecimento */ if (!this.temLuz) while (this.passoFoto()); }
+    if (h.foto) usaLuz(this.scene, h.foto, T.roof === 'arenito' ? 0.7 : 1.0); const c = new THREE.Color(T.fire).lerp(new THREE.Color(0xffa050), 0.35); VC.value.set(c.r, c.g, c.b).multiplyScalar(5.2); this.nq = 0; this.sun.castShadow = !T.roof && this.Q.shadow > 0;
   }
+  /* põe a cena como a foto precisa (mesmo que seja de uma região vizinha) e devolve quem desfaz */
+  fotografa(r, h) {
+    const m = regionMap(r), T = h.T, c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL;
+    const monta = () => {
+      const a = { cur: this.cur, reg: this.reg, lit: this.lit, vis: this.vis, tp: this.torch.position.clone(), ti: this.torch.intensity, sp: this.sun.position.clone(), st: this.sun.target.position.clone(), kp: this.sky.position.clone(), kv: this.sky.visible, near: this.scene.fog.near, far: this.scene.fog.far }, outra = a.cur !== h;
+      if (outra) { a.cur.g.visible = false; h.g.visible = true; this.cur = h; this.reg = r; this.setFires(h.fires); this.sky.visible = !T.roof; this.shade(this.night, true); }
+      h.last = null; this.look([c]); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 26; this.sky.position.set(x, 1.7, z); this.sun.target.position.set(x, 0, z); this.sun.position.set(x - 9, 24, z + 7); this.sun.target.updateMatrixWorld(); VP.value.forEach((v) => v.set(0, -1e4, 0)); this.scene.fog.near = 30; this.scene.fog.far = 90;
+      return () => {
+        h.last = null; this.torch.position.copy(a.tp); this.torch.intensity = a.ti; this.sun.position.copy(a.sp); this.sun.target.position.copy(a.st); this.sky.position.copy(a.kp); this.scene.fog.near = a.near; this.scene.fog.far = a.far;
+        if (outra) { h.g.visible = false; a.cur.g.visible = true; this.cur = a.cur; this.reg = a.reg; this.setFires(a.cur.fires); this.sky.visible = a.kv; this.shade(this.night, true); }
+        this.lit = a.lit; this.vis = a.vis; if (this.S) this.syncBoxes(this.S); this.nq = 0;
+      };
+    };
+    return aosPoucos(this.r3, this.scene, new Set([h.g, this.hemi, this.sun, this.sun.target, this.torch, this.sky, this.fm1, this.fm2]), new V3(x + 0.6, 1.75, z + 0.3), 2, monta, () => !this.revelando);
+  }
+  /* um pedaço da foto pendente; devolve true se ainda falta */
+  passoFoto() { const j = this.fj; if (!j) return false; const s = j.it.next(); if (!s.done) return true; j.h.foto = s.value; this.temLuz = true; this.fj = null; if (this.reg === j.r) usaLuz(this.scene, j.h.foto, j.h.T.roof === 'arenito' ? 0.7 : 1.0); return false; }
+  /* a região em que se está ainda espera a sua luz */
+  get revelando() { return !!this.fj && this.fj.r === this.reg; }
   antes(cam, mexe) {
     cam.updateMatrixWorld(); this.torch.position.copy(this.chama); const p = cam.position, l = this.cur.lights.filter((q) => (!this.lit || this.lit.has(q.c)) && q.power > 0.3).map((q) => [(q.x - p.x) ** 2 + (q.z - p.z) ** 2, q]).concat((this.extra || []).map((q) => [-1, q])).sort((a, b) => a[0] - b[0]), vm = this._vm = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); for (let i = 0; i < NV; i++) { const e = l[i]; if (e) VP.value[i].set(e[1].x, e[1].y + 0.1, e[1].z); else VP.value[i].set(0, -200, 0); VP.value[i].applyMatrix4(vm); }
-    const f = this.nq++ % (mexe ? 2 : 8) === 0; if (f) this.r3.shadowMap.needsUpdate = true; return f;
+    /* enquanto a luz da região chega, a sombra da foto fica: refazê-la a cada pedaço pesava mais que a própria foto */ const f = !this.revelando && this.nq++ % (mexe ? 2 : 8) === 0; if (f) this.r3.shadowMap.needsUpdate = true; return f;
   }
   sombra() {}
   /* n: 0 fim de tarde, 1 noite fechada; regiões cobertas quase não mudam */
@@ -122,6 +146,7 @@ export class Hall {
     for (const b of S.boxes) { if (b.reg !== this.reg || (this.lit && !this.lit.has(b.c))) continue; const x = b.c % GS, y = (b.c / GS) | 0, wall = b.k !== 'espolio' && b.k !== 'reliquia', im = K[b.k + (b.open && (!b.items.length || wall) ? 1 : 0)], X = x * CELL + (wall ? DX[b.d] * 1.12 : 0.5), Z = y * CELL + (wall ? DY[b.d] * 1.12 : 0.55); if (im.count >= 16) continue; M.compose(new V3(X, 0, Z), q.setFromAxisAngle(UP, Math.atan2(-DX[b.d], -DY[b.d])), one); im.setMatrixAt(im.count++, M); im.instanceMatrix.needsUpdate = true; if (!b.open && b.k !== 'espolio' && b.k !== 'reliquia') this.marks.push({ x: X, z: Z, b, y: b.k === 'espolio' ? 0.95 : 1.35 }); }
   }
   update(p, t, dt, mist) {
+    if (this.revelando) this.passoFoto();
     U.uTime.value = t; this.sky.position.copy(p); const s = this.sun, px = Math.round(p.x), pz = Math.round(p.z); s.target.position.set(px, 0, pz); this.cur.T.roof ? s.position.set(px - 3, 26, pz + 4) : s.position.set(px - 9, 24, pz + 7);
     this.mist = lerp(this.mist, mist, Math.min(1, dt * 1.5)); this.md[0] = this.mist * 255; this.mistT.needsUpdate = true; this.shade(this.night); if (this.A) { T0.value = t; const T = this.cur.T, k = this.mist, f = this.scene.fog; f.near = lerp(4, 0.5, k); f.far = lerp(T.fog[1], 9, k); this.torch.intensity = 30 * (0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 23)); this.hemi.intensity *= 1; } else { this.torch.position.set(p.x, p.y + 0.7, p.z); this.torch.intensity = 5.3 + this.night * 1.8 + Math.sin(t * 9) * 0.45 + Math.sin(t * 23) * 0.3; }
     if (this.points.length) { const l = this.cur.lights.filter((q) => !this.lit || this.lit.has(q.c)).map((q) => [Math.hypot(q.x - p.x, q.z - p.z) - q.power, q]).sort((a, b) => a[0] - b[0]); this.points.forEach((o, i) => { const e = l[i]; if (!e || e[0] > 22) { o.intensity = 0; return; } const q = e[1]; o.position.set(q.x, q.y + 0.2, q.z); o.color.setHex(q.color); o.distance = q.dist * 1.2; o.intensity = q.power * (10 + 4 * this.night) * smooth(22, 12, e[0]) * (0.92 + 0.08 * Math.sin(t * 9 + q.x)); }); }
