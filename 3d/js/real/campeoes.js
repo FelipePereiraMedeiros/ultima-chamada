@@ -38,4 +38,4 @@ export function campeao(K, cheio) {
   const dm = charMat(); return { g, inner, bones, mesh, line: null, mat: dm, u, lu: null, scale: j.escala || j.alt / 1.78, kind: j.tipo || 'human', id: K.id, pose: {}, somb, novo: true, alt: j.alt, free: () => { dm.dispose(); M.forEach((m) => m.dispose()); sm.dispose(); sk.dispose(); } };
 }
 /* criaturas que já têm modelo realista, das mais comuns às mais raras */
-export const FERAS = ['esqueleto'];
+export const FERAS = ['esqueleto', 'goblin', 'lobo', 'aranha'];
