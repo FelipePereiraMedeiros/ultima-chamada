@@ -100,11 +100,13 @@ body.canhoto:not(.port) #move { grid-column: 3; } body.canhoto:not(.port) #acts 
 #foe .prev { display: flex; flex-wrap: wrap; column-gap: 12px; } #foe .prev span { white-space: nowrap; } #foe .prev span:last-child { flex-basis: 100%; }
 #hud.luta #place { top: calc(var(--vh) - 124px); font-size: 26px; } #hud.luta #place small { font-size: 14px; margin-top: 2px; }
 /* em pé e no meio da luta, a dica fica rente ao pé da imagem, sem cobrir o painel nem quem está à frente */
-body.port #hud.luta #hint { bottom: calc(100% - var(--vh) + 92px); font-size: 14px; padding: 7px 12px; width: min(330px, 92vw); } body.port #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; }
+body.port #hud.luta #hint { bottom: calc(100% - var(--vh) + 84px); font-size: 14px; line-height: 1.3; padding: 6px 10px; width: min(330px, 92vw); } body.port #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; }
 /* deitado no celular, a dica de luta fica junto aos botões, sem cobrir o painel do inimigo */
-@media (orientation: landscape) and (max-height: 480px) { body:not(.port) #hud.luta #hint { bottom: calc(var(--sb) + 128px); font-size: 14px; padding: 6px 12px; } body:not(.port) #hud.luta #place { top: 16px; } body:not(.port) #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 480px) { body:not(.port) #hud.luta #hint { bottom: calc(var(--sb) + 128px); font-size: 14px; padding: 6px 12px; width: min(320px, 37vw); } body:not(.port) #hud.luta #place { top: 16px; } body:not(.port) #hud.luta:has(#hint:not([hidden])) #place { opacity: 0; } }
 /* em pé, quem está à frente vira uma faixa baixa e larga ao pé da imagem: o rosto fica livre */
 body.port #foe { top: auto; left: calc(var(--sl) + 8px); right: calc(var(--sr) + 8px); width: auto; bottom: calc(100% - var(--vh) + 6px); padding: 5px 10px 6px; }
 body.port #foe > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; } body.port #foe .prev { grid-column: 2; grid-row: 1; flex-direction: column; flex-wrap: nowrap; margin: 0; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid var(--line); } body.port #foe .prev span:last-child { flex-basis: auto; } body.port #foe .st { grid-column: 1 / -1; margin-top: 2px; }
 body.port #hud.luta #loot { bottom: calc(100% - var(--vh) + 96px); } body.port #hud.luta #gate { top: calc(var(--vh) - 142px); } body.port #hud.luta #dir.dir2 { top: calc(var(--vh) - 124px); } body.port #hud.luta #place { top: calc(var(--vh) - 132px); }
 body:not(.port) #hud.luta #place { top: 8%; } @media (orientation: landscape) and (max-height: 480px) { body:not(.port) #hud.luta #place { top: 16px; font-size: 24px; } }
+/* em pé, no meio da luta a dica vai sem o rodapé, para ficar baixa e não chegar ao rosto */
+body.port #hud.luta #hint::after { display: none; }
