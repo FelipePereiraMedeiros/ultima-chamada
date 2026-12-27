@@ -69,6 +69,13 @@ export class View {
     if (!this.real) return; const lado = { 256: 512, 512: 1024 }[this.Q.tex] && !this.Q.cheio ? { 256: 512, 512: 1024 }[this.Q.tex] : 2048;
     for (const key of ordem) { if (key === 'fantasma' || this.C[key]) continue; try { this.C[key] = await trazer(key, lado, this.Q.cheio ? 8 : 4); } catch (e) { console.warn('sem', key, e.message); continue; } const K = this.C[key]; delete this.C[key]; for (const t of [K.c, K.n]) { await this.calmo(); this.r.initTexture(t); } this.C[key] = K; const i = HEROES.findIndex((h) => h.key === key), v = this.mch[i], c = this.posto(i); await this.monta(c.g, this.cam, this.scene, this.pos && this.pos.cena); await this.calmo(); c.g.position.copy(v.g.position); c.g.rotation.copy(v.g.rotation); c.home = v.home; this.menu.remove(v.g); v.free(); this.menu.add(c.g); this.mch[i] = c; this.faces[i] = await this.retrato(key); avisa(i, this.faces[i]); await new Promise((r) => setTimeout(r, 60)); }
   }
+  /* a criatura realista, se já chegou; senão, o modelo antigo */
+  fera(mon) { const K = this.real && this.C[mon]; return K ? campeao(K, this.Q.cheio) : makeChar(mon, true); }
+  /* traz as criaturas depois dos campeões, uma por vez; as texturas só sobem à placa de vídeo na região onde ela vive (prepare) */
+  async feras(ordem) {
+    if (!this.real) return; const lado = this.Q.cheio ? 0 : this.Q.tex >= 512 ? 1024 : 512;
+    for (const m of ordem) { if (this.C[m]) continue; try { const K = await trazer(m, lado, this.Q.cheio ? 8 : 4); await this.calmo(); this.C[m] = K; this.ready?.delete(m); } catch (e) { console.warn('sem', m, e.message); } await new Promise((r) => setTimeout(r, 120)); }
+  }
   /* campeão com a arma de partida na mão, para o menu */
   posto(i) { const h = HEROES[i], c = this.gente(h.key, this.Q.cheio), w = makeWeapon(h.start, c.mat, c.line && c.line.material); if (c.novo) w.children[0].geometry = cabo(h.start); c.bones.haR.add(w); return c; }
   /* cena do retrato; liga() põe a luz de estúdio no lugar da luz da região e desliga() devolve */
@@ -172,7 +179,7 @@ export class View {
   who() { return this.sim.U(this.watch); }
   snapCam(u) { const [x, z] = posOf(u); this.p.set(x, EYE, z); this.yaw = YAW[u.dir]; this.look(); }
   look() { const u = this.who(), c = at(u.x, u.y), a = at(clamp(Math.round(this.p.x / CELL), 0, GS - 1), clamp(Math.round(this.p.z / CELL), 0, GS - 1)); this.hall.look(a === c ? [c] : [c, a]); }
-  rec(u) { let r = this.units.get(u.id); if (r && !r.ch.novo && this.C[r.ch.id] && u.kind === 'c' && !this.queue.length && r.swingT > 1 && u.alive) { this.scene.remove(r.ch.g); r.ch.free(); this.units.delete(u.id); r = null; } if (r) return r; const mon = u.kind === 'm', ch = mon ? makeChar(u.mon, true) : this.gente(HEROES[u.hero].key, this.Q.cheio); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.95 * ch.scale) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
+  rec(u) { let r = this.units.get(u.id); if (r && !r.ch.novo && this.C[r.ch.id] && !this.queue.length && r.swingT > 1 && u.alive) { this.scene.remove(r.ch.g); r.ch.free(); this.units.delete(u.id); r = null; } if (r) return r; const mon = u.kind === 'm', ch = mon ? this.fera(u.mon) : this.gente(HEROES[u.hero].key, this.Q.cheio); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.95 * ch.scale) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
 
   /* espalha os eventos de um turno no tempo; devolve quanto dura */
   play(list) {
@@ -186,7 +193,7 @@ export class View {
   }
   /* aproveita os momentos parados para montar o que vem a seguir */
   /* a região atrás da porta mais perto do jogador é montada primeiro */
-  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) if (!this.ready.has(m)) { this.ready.add(m); makeChar(m, true).free(); return; } if (this.Q.keep !== 3) this.hall.warm(nb); }
+  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) if (!this.ready.has(m)) { this.ready.add(m); const K = this.C[m]; if (K) { this.r.initTexture(K.c); this.r.initTexture(K.n); } else makeChar(m, true).free(); return; } if (this.Q.keep !== 3) this.hall.warm(nb); }
   near(u) { const m = this.who(); return u && u.reg === m.reg && Math.max(Math.abs(u.x - m.x), Math.abs(u.y - m.y)) <= 7 && this.hall.vis.has(at(u.x, u.y)); }
   fire(e, u) {
     const S = this.sim.S, F = this.fx, me = this.who(), r = u && this.units.get(u.id), mine = u && u.id === this.watch, vis = u ? u.reg === me.reg && (mine || !!r) : true; this.onEvent(e, u, vis); if (e.t === 'loot' || e.t === 'box' || e.t === 'toll') this.hall.syncBoxes(S); if (e.t === 'craft' || e.t === 'equip' || e.t === 'loot') if (mine) this.equip(u); if (!vis || !u) return; if (mine) this.passa(e, u);

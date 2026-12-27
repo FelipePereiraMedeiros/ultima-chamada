@@ -325,7 +325,7 @@ class Pesos:
         return o
 # ---------- assar e gravar ----------
 def assa(c,det_m=1.):
-    low=[]; bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/{c.nome}_alto.blend') if not RAP else None
+    low=[]; bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/{c.nome}_alto.blend') if not RAP and hasattr(c,'P') else None
     for P_ in PARTES:
         h=P_['o']; l=copia(h,h.name+'_l'); 
         for md in list(l.modifiers): l.modifiers.remove(md)
@@ -402,9 +402,10 @@ def grava(c):
     else: ft=fixo; meio=pouco=len(fixo)
     # vértices repetidos por material de lado: índice de 32 bits só se precisar
     Y=np.c_[X[:,0],X[:,2],-X[:,1]]; M=np.c_[N[:,0],N[:,2],-N[:,1]]; lo,hi=Y.min(0),Y.max(0); dl,dh=Dt.min(0),Dt.max(0)+1e-6; od=np.argsort(-W,1)[:,:4]; w4=np.take_along_axis(W,od,1); w4/=w4.sum(1)[:,None]; q=np.round(w4*255).astype(int); q[:,0]+=255-q.sum(1); nv=len(Y); uv=np.array(U); uv[:,1]=1-uv[:,1]
-    J=lambda b,k='h':(lambda w:[w[0],w[2],-w[1]])(c.J(b,k)); e=c.e; B_={'root':[0,0,0],'hips':[0,.95*e,0],'chest':[0,1.15*e,0],'head':J('neck02')}
+    J=lambda b,k='h':(lambda w:[w[0],w[2],-w[1]])(c.J(b,k)) if hasattr(c,'J') else [0,0,0]; e=c.e; B_={'root':[0,0,0],'hips':[0,.95*e,0],'chest':[0,1.15*e,0],'head':J('neck02')}
     for s in 'RL': B_['ua'+s]=J('upperarm01.'+s);B_['fa'+s]=J('lowerarm01.'+s);B_['ha'+s]=J('wrist.'+s);B_['ul'+s]=J('upperleg01.'+s);B_['ll'+s]=J('lowerleg01.'+s)
     for n,v in dict(cA=[0,1.40,-.14],cB=[0,.98,-.24],cC=[0,.56,-.30],xA=[0,.95,-.12],xB=[0,.8,-.4],xC=[0,.7,-.7]).items(): B_[n]=[a*e for a in v]
+    if hasattr(c,'ossos'): B_=c.ossos
     z=lambda p:[round(float(p[0]),4),round(float(p[2]),4),round(float(-p[1]),4)]; D='/home/claude/realista/gente/saida/'; os.makedirs(D,exist_ok=True)
-    np.savez(D+c.nome+'.npz',p=Y,n=M,ao=np.clip(ao,0,1),id=Id,uv=uv,det=Dt,tri=tri,fio=ft,si=od,sw=q); json.dump(dict(ossos=[[n,*[round(float(a),4) for a in B_[n]]] for n in NOMES],cabo=z(c.cabo),eixo=z(c.eixo),alt=round(float(c.alt),3),meio=meio*3,pouco=pouco*3),open(D+c.nome+'.json','w')); diz('malha',nv,'v',len(tri),'+',len(ft),'tri')
+    np.savez(D+c.nome+'.npz',p=Y,n=M,ao=np.clip(ao,0,1),id=Id,uv=uv,det=Dt,tri=tri,fio=ft,si=od,sw=q); json.dump(dict(ossos=[[n,*[round(float(a),4) for a in B_[n]]] for n in NOMES],cabo=z(c.cabo),eixo=z(c.eixo),alt=round(float(c.alt),3),meio=meio*3,pouco=pouco*3,**getattr(c,'extra',{})),open(D+c.nome+'.json','w')); diz('malha',nv,'v',len(tri),'+',len(ft),'tri')
     raw=open(D+c.nome+'.raw','wb'); [raw.write(a) for a in (np.array([nv,len(tri)*3,len(ft)*3],'<u4').tobytes(),Y.astype('<f4').tobytes(),M.astype('<f4').tobytes(),np.clip(ao,0,1).astype('<f4').tobytes(),Id.astype('<f4').tobytes(),uv.astype('<f4').tobytes(),Dt.astype('<f4').tobytes(),tri.astype('<u4').tobytes(),ft.astype('<u4').tobytes(),od.astype('u1').tobytes(),q.astype('u1').tobytes())]; raw.close(); os.system(f'node /home/claude/realista/gente/compacta.mjs {c.nome}')
