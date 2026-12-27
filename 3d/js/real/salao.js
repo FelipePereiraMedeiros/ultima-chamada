@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { GS, CELL, GATE, DX, DY, at, regionMap, sight } from '../core/maps.js';
 import { rngOf } from '../core/util.js';
 import { THEME } from '../render/themes.js';
+import { U } from '../render/materials.js';
 import { C, V3, VP, VC, NV, RU, T0 } from './mat.js';
 import { retrata, usaLuz } from './luz.js';
 const M4 = THREE.Matrix4, UP = new V3(0, 1, 0), HALF = CELL / 2, ESP = 0.14, PI = Math.PI, LONGE = 2.6;
@@ -83,7 +84,7 @@ export class Salao {
   }
   velasPerto(p, vm) { const l = this.velas.filter((e) => !this.lit || this.lit.has(e.c)).map((e) => [e.p.distanceToSquared(p), e]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < NV; i++) { const e = l[i]; if (e) VP.value[i].copy(e[1].p); else VP.value[i].set(0, -200, 0); if (vm) VP.value[i].applyMatrix4(vm); } }
   sombra(on) { for (const o of this.somb) o.visible = on; }
-  update(p, t, dt, mist, cam) { T0.value = t; this.mist += (mist - this.mist) * Math.min(1, dt * 1.5); const k = this.mist; this.fog.density = 0.055 + k * 0.12; this.fog.color.setRGB(0.018 + k * 0.05, 0.0065 + k * 0.045, 0.0075 + k * 0.06, THREE.LinearSRGBColorSpace); const fl = 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 23); this.torch.intensity = 46 * fl; }
+  update(p, t, dt, mist, cam) { T0.value = U.uTime.value = t; /* o relógio dos efeitos também anda na Ópera */ this.mist += (mist - this.mist) * Math.min(1, dt * 1.5); const k = this.mist; this.fog.density = 0.055 + k * 0.12; this.fog.color.setRGB(0.018 + k * 0.05, 0.0065 + k * 0.045, 0.0075 + k * 0.06, THREE.LinearSRGBColorSpace); const fl = 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 23); this.torch.intensity = 46 * fl; }
   /* chamado logo antes do desenho, com a câmera e a tocha já no lugar */
   antes(cam, mexe) { cam.updateMatrixWorld(); this.torch.position.copy(this.chama); this.velasPerto(cam.position, null); this._vm = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); for (const v of VP.value) v.applyMatrix4(this._vm); const f = this.nq++ % (mexe ? 2 : 8) === 0; if (f) { this.sombra(true); this.r.shadowMap.needsUpdate = true; } return f; }
   warm() { return false; }

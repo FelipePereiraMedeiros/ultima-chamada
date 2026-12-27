@@ -43,7 +43,7 @@ function turn(min) { if (!sim.busy() && G.me().alive) { espera(min); return; } s
 /* viagem pedida no mapa: segue casa a casa e para ao primeiro sinal de gente */
 function stepTrip() {
   const u = G.me(), S = sim.S; if (u.reg === trip || S.areas[trip] === 2 || (fuga ? ferido : u.hp < tripHp - 1 || sim.foes(u).some((v) => v.kind === 'c' || v.tgt === u.id))) { if (u.reg !== trip) ui.toast('Você parou: há perigo por perto.'); trip = -1; return; }
-  tripHp = u.hp; const r = route(sim, u.reg, (i) => i === trip); if (!r) { trip = -1; return; } const d = [0, 1, 2, 3].find((k) => beside(u.reg, k) === r.first), [gx, gy] = GATE[d]; let go = d; if (u.x !== gx || u.y !== gy) { const m = regionMap(u.reg), b = sim.blocks(u.reg, u); go = toward(m, u.x, u.y, gx, gy, b); if (go < 0) { trip = -1; return; } } if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.16; return; } doit('passo', { d: 0 });
+  tripHp = u.hp; const r = route(sim, u.reg, (i) => i === trip); if (!r) { trip = -1; return; } const d = [0, 1, 2, 3].find((k) => beside(u.reg, k) === r.first), [gx, gy] = GATE[d]; let go = d; if (u.x !== gx || u.y !== gy) { const m = regionMap(u.reg), b = sim.blocks(u.reg, u); go = toward(m, u.x, u.y, gx, gy, b); if (go < 0) { trip = -1; ui.toast('O caminho até a saída está bloqueado.'); return; } } if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.16; return; } doit('passo', { d: 0 });
 }
 /* caminhada pedida no mapa da região: um passo por turno, e para sozinha ao primeiro sinal de gente, golpe ou achado */
 const ameacas = (u) => sim.foes(u).filter((v) => !v.z && (v.kind === 'c' || v.tgt === u.id || sim.gap(u, v) <= 2)).map((v) => v.id);
