@@ -57,6 +57,15 @@ Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman
 - `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine.
 - `js/real/campeoes.js` carrega os arquivos em segundo plano depois do menu, com o campeão escolhido na frente. Se um faltar, fica o modelo antigo.
 
+## Criaturas realistas
+
+As criaturas usam o mesmo formato e o mesmo material dos campeões e chegam depois deles (`FERAS` em `campeoes.js` lista as prontas); as que faltam, ou que não carregarem, ficam com o modelo de `monsters.js`.
+
+- `fontes3d/gente/bicho.py`: corpo esculpido por campo de distância (uniões suaves), crânio humano, pelos, pesos pelos ossos de `rigs.js` (`rigs_.py`). O ladrão de túmulos e a gárgula partem do corpo MakeHuman, como os campeões.
+- `filab.sh` assa a fila escrita em `/tmp/filab` ("nome resolução" por linha), 1 a 3 minutos cada.
+- `tests/campeao.html?k=lobo&v=3333&poses=anda,prepara,bate,cai` mostra as poses.
+- As texturas só sobem à placa de vídeo quando a região da criatura está perto (`prepare` em view.js).
+
 ## Golpes, projéteis e partículas
 
 - `js/render/atlas.js` desenha a folha de figuras (gota, faísca, chama, lasca, pena, morcego, escaravelho, runa...); `fx.js` anima partículas, marcas no chão, raios, riscos e o clarão que ilumina a sala.
