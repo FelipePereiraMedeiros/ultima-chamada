@@ -45,12 +45,24 @@ export class Hall {
   setFires(l) { l = l.slice(0, 40); l.forEach((f, i) => { this.fa.setXYZW(i, f.x, f.y, f.z, f.s); const c = new THREE.Color(f.color); this.fc.setXYZ(i, c.r, c.g, c.b); }); this.fg.instanceCount = l.length; this.fa.needsUpdate = this.fc.needsUpdate = true; }
 
   /* ---------- monta uma região ---------- */
-  build(r) { if (this.cache.has(r)) { const h = this.cache.get(r); this.cache.delete(r); this.cache.set(r, h); return h; } const it = this.job && this.job.r === r ? this.job.it : this.make(r); this.job = null; let s; while (!(s = it.next()).done); return s.value; }
+  build(r) { if (this.cache.has(r)) { const h = this.cache.get(r); this.cache.delete(r); this.cache.set(r, h); return h; } if (this.job && this.job.sobe) { this.job.it.return(); this.job = null; } const it = this.job && this.job.r === r ? this.job.it : this.make(r); this.job = null; let s; while (!(s = it.next()).done); return s.value; }
   /* adianta uma região vizinha, um pedaço por quadro, enquanto nada acontece; devolve true se trabalhou */
   warm(list) {
-    if (this.job) { if (this.job.it.next().done) this.job = null; return true; } if (this.fj) { if (!this.revelando) this.passoFoto(); return true; }
+    if (this.job) { const j = this.job; if (j.it.next().done) this.job = j.sobe || !this.cache.has(j.r) ? null : { r: j.r, sobe: true, it: this.sobe(j.r, this.cache.get(j.r)) }; return true; } if (this.fj) { if (!this.revelando) this.passoFoto(); return true; }
     const r = list.find((q) => q >= 0 && !this.cache.has(q)); if (r != null) { this.job = { r, it: this.make(r) }; return true; }
     const f = this.A && this.cur && list.find((q) => q >= 0 && q !== this.reg && this.cache.has(q) && !this.cache.get(q).foto); if (f == null || f === false) return false; this.fj = { r: f, h: this.cache.get(f), it: this.fotografa(f, this.cache.get(f)) }; return true;
+  }
+  /* manda a região vizinha para a placa aos poucos (malhas e programas), antes que alguém a desenhe inteira:
+     sem isto, a primeira face da foto pagava tudo de uma vez */
+  *sobe(r, h) {
+    if (!this.A) return; const alvo = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), cam = new THREE.PerspectiveCamera(90, 1, 0.05, 95), partes = h.g.children.slice(); cam.position.set(GS * CELL / 2, 1.7, GS * CELL / 2);
+    try {
+      for (let i = 0; i < partes.length && this.cache.get(r) === h && this.reg !== r;) {
+        const lote = new Set(); let v = 0; while (i < partes.length && (!lote.size || v + (partes[i].geometry?.attributes.position.count || 0) < 6000)) { v += partes[i].geometry?.attributes.position.count || 0; lote.add(partes[i++]); }
+        const volta = this.fotografa(r, h, true), ocultos = [...partes.filter((o) => !lote.has(o)), ...this.scene.children.filter((o) => o !== h.g && !o.isLight && o !== this.sun.target)].filter((o) => o.visible), cortes = [...lote].filter((o) => o.frustumCulled), antes = this.r3.getRenderTarget(), au = this.r3.shadowMap.autoUpdate; ocultos.forEach((o) => (o.visible = false)); cortes.forEach((o) => (o.frustumCulled = false)); this.r3.shadowMap.autoUpdate = false;
+        this.r3.setRenderTarget(alvo); this.r3.render(this.scene, cam); this.r3.setRenderTarget(antes); this.r3.shadowMap.autoUpdate = au; ocultos.forEach((o) => (o.visible = true)); cortes.forEach((o) => (o.frustumCulled = true)); volta(); yield;
+      }
+    } finally { alvo.dispose(); }
   }
   *make(r) {
     const m = regionMap(r), T = THEME[r], Q = this.Q, R = rngOf({ rs: 311 + r * 53 }), g = new THREE.Group(), out = { g, mods: [], walls: [], fires: [], lights: [], parts: [], T }, opt = { mat: matOf, musgo: T.musgo }, span = GS * CELL, x0 = -HALF;
@@ -86,14 +98,13 @@ export class Hall {
     yield;
     /* marcos, miudezas e mato, em blocos de 3 x 3 casas */
     const blk = new Map(), slot = (x, y) => { const k = Math.floor(x / 4) + Math.floor(y / 4) * 3; if (!blk.has(k)) blk.set(k, new EnvKit(opt)); return blk.get(k); };
-    for (const q of m.marks) { const k = slot(q.x / CELL, q.z / CELL); k.at(q.x, q.k === 'arco' ? -0.1 : 0, q.z, q.rot, q.s, () => PROP[q.k](k, R)); }
+    for (const q of m.marks) { const k = slot(q.x / CELL, q.z / CELL); k.at(q.x, q.k === 'arco' ? -0.1 : 0, q.z, q.rot, q.s, () => PROP[q.k](k, R)); yield; }
     const bset = new Map(m.boxes.map((b) => [b.c, b.d]));
-    for (const c of m.cells) { const x = c % GS, y = (c / GS) | 0, k = slot(x, y), ws = [0, 1, 2, 3].filter((d) => m.wall(x, y, d) && !isGate(x, y, d)); if (!ws.length) continue;
+    let feitas = 0; for (const c of m.cells) { if (++feitas % 12 === 0) yield; const x = c % GS, y = (c / GS) | 0, k = slot(x, y), ws = [0, 1, 2, 3].filter((d) => m.wall(x, y, d) && !isGate(x, y, d)); if (!ws.length) continue;
       for (const d of ws) { const side = (d + 1) % 4, hasC = m.wall(x, y, side), n = R(); if (hasC && n < 0.42 && T.bits.length && bset.get(c) !== d) { const b = T.bits[Math.floor(R() * T.bits.length)], s = BITS_[b] || 1, X = x * CELL + (DX[d] + DX[side]) * 1.32, Z = y * CELL + (DY[d] + DY[side]) * 1.32; k.at(X, 0, Z, Math.atan2(-DX[d], -DY[d]) + (R() - 0.5) * 0.6, s, () => (BIT[b] ? BIT[b](k, R, BOX) : PROP[b](k, R))); } }
       if (T.grass) for (const d of ws) { const n = Math.round(5 * T.grass * (Q.grass ?? 1)); for (let i = 0; i < n; i++) { const u = (R() - 0.5) * 3.7, o = 1.5 - R() * 0.42, X = x * CELL + DX[d] * o + (DX[d] ? 0 : u), Z = y * CELL + DY[d] * o + (DY[d] ? 0 : u), h = 0.4 + R() * 0.5; for (let q = 0; q < 3; q++) k.frond(X, 0.02, Z, R() * TAU, h * (0.7 + R() * 0.5), 0.2, -2.0 - R() * 2, T.gc[0], T.gc[1], 0.05); } } }
     yield;
-    for (const k of blk.values()) { if (k.idx.length) { const M = new THREE.Mesh(k.build(), envMat); M.castShadow = M.receiveShadow = true; g.add(M); } const L = k.buildLeaves(); if (L) { const M = new THREE.Mesh(L, leafMat); M.receiveShadow = true; M.castShadow = !!Q.leafShadow; M.customDepthMaterial = leafDepth; g.add(M); } for (const p of k.parts) { const M = new THREE.Mesh(p.kit.build(), envMat); M.matrixAutoUpdate = false; M.matrix.copy(p.m); g.add(M); out.parts.push({ m: M, M: p.m, a: p.anim }); } for (const l of k.lights) out.lights.push({ ...l, c: at(clamp(Math.round(l.x / CELL), 0, GS - 1), clamp(Math.round(l.z / CELL), 0, GS - 1)) }); for (const f of k.flames) if (f.s > 0) out.fires.push(f); }
-    yield;
+    for (const k of blk.values()) { if (k.idx.length) { const M = new THREE.Mesh(k.build(), envMat); M.castShadow = M.receiveShadow = true; g.add(M); } const L = k.buildLeaves(); if (L) { const M = new THREE.Mesh(L, leafMat); M.receiveShadow = true; M.castShadow = !!Q.leafShadow; M.customDepthMaterial = leafDepth; g.add(M); } for (const p of k.parts) { const M = new THREE.Mesh(p.kit.build(), envMat); M.matrixAutoUpdate = false; M.matrix.copy(p.m); g.add(M); out.parts.push({ m: M, M: p.m, a: p.anim }); } for (const l of k.lights) out.lights.push({ ...l, c: at(clamp(Math.round(l.x / CELL), 0, GS - 1), clamp(Math.round(l.z / CELL), 0, GS - 1)) }); for (const f of k.flames) if (f.s > 0) out.fires.push(f); yield; }
     /* tochas nas paredes: espalhadas, sempre perto de quem anda */
     const tk = []; { const cand = []; for (const c of m.cells) for (let d = 0; d < 4; d++) { const x = c % GS, y = (c / GS) | 0; if (m.wall(x, y, d) && !isGate(x, y, d) && bset.get(c) !== d) cand.push([c, d]); } for (const [c, d] of cand.sort(() => R() - 0.5)) { const x = c % GS, y = (c / GS) | 0; if (tk.some((t) => Math.abs(t.x - x) + Math.abs(t.y - y) < 3)) continue; tk.push({ x, y, d }); if (tk.length >= 17) break; } }
     { const k = new EnvKit(opt); k.add(cyl(0.045, 0.03, 0.62, 7), 0x533a28, { p: [0, 0, 0.12], r: [0.42, 0, 0], ao: 0 }); k.add(cyl(0.13, 0.07, 0.22, 8), 0x4a505c, { p: [0, 0.33, 0.26], ao: 0 }); k.add(box(0.12, 0.34, 0.06, 0.02), 0x4a505c, { p: [0, -0.12, 0], ao: 0 }); const im = new THREE.InstancedMesh(k.build(), envMat, Math.max(1, tk.length)), off = [7, 15, 5, 8].includes(r) ? 0.62 : [2, 6].includes(r) ? 0.46 : 0.36; tk.forEach((t, i) => { const X = t.x * CELL + DX[t.d] * (HALF - off), Z = t.y * CELL + DY[t.d] * (HALF - off); im.setMatrixAt(i, new M4().compose(new V3(X, 1.95, Z), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-DX[t.d], -DY[t.d])), new V3(1, 1, 1))); const fx = X - DX[t.d] * 0.26, fz = Z - DY[t.d] * 0.26, c = at(t.x, t.y); out.fires.push({ x: fx, y: 2.36, z: fz, s: 0.44, color: T.fire }); out.lights.push({ x: fx, y: 2.5, z: fz, color: T.fire, power: 1, dist: 8.5, c }); }); im.frustumCulled = false; g.add(im); }
@@ -109,7 +120,7 @@ export class Hall {
     if (h.foto) usaLuz(this.scene, h.foto, T.roof === 'arenito' ? 0.7 : 1.0); const c = new THREE.Color(T.fire).lerp(new THREE.Color(0xffa050), 0.35); VC.value.set(c.r, c.g, c.b).multiplyScalar(5.2); this.nq = 0; this.sun.castShadow = !T.roof && this.Q.shadow > 0;
   }
   /* põe a cena como a foto precisa (mesmo que seja de uma região vizinha) e devolve quem desfaz */
-  fotografa(r, h) {
+  fotografa(r, h, soMonta) {
     const m = regionMap(r), T = h.T, c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL;
     const monta = () => {
       const a = { cur: this.cur, reg: this.reg, lit: this.lit, vis: this.vis, tp: this.torch.position.clone(), ti: this.torch.intensity, sp: this.sun.position.clone(), st: this.sun.target.position.clone(), kp: this.sky.position.clone(), kv: this.sky.visible, near: this.scene.fog.near, far: this.scene.fog.far }, outra = a.cur !== h;
@@ -121,6 +132,7 @@ export class Hall {
         this.lit = a.lit; this.vis = a.vis; if (this.S) this.syncBoxes(this.S); this.nq = 0;
       };
     };
+    if (soMonta) return monta();
     return aosPoucos(this.r3, this.scene, new Set([h.g, this.hemi, this.sun, this.sun.target, this.torch, this.sky, this.fm1, this.fm2]), new V3(x + 0.6, 1.75, z + 0.3), 2, monta, () => !this.revelando);
   }
   /* um pedaço da foto pendente; devolve true se ainda falta */
