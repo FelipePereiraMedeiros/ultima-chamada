@@ -55,6 +55,7 @@ Nada é baixado sem ser desenhado, e nenhum modelo provisório aparece.
 - Antes do menu (`View.base`): mãos, superfícies, folhas de imagem e os campeões da frente da chama.
 - Depois, um modelo por vez (`quer`, `anda`, `busca` em view.js): o campeão escolhido, os outros, as criaturas, a Ópera. Ao entrar numa região, quem vive nela e nas vizinhas passa na frente (`adianta`).
 - Quem ainda não chegou é um vulto (`vulto.js`). Na passagem para uma região, a tela escura espera quem falta: a Ópera sempre, pessoas e bichos por até 12 s.
+- No celular a Ópera tem arquivos próprios em `real3d/m`: `opera.bin` comprimido em gzip (aberto por `solta` em assets.js) e doze texturas em 512.
 - Celular (qualidades média e baixa) usa `real3d/m/`: só os vértices da malha leve e texturas na metade do tamanho. `fontes3d/assar/pacotes.py origem destino` recorta os dois jogos de arquivos a partir dos modelos cheios que o Blender grava; os atuais estão no commit `f3c832a` (`git show f3c832a:3d/real3d/...`).
 - Ícones, retratos e vultos são imagens prontas: `node fontes3d/assar/assar.mjs` as refaz. Rodar sempre que mudar um item ou personagem.
 

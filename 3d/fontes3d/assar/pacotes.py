@@ -2,7 +2,7 @@
    python3 pacotes.py <pasta real3d de origem> <pasta real3d de destino>
    base.bin (mãos, tocha, espada), opera.bin (móveis e paredes da Ópera), fantasma.bin; m/ é o jogo de arquivos do
    celular (qualidades média e baixa): só os vértices da malha leve e da sombra, e texturas na metade do tamanho."""
-import json, struct, sys, os, glob, shutil
+import json, struct, sys, os, glob, shutil, gzip
 import numpy as np
 from PIL import Image
 de, para = sys.argv[1], sys.argv[2]
@@ -34,6 +34,8 @@ def pacote(nome, nomes, **k):
 MAO = ['mao_d', 'mao_e', 'tocha', 'espada']
 pacote('base', MAO); pacote('opera', [n for n in J if n not in MAO + ['fantasma']]); pacote('fantasma', ['fantasma']); pacote('m/fantasma', ['fantasma'], enxuta=True)
 
+open(para + '/m/opera.bin', 'wb').write(gzip.compress(open(para + '/opera.bin', 'rb').read(), 9, mtime=0))  # comprimida, só para o celular
+
 # ---------- campeões e criaturas ----------
 def webp(a, b, lado, q):
     im = Image.open(a); im.resize((lado, round(lado * im.height / im.width)), Image.LANCZOS).save(b, quality=q, method=6)
@@ -55,5 +57,6 @@ for f in sorted(glob.glob(de + '/t/*.webp')):
     n = os.path.basename(f); w = Image.open(f).width
     if n[:2] == 's_' and w == 1024: webp(f, f'{para}/m/t/{n}', 512, 84)
     if n[:2] == 'f_': webp(f, f'{para}/m/t/{n}', 1024, 86)
+    if n.split('_')[0] in ('marmore', 'coluna', 'tapete') or n in ('ouro_c.webp', 'ouro_o.webp', 'damasco_o.webp'): webp(f, f'{para}/m/t/{n}', 512, 86)  # Ópera
     if de != para: shutil.copy(f, para + '/t/')
 if de != para: [shutil.copy(x, para + '/c/') for x in glob.glob(de + '/c/det*')]
