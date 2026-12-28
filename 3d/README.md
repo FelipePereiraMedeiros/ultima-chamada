@@ -96,3 +96,12 @@ As criaturas usam o mesmo formato e o mesmo material dos campeões (`FERAS` em `
 `node tests/nivel.mjs 60` põe a inteligência dos adversários no lugar do jogador e mede vitórias por dificuldade.
 `node tests/play.mjs 390 844 m media` joga no navegador e tira prints (Playwright); `CENAS=paineis,armas,auto,perf` escolhe o que rodar.
 `node tests/edge.mjs` confere telas pequenas, salvar e retomar, morrer, assistir e vencer.
+
+## Ritmo e forja (28/12)
+
+- Regiões de 9 x 9 casas (`aperta` em maps.js converte as plantas desenhadas em 11 x 11).
+- Passada larga (`larga` em turn.js): sem ninguém acordado à vista, duas casas valem um turno, para o jogador e para os adversários.
+- O recipiente mais perto de cada campeão guarda o que falta para a primeira arma.
+- Correr (`rumo` em ui.js, `G.corre` em main.js, tecla H): baú visto, depois canto não visto, depois região com o material que falta.
+- Forja em bancada (`banca` em ui.js): toda receita é a soma de duas coisas; tocar ou arrastar. As receitas não mudaram.
+- Medido em 60 partidas sem tela, antes e depois: primeira forja no turno 53 → 7; tempo de vida em vazios de mais de 8 turnos 58% → 33%; inimigo à vista 26% → 41%; partida mediana 328 → 243 turnos.

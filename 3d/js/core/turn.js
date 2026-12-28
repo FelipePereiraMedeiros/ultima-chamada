@@ -22,7 +22,7 @@ const mxpNeed = (lv) => 5 + lv * 3;
 export const abilityOf = (u, k) => { if (k === 'w') { const w = ITEMS[u.equip.arma]; return w ? WS[w.wt] : null; } const h = HEROES[u.hero]; return k === 'q' ? h.tq : h.tr; };
 
 export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() * 2 ** 31) | 0, allBots = false } = {}) {
-  const S = { ver: 2, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
+  const S = { ver: 3, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
   const R = rngOf(S);
   /* ordem da névoa: nunca parte em duas a parte habitável */
   let left = AREAS.map((_, i) => i);
@@ -33,6 +33,8 @@ export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() 
   const sim = makeSim(S), starts = shuffled(AREAS.map((_, i) => i).filter((i) => i !== 15 && !S.order.slice(0, R_.waves[0]).includes(i)), R), hs = [hero, ...shuffled(HEROES.map((_, i) => i).filter((i) => i !== hero), R)];
   hs.forEach((h, k) => { const u = sim.addChamp(h, k === 0 && !allBots, starts[k]); if (k === 0) S.me = u.id; });
   for (let i = 0; i < 16; i++) { if (i === 15) { sim.addMon('wyrm', 15); sim.addMon('troll', 15); } else for (let k = 0; k < 2; k++) sim.addMon(AREAS[i].mons[k % AREAS[i].mons.length], i); }
+  /* o recipiente mais perto de cada campeão guarda o que falta para a primeira arma: a partida começa com um objetivo ao alcance */
+  for (const u of sim.champs()) { const g = goals(u).weapon, m = regionMap(u.reg), D = flood(m, u.x, u.y), b = S.boxes.filter((q) => q.reg === u.reg && D[q.c] >= 0).sort((p, q) => D[p.c] - D[q.c]); if (g && b[0]) b[0].items.unshift(...g.raws.slice(0, 1)); if (g && g.raws[1] && b[1]) b[1].items.unshift(g.raws[1]); }
   sim.condemn(); if (!allBots) sim.explore(sim.me()); return sim;
 }
 export const resumeMatch = (S) => makeSim(S);
@@ -135,7 +137,7 @@ function makeSim(S) {
     if (k.near && d <= 1) m *= k.near; if (k.tip && d === 2) m *= k.tip; if (k.opener && !(u.opened && u.opened[v.id])) m *= k.opener;
     return { d: damage(v, a.atk * m * boost(u, stealth), u, { crit: !!(k.back && back) }) * (k.hits || 1), p: stealth ? 1 : chance(u, v), reach: reach(u, v) };
   }
-  function strike(u, v, m, o = {}) {
+  function strike(u, v, m, o = {}) { ruido(u, v);
     const a = stats(u), back = !(front(v, u)) && gap(u, v) <= 2, stealth = u.kind === 'c' && u.stance === 'furtiva' && S.t - u.seenAt > 2;
     const hit = o.sure || stealth ? 1 : chance(u, v);
     if (R() > hit) { emit('miss', { u: v.id, by: u.id }); v.fightAt = u.fightAt = S.t; if (v.kind === 'm' && !v.tgt) v.tgt = u.id; if (v.human) v.dir = foes(v).some((q) => front(v, q)) ? v.dir : dirTo(v, u); return 0; }
@@ -172,13 +174,18 @@ function makeSim(S) {
   function shove(v, d, n) { const m = regionMap(v.reg); for (let i = 0; i < n; i++) { const c = pass(m, v.x, v.y, d); if (!Array.isArray(c) || unitAt(v.reg, ...c)) break; v.x = c[0]; v.y = c[1]; } emit('slide', { u: v.id }); trap(v); }
   function yank(v, u) { const c = landing(v, u); if (c && gap(u, v) > 1) { v.x = c[0]; v.y = c[1]; emit('slide', { u: v.id }); } }
 
+  /* luta de campeões na região vizinha: o jogador ouve de que lado vem, sem saber quem é */
+  function ruido(u, v) { const p = me(); if (!p || !p.human || !p.alive || u.kind !== 'c' || v.kind !== 'c' || u.reg === p.reg || S.t < (S.som || 0)) return; const d = [0, 1, 2, 3].find((q) => beside(p.reg, q) === u.reg); if (d == null) return; S.som = S.t + 14; log(p.id, `Barulho de luta ${['ao norte', 'a leste', 'ao sul', 'a oeste'][d]}: ${AREAS[u.reg].n}.`, 'sys'); }
+
   /* ---------- andar ---------- */
+  /* sem ninguém acordado à vista, a passada é larga: duas casas valem um turno. A primeira sai de graça (larga), a segunda paga */
+  const larga = (u) => { if (u.kind !== 'c' || u.meio || u.stance === 'furtiva' || on(u, 'slow') || S.areas[u.reg] === 2 || foes(u).some((v) => !v.z)) { u.meio = 0; return false; } u.meio = 1; return true; };
   function step(u, d) {
     const m = regionMap(u.reg), n = pass(m, u.x, u.y, d); if (n == null) return -1; if (n === 'porta') return travel(u, d); if (unitAt(u.reg, n[0], n[1])) return -1;
     const ox = u.x, oy = u.y; u.x = n[0]; u.y = n[1]; if (!u.human) u.dir = d; u.moved = S.t; if (u.kind === 'c') { if (u.stance === 'furtiva') spend(u, 1); else if (wound(u, 'perna')) spend(u, 1); } emit('step', { u: u.id, x: ox, y: oy });
     /* dar as costas a quem está encostado tem risco */
     if (u.kind === 'c') for (const q of here(u.reg)) { if (q === u || q.free > S.t + 1 || (q.kind === 'c' ? !((q.ai && q.ai.tgt === u.id) || (q.human && front(q, { x: ox, y: oy }))) : q.tgt !== u.id)) continue; if (Math.abs(q.x - ox) + Math.abs(q.y - oy) !== 1 || m.wall(ox, oy, dirTo({ x: ox, y: oy }, q)) || gap(q, u) <= 1) continue; if (stats(q).k.rng > 2 || R() > clamp(0.4 + (stats(q).spd - stats(u).spd) * 0.04, 0.12, 0.75)) continue; emit('swing', { u: q.id, tg: u.id, wt: stats(q).wt, mon: q.mon, free: true }); strike(q, u, 0.6); if (!u.alive) return 1; }
-    trap(u); return on(u, 'slow') ? 2 : 1;
+    trap(u); if (u.alive && larga(u)) u.solto = S.t; return on(u, 'slow') ? 2 : 1;
   }
   function trap(u) { const i = S.traps.findIndex((t) => t.reg === u.reg && t.c === at(u.x, u.y) && t.by !== u.id); if (i < 0) return; const t = S.traps[i], it = ITEMS[t.id]; S.traps.splice(i, 1); emit('snap', { u: u.id, reg: u.reg }); const by = U(t.by); if (u.kind === 'c') log(u.id, 'Você pisou numa armadilha.', 'warn'); hurt(u, it.dmg * HPX * 0.8, by && by.alive ? by : null, { fixed: true, src: 'armadilha', stun: 1, bleed: it.bleed }); }
   function travel(u, d) {
@@ -243,7 +250,7 @@ function makeSim(S) {
   function tick() {
     if (S.over) return; S.t++;
     for (const u of all()) { if (!u.alive || !u.act || u.act.end > S.t) continue; const a = u.act; u.act = null; if (a.k === 'forja') crafted(u, a.ri); else if (a.k === 'reliquia') { const b = S.boxes.find((q) => q.id === a.box); if (b) { S.relic = null; log(0, `${u.name} ficou com a relíquia.`, 'relic'); loot(u, b); } } }
-    const order = shuffled(all().filter((u) => u.alive && !u.human), R).sort((a, b) => b.fightAt - a.fightAt); for (const u of order) { if (!u.alive || u.free > S.t || S.over) continue; const c = u.kind === 'm' ? creature(A, u) : think(A, u); act(u, c > 0 ? c : 1); }
+    const order = shuffled(all().filter((u) => u.alive && !u.human), R).sort((a, b) => b.fightAt - a.fightAt); for (const u of order) { if (!u.alive || u.free > S.t || S.over) continue; let c = u.kind === 'm' ? creature(A, u) : think(A, u); if (u.solto === S.t && c === 1 && u.alive) { u.solto = -1; c = think(A, u); } act(u, c > 0 ? c : 1); }
     for (const z of S.zones) for (const v of here(z.reg)) if (v.id !== z.by && gap(v, z) <= z.r && (v.kind === 'c' || U(z.by).kind === 'c')) { const b = U(z.by); hurt(v, stats(b).atk * z.m, b.alive ? b : null, { src: 'zona', slow: z.slow }); } S.zones = S.zones.filter((z) => z.until > S.t);
     for (const u of all()) {
       if (!u.alive) { if (S.t - u.diedAt > 6 && u.kind === 'm') { delete S.units[u.id]; if (u.mon !== 'wyrm' && S.areas[u.reg] === 0 && R() < 0.5) addMon(AREAS[u.reg].mons[Math.floor(R() * AREAS[u.reg].mons.length)], u.reg); } continue; }
@@ -261,7 +268,7 @@ function makeSim(S) {
   function cmd(c, a = {}) {
     const u = me(); if (!u.alive || S.over || u.free > S.t) return -1; let k = -1;
     if (c === 'girar') { u.dir = (u.dir + a.d + 4) % 4; emit('turn', { u: u.id }); return 0; } if (c === 'virar') { u.dir = a.d; emit('turn', { u: u.id }); return 0; } if (c === 'postura') { u.stance = a.s; u.v++; emit('stance', { u: u.id }); return 0; } if (c === 'fixar') { u.pin = u.pin === a.id ? null : a.id; u.v++; return 0; } if (c === 'trocar') { const b = boxAt(u), id = b && b.items[a.k]; if (!id) return -1; if (fits(u, id)) { b.items.splice(a.k, 1); give(u, id); } else { const s = u.inv[a.i]; if (!s) return -1; b.items.splice(a.k, 1); u.inv.splice(a.i, 1); for (let i = 0; i < s.n; i++) b.items.push(s.id); u.v++; give(u, id); } if (b.k === 'espolio' && !b.items.length) S.boxes.splice(S.boxes.indexOf(b), 1); emit('box', { reg: u.reg }); return 0; } if (c === 'largar') { const s = u.inv[a.i]; if (!s) return -1; u.inv.splice(a.i, 1); u.v++; drop(u, new Array(s.n).fill(s.id), 'Largado'); return 0; }
-    if (c === 'passo') k = step(u, (u.dir + a.d) % 4); else if (c === 'atacar') { const v = aim(u); k = v ? attack(u, v) : -1; } else if (c === 'habil') k = cast(u, a.k); else if (c === 'defender') k = guard(u); else if (c === 'vasculhar') k = search(u); else if (c === 'usar') k = use(u, a.i); else if (c === 'forjar') k = craft(u, a.ri); else if (c === 'descansar') k = rest(u); else if (c === 'esperar') k = 1;
+    if (c === 'passo') { k = step(u, (u.dir + a.d) % 4); if (k === 1 && u.solto === S.t) { u.solto = -1; k = 0; } } else if (c === 'atacar') { const v = aim(u); k = v ? attack(u, v) : -1; } else if (c === 'habil') k = cast(u, a.k); else if (c === 'defender') k = guard(u); else if (c === 'vasculhar') k = search(u); else if (c === 'usar') k = use(u, a.i); else if (c === 'forjar') k = craft(u, a.ri); else if (c === 'descansar') k = rest(u); else if (c === 'esperar') k = 1;
     if (c !== 'descansar') u.aid = c === 'descansar' ? u.aid : 0; if (k > 0) act(u, k); explore(u); return k;
   }
   const A = { S, R, U, on, has, stats, sees, foes, front, gap, reach, nearest, attack, strike, cast, castable, shape, target, needs, landing, step, travel, search, craft, use, rest, guard, boxAt, blocks, dirTo, here, unitAt, lv, count, sought, abilityW: (u) => abilityOf(u, 'w'), emit, danger, wound };

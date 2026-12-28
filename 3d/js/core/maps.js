@@ -1,9 +1,9 @@
-/* As 16 regiões da ilha. Cada uma é um labirinto de 11 x 11 casas, sempre o mesmo: quem joga aprende o lugar.
+/* As 16 regiões da ilha. Cada uma é um labirinto de 9 x 9 casas, sempre o mesmo: quem joga aprende o lugar.
    O que muda a cada partida é o que está guardado, quem está lá e a ordem da névoa.
    Direções: 0 norte (-z), 1 leste (+x), 2 sul (+z), 3 oeste (-x). */
 import { rngOf, shuffled } from './util.js';
 
-export const GS = 11, CELL = 4, MID = 5, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+export const GS = 9, CELL = 4, MID = 4, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 export const at = (x, y) => y * GS + x, inside = (x, y) => x >= 0 && y >= 0 && x < GS && y < GS;
 export const GATE = [[MID, 0], [GS - 1, MID], [MID, GS - 1], [0, MID]];
 /* região vizinha pela direção, ou -1 no mar */
@@ -29,6 +29,10 @@ const PLAN = [
   { rooms: [[3, 1, 5, 4], [1, 7, 3, 3], [7, 7, 3, 3]], marks: [['sarcofago', 5, 2, 1, 1, 0, 1.1], ['anubis', 2, 8, 1, 1, 0, 0.85], ['anubis', 8, 8, 1, 1, 0, 0.85]] },
   { rooms: [[1, 1, 5, 5], [6, 6, 4, 4]], marks: [['cranio', 2, 2, 2, 2, 0.6, 0.95], ['cristalroxo', 8, 8, 1, 1, 0, 1]] },
 ];
+
+/* a planta foi desenhada em 11 x 11: as duas faixas do meio se fecham e tudo fica a poucos passos */
+const aperta = (v) => (v > 5 ? v - 2 : v > 4 ? 4 : v);
+for (const p of PLAN) { p.rooms = p.rooms.map(([x, y, w, h]) => [aperta(x), aperta(y), Math.min(w, GS - aperta(x)), Math.min(h, GS - aperta(y))]); p.marks = p.marks.map(([k, x, y, ...q]) => [k, aperta(x), aperta(y), ...q]); }
 
 /* recipientes de cada região */
 const CT = [['caixote','barril','bau'],['barril','caixote','bau'],['saco','caixote','bau'],['bau','caixote','barril'],['caixote','barril','bau'],['saco','toco','bau'],['saco','bau','urna'],['caixote','barril','bau'],['saco','toco','bau'],['urna','bau','urna'],['caixote','urna','bau'],['saco','urna','bau'],['urna','tumba','bau'],['bau','caixote','urna'],['urna','tumba','bau'],['toco','bau','urna']];

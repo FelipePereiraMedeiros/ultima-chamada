@@ -2,13 +2,14 @@
    entre um turno e outro, a tela tem o tempo de mostrar o que cada um fez. */
 import { createMatch, resumeMatch } from './core/turn.js';
 import { HEROES } from './core/moves.js';
-import { ITEMS } from './core/data.js';
-import { GATE, beside, regionMap, toward } from './core/maps.js';
+import { ITEMS, RECIPES } from './core/data.js';
+import { GS, GATE, beside, regionMap, toward } from './core/maps.js';
 import { route } from './core/foes.js';
 import { View, QUALITY } from './render/view.js';
 import { FOLHAS } from './real/assets.js';
 import { ICONES } from './real/folhas.js';
 import { makeUI } from './ui/ui.js';
+import { owned, solve } from './core/planner.js';
 import { ic } from './ui/icons.js';
 import { makeInput } from './input.js';
 import { audio } from './audio.js';
@@ -18,15 +19,19 @@ const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); 
 const coarse = matchMedia('(pointer: coarse)').matches, cfg = { hero: 0, level: 'normal', vol: 0.7, qual: coarse ? 'media' : 'alta', seen: {}, rec: {}, ...(store.get(CFG) || {}) }; if (!QUALITY[cfg.qual]) cfg.qual = 'media';
 const q = new URLSearchParams(location.search); if (q.get('q')) cfg.qual = q.get('q');
 
-let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 2) saved = null;
+let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, serie = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 3) saved = null;
 const WHY = { atacar: 'Ninguém ao alcance à sua frente.', habil: 'Ninguém ao alcance desta habilidade.', vasculhar: 'Esta casa já foi vasculhada.', descansar: 'Não dá para descansar na névoa.', usar: 'Não dá para usar isso agora.', forjar: 'Faltam materiais.' };
 const G = {
   cfg, sim: () => sim, me: () => sim && sim.me(), view: () => view, icons: () => ICONES, inMatch: () => screen === 'hud', playing: () => screen === 'hud' && intro <= 0 && !view.esperando && !ui.modal && G.me().alive && !sim.S.over, saveCfg: () => store.set(CFG, cfg), saved: () => !!saved, reload: () => { persist(); location.reload(); },
   /* o que está sendo segurado: a tecla, o botão ou o dedo mais recente manda; soltou, volta o anterior */
   hold: (c, id = 0) => { const topo = segura[segura.length - 1]; segura = segura.filter((h) => h.id !== id); if (c) segura.push({ c, id }); const h = segura[segura.length - 1]; if (h !== topo) desde = c ? 0 : 9; }, soltaTudo: () => { segura = []; }, escape: () => { if (screen !== 'hud') { ui.close(); return; } if (ui.modal) ui.close(); else ui.open('pausa'); }, menuKey: (c) => ui && ui.key(c), quick: (i) => { const s = ui.quick(i); if (s) G.send('usar', { i: s.i }); },
   /* uma ação do jogador; se um turno ainda está na tela, entra na fila, na ordem em que foi pedida */
-  send: (c, a) => { if (!sim || intro > 0 || view.esperando || screen !== 'hud' || !G.me().alive || sim.S.over) return false; if (c !== 'auto') { trip = -1; walk = null; } if (['postura', 'fixar', 'largar', 'trocar'].includes(c)) { if (sim.busy()) return false; const k = sim.cmd(c, a); flush(); return k >= 0; } if (wait > 0.06 || sim.busy()) { if (c === 'atacar' && fila.length && fila[fila.length - 1][0] === 'atacar') return true; if (fila.length < 3) fila.push([c, a]); else fila[2] = [c, a]; return true; } return doit(c, a); },
-  travel: (r, foge = false) => { trip = r; walk = null; fuga = foge; ferido = false; tripHp = G.me().hp; fila = []; }, walk: (c) => startWalk(c), dest: () => (walk && sim && walk.reg === G.me().reg ? walk.c : -1),
+  send: (c, a) => { if (!sim || intro > 0 || view.esperando || screen !== 'hud' || !G.me().alive || sim.S.over) return false; if (c !== 'auto') { trip = -1; walk = null; serie = null; } if (['postura', 'fixar', 'largar', 'trocar'].includes(c)) { if (sim.busy()) return false; const k = sim.cmd(c, a); flush(); return k >= 0; } if (wait > 0.06 || sim.busy()) { if (c === 'atacar' && fila.length && fila[fila.length - 1][0] === 'atacar') return true; if (fila.length < 3) fila.push([c, a]); else fila[2] = [c, a]; return true; } return doit(c, a); },
+  travel: (r, foge = false) => { trip = r; walk = null; fuga = foge; ferido = false; tripHp = G.me().hp; fila = []; }, walk: (c) => startWalk(c), correndo: () => !!(walk && walk.corre) || trip >= 0,
+  /* corre até o próximo baú, canto novo ou região; tocar de novo para */
+  corre: () => { if (!G.playing()) return; if (G.correndo()) { walk = null; trip = -1; return; } const r = ui.rumo(); if (!r) return; if (r.r != null) G.travel(r.r); else if (startWalk(r.c)) { walk.corre = true; audio.play('tap'); } },
+  /* faz em sequência os passos que faltam para uma peça, enquanto ninguém atrapalhar */
+  serie: (id) => { trip = -1; walk = null; fila = []; ferido = false; serie = id; }, dest: () => (walk && sim && walk.reg === G.me().reg ? walk.c : -1),
   /* região segura mais próxima de quem está numa região condenada */
   refuge: () => { const S = sim.S, u = G.me(); if (!S.areas[u.reg]) return -1; const r = route(sim, u.reg, (i) => S.areas[i] === 0) || (S.areas[u.reg] === 2 ? route(sim, u.reg, (i) => S.areas[i] === 0, false) || route(sim, u.reg, (i) => S.areas[i] === 1, false) : null); return r ? r.goal : -1; }, swap: () => ui.swapOpen(), skip: () => { if (intro > 0) { endIntro(); return true; } return false; }, skipIntro: () => { if (intro > 0) endIntro(); }, go: (n) => { document.body.classList.remove('fallen', 'win'); finale = false; intro = 0; ui && ui.intro(null); $('hud').style.visibility = ''; sceneReg = -1; screen = n; sim = null; layout(); view.setMenu(true); ui.screen(n); }, start: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); intro = 6.4; ui.intro(G.me().hero); }, resume: () => { const s = saved || store.get(SAVE); if (s) begin(resumeMatch(s)); else G.go('select'); }, quit: () => { persist(); G.go('title'); }, again: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); }, prefs: () => prefs(), watch: () => { const w = sim.champs().sort((a, b) => b.kills - a.kills)[0]; if (w) view.watch = w.id; },
 };
@@ -37,27 +42,28 @@ function flush() { const ev = sim.drain(), eu = G.me().id; if (ev.some((e) => e.
 const espera = (s) => { wait = s + Math.max(-0.05, Math.min(0, wait)); };
 function doit(c, a) {
   if (sim.S.areas[G.me().reg] === 2 && c === 'descansar') { ui.toast(WHY.descansar); return false; } const k = sim.cmd(c, a); if (k < 0) { if (c === 'habil') { const u = G.me(), r = u.cd[a.k] - sim.S.t; ui.toast(u.level < { q: 1, w: 2, r: 4 }[a.k] ? 'Habilidade ainda não liberada.' : r > 0 ? `Recarrega em ${r} ${r === 1 ? 'turno' : 'turnos'}.` : WHY.habil); } else if (c === 'vasculhar' && sim.boxAt(G.me())) ui.toast('Mochila cheia: use ou largue algo primeiro.'); else if (WHY[c]) ui.toast(WHY[c]); else if (c === 'passo') { audio.play('bump'); view.shake = Math.max(view.shake, 0.18); if (fila.length && fila[0][0] === 'passo' && fila[0][1].d === a.d) fila = []; } espera(0.05); return false; }
-  const d = flush(); if (k === 0) { espera(0.11); return true; } /* passo e resposta dos outros andam juntos */ if (d < 0.1) turn(c === 'passo' ? 0.2 : 0.18); else espera(d); return true;
+  const d = flush(); if (k === 0) { espera(c === 'passo' ? Math.max(d, 0.15) : 0.11); return true; } /* passo e resposta dos outros andam juntos */ if (d < 0.1) turn(c === 'passo' ? 0.2 : 0.18); else espera(d); return true;
 }
 function turn(min) { if (!sim.busy() && G.me().alive) { espera(min); return; } sim.tick(); espera(Math.max(flush(), min)); }
 /* viagem pedida no mapa: segue casa a casa e para ao primeiro sinal de gente */
 function stepTrip() {
   const u = G.me(), S = sim.S; if (u.reg === trip || S.areas[trip] === 2 || (fuga ? ferido : u.hp < tripHp - 1 || sim.foes(u).some((v) => v.kind === 'c' || v.tgt === u.id))) { if (u.reg !== trip) ui.toast('Você parou: há perigo por perto.'); trip = -1; return; }
-  tripHp = u.hp; const r = route(sim, u.reg, (i) => i === trip); if (!r) { trip = -1; return; } const d = [0, 1, 2, 3].find((k) => beside(u.reg, k) === r.first), [gx, gy] = GATE[d]; let go = d; if (u.x !== gx || u.y !== gy) { const m = regionMap(u.reg), b = sim.blocks(u.reg, u); go = toward(m, u.x, u.y, gx, gy, b); if (go < 0) { trip = -1; ui.toast('O caminho até a saída está bloqueado.'); return; } } if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.16; return; } doit('passo', { d: 0 });
+  tripHp = u.hp; const r = route(sim, u.reg, (i) => i === trip); if (!r) { trip = -1; return; } const d = [0, 1, 2, 3].find((k) => beside(u.reg, k) === r.first), [gx, gy] = GATE[d]; let go = d; if (u.x !== gx || u.y !== gy) { const m = regionMap(u.reg), b = sim.blocks(u.reg, u); go = toward(m, u.x, u.y, gx, gy, b); if (go < 0) go = toward(m, u.x, u.y, gx, gy); if (go < 0) { trip = -1; ui.toast('O caminho até a saída está bloqueado.'); return; } } if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.16; return; } if (!doit('passo', { d: 0 })) { trip = -1; ui.toast('Alguém fecha a passagem.'); }
 }
 /* caminhada pedida no mapa da região: um passo por turno, e para sozinha ao primeiro sinal de gente, golpe ou achado */
 const ameacas = (u) => sim.foes(u).filter((v) => !v.z && (v.kind === 'c' || v.tgt === u.id || sim.gap(u, v) <= 2)).map((v) => v.id);
 const achados = (u) => sim.S.boxes.filter((b) => b.reg === u.reg && (b.k === 'espolio' ? b.items.length : !b.open) && u.map && u.map[u.reg] && u.map[u.reg][b.c]).map((b) => b.id);
-function startWalk(c) { const u = G.me(); if (screen !== 'hud' || !u.alive || sim.S.over) return false; if (c === u.x + u.y * 11) return false; walk = { c, reg: u.reg, gente: new Set(ameacas(u)), visto: new Set(achados(u)) }; trip = -1; fila = []; ferido = false; return true; }
+function startWalk(c) { const u = G.me(); if (screen !== 'hud' || !u.alive || sim.S.over) return false; if (c === u.x + u.y * GS) return false; walk = { c, reg: u.reg, gente: new Set(ameacas(u)), visto: new Set(achados(u)) }; trip = -1; fila = []; ferido = false; return true; }
 function stepWalk() {
-  const u = G.me(), para = (m) => { walk = null; if (m) ui.toast(m); };
+  const u = G.me(), para = (m) => { const w = walk; walk = null; if (m) ui.toast(m); else if (w.corre && ui.rumo) { const r = ui.rumo(); if (r && r.c != null && !sim.boxAt(u) && startWalk(r.c)) walk.corre = true; } };
   if (u.reg !== walk.reg) return para(); if (ferido) return para('Você parou: levou um golpe.'); if (ameacas(u).some((i) => !walk.gente.has(i))) return para('Você parou: há alguém à vista.');
-  const x = walk.c % 11, y = (walk.c / 11) | 0, m = regionMap(u.reg);
+  const x = walk.c % GS, y = (walk.c / GS) | 0, m = regionMap(u.reg);
   if (u.x === x && u.y === y) { const d = GATE.findIndex(([gx, gy], k) => gx === x && gy === y && m.gates[k] >= 0); if (d >= 0 && u.dir !== d) { sim.cmd('virar', { d }); flush(); } return para(); }
-  if (achados(u).some((i) => !walk.visto.has(i) && sim.S.boxes.find((b) => b.id === i).c !== walk.c)) return para('Você parou: há um achado à vista.');
-  const go = toward(m, u.x, u.y, x, y, sim.blocks(u.reg, u)); if (go < 0) return para('O caminho está bloqueado.'); if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.14; return; } if (!doit('passo', { d: 0 })) para();
+  if (achados(u).some((i) => !walk.visto.has(i) && sim.S.boxes.find((b) => b.id === i).c !== walk.c)) return para(walk.corre ? '' : 'Você parou: há um achado à vista.');
+  let go = toward(m, u.x, u.y, x, y, sim.blocks(u.reg, u)); if (go < 0) go = toward(m, u.x, u.y, x, y); if (go < 0) return para('O caminho está bloqueado.'); if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.14; return; } if (!doit('passo', { d: 0 })) para();
 }
-function begin(s) { finale = false; document.body.classList.remove('fallen', 'win'); $('hud').style.visibility = ''; sceneReg = -1; sim = s; screen = 'hud'; endT = -1; counted = false; wait = 0.4; fila = []; segura = []; trip = -1; walk = null; layout(); view.setMenu(false); view.setMatch(sim); ui.close(); ui.screen('hud'); audio.unlock(); flush(); ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
+function stepSerie() { const u = G.me(), p = solve(owned(u), serie); if (ferido || ameacas(u).length || p.step == null || p.raws.length) { serie = null; return; } const fim = RECIPES[p.step].out === serie; if (!doit('forjar', { ri: p.step }) || fim) serie = null; }
+function begin(s) { finale = false; document.body.classList.remove('fallen', 'win'); $('hud').style.visibility = ''; sceneReg = -1; sim = s; screen = 'hud'; endT = -1; counted = false; wait = 0.4; fila = []; segura = []; trip = -1; walk = null; serie = null; layout(); view.setMenu(false); view.setMatch(sim); ui.close(); ui.screen('hud'); audio.unlock(); flush(); ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
 function persist() { if (screen === 'hud' && sim && G.me().alive && !sim.S.over) { saved = JSON.parse(JSON.stringify(sim.S)); store.set(SAVE, saved); } }
 function endIntro() { intro = 0; ui.intro(null); view.fade = 1; ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
 function finish() { const u = G.me(); if (!counted) { counted = true; saved = null; store.del(SAVE); const r = cfg.rec; r.games = (r.games || 0) + 1; if (u.rank === 1) r.wins = (r.wins || 0) + 1; r.best = Math.min(r.best || 99, u.rank); r.h = r.h || {}; const q = (r.h[u.hero] = r.h[u.hero] || { g: 0, w: 0, b: 99 }); q.g++; if (u.rank === 1) q.w++; q.b = Math.min(q.b, u.rank); G.saveCfg(); audio.play(u.rank === 1 ? 'win' : 'lose'); }
@@ -76,8 +82,8 @@ function tick(t) { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - pr
 function advance(dt) {
   if (screen === 'title' || screen === 'select') { view.menuFrame(dt, cfg.hero, screen); audio.tick(dt, false); return; } if (screen !== 'hud') return; const S = sim.S, me = G.me(); if (finale) { view.menuFrame(dt, me.hero, 'fim'); audio.tick(dt, false); return; } if (intro > 0) { intro -= dt; view.frame(dt); ui.hud(dt); if (intro <= 0) endIntro(); return; } if (view.esperando) { view.frame(dt); ui.hud(dt); audio.tick(dt, false); return; }
   /* com comando na fila, o turno em cena corre mais depressa: quem tem pressa não espera a animação */
-  const ritmo = !ui.modal && view.slowT <= 0 && me.alive ? Math.max(cfg.ritmo || 1, fila.length ? 1.7 : 1) : 1; view.pressa = ritmo; dt *= ritmo; desde += dt;
-  if (!ui.modal) { wait -= view.slowT > 0 ? dt * 0.3 : dt; if (wait <= 0 && !S.over) { if (!me.alive) { if (view.watch !== S.me || endT < 1.4) { sim.tick(); wait = Math.max(flush(), 0.3); if (view.watch !== S.me && !sim.U(view.watch).alive) G.watch(); } } else if (sim.busy()) turn(0.2); else if (fila.length) doit(...fila.shift()); else if (segura.length) { const h = segura[segura.length - 1].c; if (desde >= (h[0] === 'girar' ? 0.34 : 0.27)) { const ok = doit(...h); if (h[0] === 'girar') espera(0.24); else if (!ok) espera(0.3); } } else if (trip >= 0) stepTrip(); else if (walk) stepWalk(); }
+  const ritmo = !ui.modal && view.slowT <= 0 && me.alive ? Math.max(cfg.ritmo || 1, fila.length || walk || trip >= 0 ? 1.7 : 1) : 1; view.pressa = ritmo; dt *= ritmo; desde += dt;
+  if (!ui.modal) { wait -= view.slowT > 0 ? dt * 0.3 : dt; if (wait <= 0 && !S.over) { if (!me.alive) { if (view.watch !== S.me || endT < 1.4) { sim.tick(); wait = Math.max(flush(), 0.3); if (view.watch !== S.me && !sim.U(view.watch).alive) G.watch(); } } else if (sim.busy()) turn(0.2); else if (fila.length) doit(...fila.shift()); else if (segura.length) { const h = segura[segura.length - 1].c; if (desde >= (h[0] === 'girar' ? 0.34 : 0.27)) { const ok = doit(...h); if (h[0] === 'girar') espera(0.24); else if (!ok) espera(0.3); } } else if (serie) stepSerie(); else if (trip >= 0) stepTrip(); else if (walk) stepWalk(); }
     saveT += dt; if (saveT > 5 && !sim.busy()) { saveT = 0; persist(); } if (!me.alive || S.over) { endT = Math.max(0, endT) + dt; if ((endT > 2.6 && view.watch === S.me) || (S.over && endT > 2.6 && wait < 0)) finish(); } }
   if (finale) return; { const r = sim.U(view.watch).reg; if (r !== sceneReg) { sceneReg = r; audio.scene(r); } } view.still = cfg.shake === false; document.body.classList.toggle('fallen', !me.alive && view.watch === S.me); view.frame(dt); ui.hud(dt); if (!ui.modal) ui.hints(dt); audio.tick(dt, S.final || S.t - me.fightAt < 6);
 }
