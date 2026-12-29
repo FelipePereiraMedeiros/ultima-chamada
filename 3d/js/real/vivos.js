@@ -1,6 +1,7 @@
 /* O Fantasma, com o esqueleto do jogo, e o material das armas de todo mundo. */
 import * as THREE from '../vendor/three.module.min.js';
 import { itemGeo } from '../render/items3d.js';
+import { ITEMS } from '../core/data.js';
 import { PAIH as pai } from './campeoes.js';
 import { mat, V3 } from './mat.js';
 
@@ -34,8 +35,9 @@ const PERTO = `{ float id = floor(vS+0.01), ax = fract(vS+0.01), he = 0.0; vec3 
   else if (id == 8.0 || id == 9.0) { vec3 vv = normalize(vViewPosition); bool ge = id == 9.0; roughnessFactor = ge ? 0.06 : 0.05; totalEmissiveRadiance += gema(diffuseColor.rgb*(ge ? 0.62 : 0.16),vOb,refract(-vv,normal,0.64),max(0.0,dot(normal,vv)),ge ? 34.0 : 16.0); diffuseColor.rgb *= ge ? 0.45 : 0.5; } else if (id == 12.0) { roughnessFactor = 0.25+0.3*c; he = c*0.0014; } else { diffuseColor.rgb *= 0.75; roughnessFactor = 0.6+0.2*c; }
   ${RELEVO} }`;
 export const armaMat = (u, perto) => mat({ vertexColors: true, metalness: 1, roughness: 1, side: 0 }, { cru: 1, srf: 1, ef: u, perto: perto ? 0.06 : 0, extra: perto ? PERTO : SRF });
-/* cabo afinado para caber no punho fechado: só a parte que a mão cobre */
-const finas = {}; export function cabo(id) { if (finas[id]) return finas[id]; const g = itemGeo(id).clone(), p = g.attributes.position, lim = 0.0118; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z < -0.085 || z > 0.058 || r > 0.045 || r <= lim) continue; const t = Math.min(1, Math.min(z + 0.085, 0.058 - z) / 0.012), k = 1 + (Math.max(lim, lim + (r - lim) * 0.12) / r - 1) * t; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } return (finas[id] = g); }
+/* cabo afinado para caber no punho fechado: só a parte que a mão cobre. Hastes são seguradas mais para o meio: sobra cabo até o chão,
+   e o braço não precisa se esticar para apoiá-la (só em quem se vê de fora; as mãos do jogador seguem como estavam) */
+const ALTO = { lanca: 0.96, cajado: 0.96, machado: 0.84 }, finas = {}; export function cabo(id, alto) { const ch = id + (alto ? '+' : ''); if (finas[ch]) return finas[ch]; const g = itemGeo(id).clone(), p = g.attributes.position, lim = 0.0118, pe = alto && ALTO[ITEMS[id]?.wt]; if (pe) { g.computeBoundingBox(); const d = pe + g.boundingBox.min.z; if (d > 0) g.translate(0, 0, -d); g.computeBoundingBox(); } for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z < -0.085 || z > 0.058 || r > 0.045 || r <= lim) continue; const t = Math.min(1, Math.min(z + 0.085, 0.058 - z) / 0.012), k = 1 + (Math.max(lim, lim + (r - lim) * 0.12) / r - 1) * t; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } return (finas[ch] = g); }
 
 /* o Fantasma: ossos com os mesmos nomes do jogo, então toda a animação que já existe serve nele */
 export function fantasma(A, cheio) {
