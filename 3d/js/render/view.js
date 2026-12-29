@@ -8,6 +8,7 @@ import { clamp, lerp, angDiff, smooth } from '../core/util.js';
 import { Hall } from './hall.js';
 import { THEME } from './themes.js';
 import { animate, kick } from './anim.js';
+import { chegada } from './gestos.js';
 import { SOLTO, glowOf } from './items3d.js';
 import { Loot } from './loot3d.js';
 import { makeFx } from './fx.js';
@@ -85,7 +86,7 @@ export class View {
   /* na passagem, a tela escura espera quem falta: a Ópera sempre; pessoas e bichos, por até 12 s (depois disso, vultos) */
   get esperando() { if (this.inMenu || !this.sim) return false; const r = this.who().reg; if (r === this.reg) return false; const f = this.gentes(r).filter((id) => !this.tem(id)); return f.includes('opera') || (f.length > 0 && this.time - this.chegou < 12); }
   /* a arma na mão de alguém: divide brilho e transparência com o dono */
-  arma(ch, id) { const g = new THREE.Group(), m = new THREE.Mesh(cabo(id), ch.arma); m.castShadow = true; g.add(m); g.scale.setScalar(1.12); ch.bones.haR.add(g); return g; }
+  arma(ch, id) { const g = new THREE.Group(), m = new THREE.Mesh(cabo(id, true), ch.arma); m.castShadow = true; g.add(m); g.scale.setScalar(1.12); ch.bones.haR.add(g); return g; }
   anima(ch, dt, st) { if (!ch.vulto) animate(ch, dt, st); }
   /* campeão com a arma de partida na mão, para o menu */
   posto(i) { const h = HEROES[i], c = this.corpo(h.key); if (!c.vulto) this.arma(c, h.start); return c; }
@@ -134,12 +135,17 @@ export class View {
     if (Math.random() < dt * 16) this.fx.burst(1, f.x, f.y + 2.6, f.z, { c: 0xffb050, v: 0.8, up: 2.6, r: 0.4, size: 0.09, life: 2.4, grav: 0.4 });
     this.noite(dt, mode, this.portraitMode); const TT = mode === 'title' ? PALCO[this.portraitMode ? 0 : 1] : null; if (TT) this.vez = -1;
     this.mch.forEach((h, i) => {
-      const on = !TT && i === sel, e = TT && TT[i], st = { v: 0, time: t, wt: ITEMS[HEROES[i].start].wt }; h.near = on ? (h.near || 0) + 1 : 0; h.g.visible = TT ? !!e && !h.vulto : on; if (!on && !TT) h.g.rotation.y = h.gira; if (!h.g.visible) return;
+      const on = !TT && i === sel, e = TT && TT[i], st = { v: 0, time: t, wt: ITEMS[HEROES[i].start].wt, menu: true }; h.near = on ? (h.near || 0) + 1 : 0; h.g.visible = TT ? !!e && !h.vulto : on; if (!on && !TT) h.g.rotation.y = h.gira; if (!h.g.visible) return;
       if (h.nasce < 1) h.u.uGhost.value = h.nasce = Math.min(1, h.nasce + dt * 1.3); /* quem acabou de chegar surge da névoa */
       if (TT) { h.g.position.set(c.x + e[0], 0, c.z + e[1]); h.g.rotation.y = e[2]; this.anima(h, dt, st); return; }
-      if (mode === 'fim') { h.g.position.set(c.x, 0, c.z + 1.9); h.g.rotation.y = lerp(h.g.rotation.y, 0.12, Math.min(1, dt * 4)); } else { /* só o escolhido, diante da pira; quem chega dá um passo para a luz */ if (h.near === 1 && this.vez !== i) { h.g.position.z = c.z + 1.0; this.vez = i; } h.g.position.x = c.x - 1.25; h.g.position.z = lerp(h.g.position.z, c.z + 1.9, Math.min(1, dt * 6)); }
-      this.anima(h, dt, { ...st, win: mode === 'fim', cast: this.pose > 0 ? { p: 1 - this.pose + 0.2, aim: HEROES[i].q.aim } : null }); h.g.rotation.y = lerp(h.g.rotation.y, this.turn ?? 0.25, Math.min(1, dt * 8));
-    }); if (this.pose > 0) this.pose -= dt * 0.8;
+      if (mode === 'fim') { h.g.position.set(c.x, 0, c.z + 1.9); h.g.rotation.y = lerp(h.g.rotation.y, 0.12, Math.min(1, dt * 4)); this.anima(h, dt, { ...st, win: true }); return; }
+      /* só o escolhido, diante da pira. Cada um chega à luz do seu jeito (gestos.js); trocar no meio recomeça do zero no próximo */
+      const X = c.x - 1.25, Z = c.z + 1.9, y0 = this.turn ?? 0.25; if (h.vulto) { h.g.position.set(X, 0, Z); h.g.rotation.y = y0; return; }
+      if (h.near === 1 || h.ent == null) { h.ent = this.calm ? 9 : 0; h.gy = y0; st.corta = true; this.pose = 0; } else h.ent += Math.min(dt, 0.05); h.gy = lerp(h.gy, y0, Math.min(1, dt * 8));
+      if (this.pose > 0) { this.pose = 0; if (h.gz && !h.gz.g) h.gz.esp = 0; } /* tocar de novo em quem já está ali: responde com um gesto */
+      const E = chegada(h.id, h.ent, (h.che ||= {})), p = h.g.position, ax = p.x, az = p.z; p.set(X + (E ? E.x : 0), E ? E.y : 0, Z + (E ? E.z : 0)); h.g.rotation.y = h.gy + (E ? E.giro : 0); if (st.corta) h.lastRy = h.g.rotation.y;
+      if (E) { st.entra = E; const v = st.corta ? 0 : Math.hypot(p.x - ax, p.z - az) / Math.max(dt, 1e-3); h.ve = lerp(st.corta ? v : h.ve || 0, v, Math.min(1, dt * 18)); } else h.ve = lerp(h.ve || 0, 0, Math.min(1, dt * 14)); st.v = h.ve; this.anima(h, dt, st);
+    });
     if (mode === 'fim') { if (Math.random() < dt * 26) this.fx.burst(2, c.x + (Math.random() - 0.5) * 6, 0.2, c.z + 1 + (Math.random() - 0.5) * 4, { c: [0xffd070, 0xff8a30], v: 0.4, up: 2.4, size: 0.07, life: 2.6, grav: 0.35 }); this.hall.torch.intensity *= 1.35; }
     let p, l, off = [0, 0]; const port = this.portraitMode, asp = this.w / this.h;
     if (mode === 'fim') { const s = this.calm ? 0.3 : Math.sin(t * 0.22) * 0.5, d = port ? 7.6 : 6.2; p = new V3(c.x + s * 2.4, 1.35, c.z + 1.9 + d); l = new V3(c.x, 1.5, c.z + 1); off = port ? [0, 0.2] : [0.2, 0]; } else if (mode === 'select') { const h = { x: c.x - 1.25, z: c.z + 1.9 }, d = port ? 7.9 : 5.3; p = new V3(h.x - 0.45, 1.36, h.z + d); l = new V3(h.x, 1.03, h.z); off = port ? [0, 0.262] : [this.h < 480 ? 0.26 : 0.19, 0]; } else { const s = this.calm ? 0 : Math.sin(t * 0.13), d = port ? 14.5 : clamp(17 / asp + 1.5, 9.5, 15); p = new V3(c.x + s * (port ? 0.4 : 1.6), 2.7, c.z + d); l = new V3(c.x, port ? 2.9 : 2.6, c.z - 3); off = port ? [0, 0.165] : [0, 0.075]; }
