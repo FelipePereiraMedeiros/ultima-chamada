@@ -12,11 +12,15 @@ export const TW = {
   espada: { rng: 1, m: 1, crit: 0.06, d: 'Corte equilibrado: +6% de crítico, e ao defender devolve o golpe com força.' },
   machado: { rng: 1, m: 1.24, sweep: 0.6, d: 'Acerta o alvo e fere também quem mais estiver encostado em você.' },
   martelo: { rng: 1, m: 1.08, pierce: 0.35, stun3: 1, d: 'Ignora 35% da defesa; o 3º golpe seguido atordoa por 1 turno.' },
-  adaga: { rng: 1, m: 0.61, hits: 2, crit: 0.05, back: true, d: 'Dois golpes por turno. Pelas costas, sempre crítico.' },
-  arco: { rng: 5, m: 0.92, near: 0.8, opener: 1.5, d: 'Alcança 5 casas. O primeiro virote em cada alvo causa +50%; de perto, −20%.' },
-  cajado: { rng: 4, m: 0.8, skillDmg: 1.15, skillCd: 0.85, d: 'Alcança 4 casas. Habilidades: +15% de dano e recarga menor.' },
-  lanca: { rng: 2, line: true, m: 1.05, tip: 1.2, d: 'Alcança 2 casas em linha reta; na ponta, causa +20%.' },
+  adaga: { rng: 1, m: 0.585, hits: 2, crit: 0.05, back: true, d: 'Dois golpes por turno. Pelas costas, sempre crítico.' },
+  arco: { rng: 5, m: 0.74, near: 0.7, opener: 1.35, d: 'Alcança 5 casas, mas bate mais fraco. O primeiro virote em cada alvo causa +35%; colado, −30%.' },
+  cajado: { rng: 4, m: 0.7, near: 0.8, skillDmg: 1.15, skillCd: 0.85, d: 'Alcança 4 casas, mas bate mais fraco; colado, −20%. Habilidades: +15% de dano e recarga menor.' },
+  lanca: { rng: 2, line: true, m: 1.12, tip: 1.25, near: 0.92, d: 'Alcança 2 casas em linha reta: na ponta, +25%; colado, −8%.' },
+  punho: { rng: 1, m: 0.5, d: 'Soco: fraco. Ache uma arma.' },
 };
+/* aptidão: o tipo do campeão rende tudo, o segundo rende 75%, os outros metade */
+export const SEGUNDA = { criatura: 'machado', mumia: 'martelo', dracula: 'cajado', lobisomem: 'machado', sereia: 'cajado', helsing: 'espada', fantasma: 'arco', medusa: 'arco', morgana: 'adaga', noiva: 'adaga' };
+export const aptidao = (hero, wt) => { const h = HEROES[hero]; return wt === 'punho' || wt === h.wt ? 1 : wt === SEGUNDA[h.key] ? 0.75 : 0.5; };
 
 const A = (o) => ({ vg: 8, ...o });
 const W = {

@@ -3,14 +3,14 @@
    Regras inspiradas no Black Survival: dez campeões, a ilha dividida em regiões, cada ação custa tempo e vigor,
    vasculhar sorteia por etapas (armadilha, alguém escondido, item, experiência), posturas, ferimentos e regiões
    que se fecham a cada sino. Quem age é o turno: enquanto o jogador pensa, ninguém se move. */
-import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS } from './data.js';
-import { HEROES, TW, WS, HPX } from './moves.js';
+import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS, TIPOS } from './data.js';
+import { HEROES, TW, WS, HPX, aptidao } from './moves.js';
 import { GS, DX, DY, GATE, at, regionMap, beside, neighbors, pass, sight, flood } from './maps.js';
 import { rngOf, shuffled, clamp } from './util.js';
-import { goals, owned, canCraft, slotOf } from './planner.js';
+import { goals, owned, canCraft, slotOf, valor } from './planner.js';
 import { think, creature } from './foes.js';
 
-export const R_ = { first: 60, gap: 42, waves: [2, 2, 2, 2, 2, 2, 1, 1, 1], travelV: 5, travelT: 2, searchV: 3, forge: 3, relic: 3, sight: 6 };
+export const R_ = { first: 60, gap: 42, waves: [2, 2, 2, 2, 2, 2, 1, 1, 1], travelV: 5, travelT: 2, searchV: 3, forge: 2, relic: 3, sight: 6 };
 export const STACK = (id) => (ITEMS[id].t === 'arma' || ITEMS[id].t === 'armadura' ? 1 : 3);
 export const UNLOCK = { q: 1, w: 2, r: 4 };
 export const LEVELS = { facil: { dmg: 0.5, wit: 0.35 }, normal: { dmg: 0.76, wit: 0.65 }, dificil: { dmg: 1, wit: 0.95 } };
@@ -22,7 +22,7 @@ const mxpNeed = (lv) => 5 + lv * 3;
 export const abilityOf = (u, k) => { if (k === 'w') { const w = ITEMS[u.equip.arma]; return w ? WS[w.wt] : null; } const h = HEROES[u.hero]; return k === 'q' ? h.tq : h.tr; };
 
 export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() * 2 ** 31) | 0, allBots = false } = {}) {
-  const S = { ver: 3, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
+  const S = { ver: 4, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
   const R = rngOf(S);
   /* ordem da névoa: nunca parte em duas a parte habitável */
   let left = AREAS.map((_, i) => i);
@@ -33,8 +33,8 @@ export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() 
   const sim = makeSim(S), starts = shuffled(AREAS.map((_, i) => i).filter((i) => i !== 15 && !S.order.slice(0, R_.waves[0]).includes(i)), R), hs = [hero, ...shuffled(HEROES.map((_, i) => i).filter((i) => i !== hero), R)];
   hs.forEach((h, k) => { const u = sim.addChamp(h, k === 0 && !allBots, starts[k]); if (k === 0) S.me = u.id; });
   for (let i = 0; i < 16; i++) { if (i === 15) { sim.addMon('wyrm', 15); sim.addMon('troll', 15); } else for (let k = 0; k < 2; k++) sim.addMon(AREAS[i].mons[k % AREAS[i].mons.length], i); }
-  /* o recipiente mais perto de cada campeão guarda o que falta para a primeira arma: a partida começa com um objetivo ao alcance */
-  for (const u of sim.champs()) { const g = goals(u).weapon, m = regionMap(u.reg), D = flood(m, u.x, u.y), b = S.boxes.filter((q) => q.reg === u.reg && D[q.c] >= 0).sort((p, q) => D[p.c] - D[q.c]); if (g && b[0]) b[0].items.unshift(...g.raws.slice(0, 1)); if (g && g.raws[1] && b[1]) b[1].items.unshift(g.raws[1]); }
+  /* ninguém começa armado, mas o recipiente mais perto de cada campeão tem uma arma comum de tipo sorteado: serve até achar a certa */
+  const comuns = Object.values(TIPOS).map((q) => q[0]); for (const u of sim.champs()) { const m = regionMap(u.reg), D = flood(m, u.x, u.y), b = S.boxes.filter((q) => q.reg === u.reg && D[q.c] >= 0).sort((p, q) => D[p.c] - D[q.c])[0]; if (b) b.items.unshift(comuns[Math.floor(R() * comuns.length)]); }
   sim.condemn(); if (!allBots) sim.explore(sim.me()); return sim;
 }
 export const resumeMatch = (S) => makeSim(S);
@@ -51,7 +51,7 @@ function makeSim(S) {
   const base = (reg, x, y) => ({ id: S.nextId++, reg, x, y, dir: Math.floor(R() * 4), alive: true, hp: 1, fx: {}, free: 0, v: 1, hurtAt: -99, fightAt: -99, seenAt: -99, act: null });
   const freeCell = (reg, far = 0) => { const m = regionMap(reg), bl = blocks(reg), c = shuffled(m.cells, R).filter((q) => !bl.has(q)); if (!far) return c[0]; const h = here(reg).filter((u) => u.kind === 'c'); return c.find((q) => h.every((u) => Math.abs(u.x - (q % GS)) + Math.abs(u.y - ((q / GS) | 0)) >= far)) ?? c[0]; };
   function addChamp(hero, human, reg) {
-    const h = HEROES[hero], c = freeCell(reg, 4), u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'c', hero, human, name: h.s, level: 1, xp: 0, vigor: 100, kills: 0, beasts: 0, mastery: {}, mxp: {}, inv: [{ id: 'pao', n: 2 }, { id: 'cantil', n: 1 }], equip: { arma: h.start, cabeca: null, corpo: null, maos: null, pes: null, amuleto: null }, cd: { q: 0, w: 0, r: 0 }, combo: 0, opened: {}, stance: 'base', wounds: [], pin: null, memo: {}, dealt: 0, rank: 0, seen: { [reg]: 1 }, miss: 0, ai: human ? null : { aggr: rnd(0.85, 1.25), dest: -1, tgt: 0, peace: 0, box: 0, lost: {} } };
+    const h = HEROES[hero], c = freeCell(reg, 4), u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'c', hero, human, name: h.s, level: 1, xp: 0, vigor: 100, kills: 0, beasts: 0, mastery: {}, mxp: {}, inv: [{ id: 'pao', n: 2 }, { id: 'cantil', n: 1 }], equip: { arma: null, cabeca: null, corpo: null, maos: null, pes: null, amuleto: null }, cd: { q: 0, w: 0, r: 0 }, combo: 0, opened: {}, stance: 'base', wounds: [], pin: null, memo: {}, dealt: 0, rank: 0, seen: { [reg]: 1 }, miss: 0, ai: human ? null : { aggr: rnd(0.85, 1.25), dest: -1, tgt: 0, peace: 0, box: 0, lost: {} } };
     const m = regionMap(reg), d = [0, 1, 2, 3].filter((q) => Array.isArray(pass(m, u.x, u.y, q))); if (d.length) u.dir = d[Math.floor(R() * d.length)];
     u.hp = stats(u).maxHp; S.units[u.id] = u; S.champs.push(u.id); return u;
   }
@@ -69,10 +69,10 @@ function makeSim(S) {
   function stats(u) {
     if (u.kind === 'm') return { atk: u.atk, def: u.def, maxHp: u.maxHp, crit: 0.05, k: { rng: 1, m: 1 }, spd: MONS[u.mon].spd, vis: 5, thorns: 0, block: 0, stun: 0, leech: 0, haste: 0, ml: 0 };
     let c = cache.get(u); const key = u.v + '|' + u.stance + u.wounds.length; if (c && c.key === key) return c;
-    const h = HEROES[u.hero], w = u.equip.arma ? ITEMS[u.equip.arma] : null, k = w ? TW[w.wt] : { rng: 1, m: 0.8 }, f = { crit: 0, haste: 0, block: 0, stun: 0, thorns: 0, regen: 0, mist: 0, leech: 0, stride: false }; let armor = 0, hpB = 0, spd = h.spd, pieces = 0;
-    for (const s of SLOTS) { if (!u.equip[s]) continue; const it = ITEMS[u.equip[s]]; if (s !== 'arma') { pieces++; armor += it.def || 0; hpB += it.hp || 0; spd += it.spd || 0; } for (const q in f) if (it[q]) f[q] = q === 'stride' ? true : f[q] + it[q]; }
+    const h = HEROES[u.hero], w = u.equip.arma ? ITEMS[u.equip.arma] : null, k = w ? TW[w.wt] : TW.punho, f = { sangra: 0, vis: 0, passo: false, crit: 0, haste: 0, block: 0, stun: 0, thorns: 0, regen: 0, mist: 0, leech: 0, stride: false }; let armor = 0, hpB = 0, spd = h.spd, pieces = 0;
+    for (const s of SLOTS) { if (!u.equip[s]) continue; const it = ITEMS[u.equip[s]]; if (s !== 'arma') { pieces++; armor += it.def || 0; hpB += it.hp || 0; spd += it.spd || 0; } for (const q in f) if (it[q]) f[q] = q === 'stride' || q === 'passo' ? true : f[q] + it[q]; }
     if (h.passive === 'ferreiro') armor = Math.round(armor * 1.25); const ml = w ? u.mastery[w.wt] || 0 : 0;
-    c = { key, ...f, armor, pieces, full: pieces === 5, wt: w ? w.wt : null, k, ml, spd, atk: Math.round((h.atk + u.level * 2 + (w ? w.atk * (1 + ml * 0.04) : 0)) * (wound(u, 'braco') ? 0.8 : 1)), def: h.def + u.level + armor, maxHp: Math.round((h.hp + (u.level - 1) * 10 + hpB) * HPX), crit: 0.06 + f.crit + (k.crit || 0) + (h.passive === 'precisao' ? 0.1 : 0), skillDmg: k.skillDmg || 1, skillCd: (k.skillCd || 1) * (h.passive === 'arcano' ? 0.8 : 1), vis: R_.sight + (h.passive === 'precisao' ? 1 : 0) };
+    c = { key, ...f, armor, pieces, full: pieces === 5, wt: w ? w.wt : 'punho', apt: aptidao(u.hero, w ? w.wt : 'punho'), k, ml, spd, atk: Math.round((h.atk + u.level * 2 + (w ? w.atk * (1 + ml * 0.04) : 0)) * aptidao(u.hero, w ? w.wt : 'punho') * (wound(u, 'braco') ? 0.8 : 1)), def: h.def + u.level + armor, maxHp: Math.round((h.hp + (u.level - 1) * 10 + hpB) * HPX), crit: 0.06 + f.crit + (k.crit || 0) + (h.passive === 'precisao' ? 0.1 : 0), skillDmg: k.skillDmg || 1, skillCd: (k.skillCd || 1) * (h.passive === 'arcano' ? 0.8 : 1), vis: R_.sight + f.vis + (h.passive === 'precisao' ? 1 : 0) };
     cache.set(u, c); return c;
   }
   const touch = (u) => { u.v++; u.hp = Math.min(u.hp, stats(u).maxHp); };
@@ -149,10 +149,10 @@ function makeSim(S) {
   function attack(u, v) {
     if (!v || !v.alive || !reach(u, v)) return -1; const a = stats(u), k = a.k, d = gap(u, v); u.dir = dirTo(u, v); emit('swing', { u: u.id, tg: v.id, wt: a.wt, mon: u.mon }); let m = k.m; const o = {};
     if (k.near && d <= 1) m *= k.near; if (k.tip && d === 2) m *= k.tip; if (k.opener && !u.opened[v.id]) { m *= k.opener; u.opened[v.id] = 1; } u.combo = (u.combo || 0) + 1; if (k.stun3 && u.combo % 3 === 0) o.stun = 1;
-    let hits = k.hits || 1; if (a.haste && R() < a.haste) hits++; for (let i = 0; i < hits && v.alive && u.alive; i++) strike(u, v, m, i ? {} : o);
+    let hits = k.hits || 1; if (a.haste && R() < a.haste) hits++; for (let i = 0; i < hits && v.alive && u.alive; i++) strike(u, v, m, i ? {} : { ...o, bleed: a.sangra && R() < a.sangra ? 3 : 0 });
     if (k.sweep) for (const q of foes(u)) if (q !== v && u.alive && gap(u, q) <= 1) strike(u, q, m * k.sweep); if (u.kind === 'c') master(u); return 1;
   }
-  function master(u) { const wt = stats(u).wt; if (!wt) return; const l = u.mastery[wt] || 0; if (l >= 10) return; u.mxp[wt] = (u.mxp[wt] || 0) + 1; if (u.mxp[wt] >= mxpNeed(l)) { u.mxp[wt] = 0; u.mastery[wt] = l + 1; u.v++; } }
+  function master(u) { const wt = stats(u).wt; if (wt === 'punho') return; const l = u.mastery[wt] || 0; if (l >= 10) return; u.mxp[wt] = (u.mxp[wt] || 0) + 1; if (u.mxp[wt] >= mxpNeed(l)) { u.mxp[wt] = 0; u.mastery[wt] = l + 1; u.v++; } }
   const lane = (u, r) => { const o = [], m = regionMap(u.reg); let x = u.x, y = u.y; for (let i = 0; i < r; i++) { const n = pass(m, x, y, u.dir); if (!Array.isArray(n)) break; [x, y] = n; o.push(n); } return o; };
   /* casas atingidas por uma habilidade, dado o alvo (se houver) */
   function shape(u, ab, tg) { if (ab.at === 'eu') return []; const f = foes(u); if (ab.at === 'volta') return f.filter((v) => gap(u, v) <= ab.r); if (ab.at === 'leque') return f.filter((v) => front(u, v) && gap(u, v) <= ab.r); if (ab.at === 'linha') { const l = lane(u, ab.r); return f.filter((v) => l.some(([x, y]) => x === v.x && y === v.y)); } if (ab.at === 'area') return tg ? here(u.reg).filter((v) => v !== u && (u.kind === 'c' || v.kind === 'c') && gap(v, tg) <= 1 && sight(regionMap(u.reg), tg.x, tg.y, v.x, v.y, 3)) : []; return tg ? [tg] : []; }
@@ -179,7 +179,7 @@ function makeSim(S) {
 
   /* ---------- andar ---------- */
   /* sem ninguém acordado à vista, a passada é larga: duas casas valem um turno. A primeira sai de graça (larga), a segunda paga */
-  const larga = (u) => { if (u.kind !== 'c' || u.meio || u.stance === 'furtiva' || on(u, 'slow') || S.areas[u.reg] === 2 || foes(u).some((v) => !v.z)) { u.meio = 0; return false; } u.meio = 1; return true; };
+  const larga = (u) => { if (u.kind !== 'c' || u.meio || u.stance === 'furtiva' || on(u, 'slow') || S.areas[u.reg] === 2 || foes(u).some((v) => !v.z && !(stats(u).passo && gap(u, v) > 3))) { u.meio = 0; return false; } u.meio = 1; return true; };
   function step(u, d) {
     const m = regionMap(u.reg), n = pass(m, u.x, u.y, d); if (n == null) return -1; if (n === 'porta') return travel(u, d); if (unitAt(u.reg, n[0], n[1])) return -1;
     const ox = u.x, oy = u.y; u.x = n[0]; u.y = n[1]; if (!u.human) u.dir = d; u.moved = S.t; if (u.kind === 'c') { if (u.stance === 'furtiva') spend(u, 1); else if (wound(u, 'perna')) spend(u, 1); } emit('step', { u: u.id, x: ox, y: oy });
@@ -196,13 +196,15 @@ function makeSim(S) {
   /* ---------- itens, busca e forja ---------- */
   const worth = (u, id) => { const it = ITEMS[id]; return (goals(u).want.includes(id) ? 10 : 0) + it.r * 3 + (it.t === 'material' ? 0 : 1); };
   const count = (u, id) => { let n = 0; for (const s of u.inv) if (s.id === id) n += s.n; return n; };
+  /* vai direto para a mão o que rende mais, sem trocar o tipo do campeão por outro */
+  const melhor = (u, id) => { const e = u.equip.arma; return !e || (valor(u, id) > valor(u, e) && (!u.human || aptidao(u.hero, ITEMS[id].wt) >= aptidao(u.hero, ITEMS[e].wt))); };
   function give(u, id, quiet) {
-    const it = ITEMS[id], sl = slotOf(it); if (sl && !quiet) { const e = u.equip[sl]; const fits = sl !== 'arma' || !e || (ITEMS[e].wt === it.wt); if ((!e || ITEMS[e].r < it.r) && fits) { u.equip[sl] = id; touch(u); if (e) give(u, e, true); return true; } }
+    const it = ITEMS[id], sl = slotOf(it); if (sl && !quiet) { const e = u.equip[sl]; if (sl === 'arma' ? melhor(u, id) : !e || ITEMS[e].r < it.r) { u.equip[sl] = id; touch(u); if (e) give(u, e, true); return true; } }
     for (const s of u.inv) if (s.id === id && s.n < STACK(id)) { s.n++; u.v++; return true; }
     if (u.inv.length >= INV_CAP) { if (u.human) return false; let w = -1, ws = 1e9; u.inv.forEach((s, i) => { const q = worth(u, s.id) + (ITEMS[s.id].t === 'consumivel' ? 5 : 0); if (q < ws) { ws = q; w = i; } }); if (ws >= worth(u, id)) return false; u.inv.splice(w, 1); }
     u.inv.push({ id, n: 1 }); u.v++; return true;
   }
-  const fits = (u, id) => u.inv.length < INV_CAP || u.inv.some((s) => s.id === id && s.n < STACK(id)) || (() => { const it = ITEMS[id], sl = slotOf(it), e = sl && u.equip[sl]; return !!sl && (!e || (ITEMS[e].r < it.r && (sl !== 'arma' || ITEMS[e].wt === it.wt))); })();
+  const fits = (u, id) => u.inv.length < INV_CAP || u.inv.some((s) => s.id === id && s.n < STACK(id)) || (() => { const it = ITEMS[id], sl = slotOf(it), e = sl && u.equip[sl]; return !!sl && (!e || (sl === 'arma' ? melhor(u, id) : ITEMS[e].r < it.r)); })();
   function take(u, id) { const i = u.inv.findIndex((s) => s.id === id); if (i >= 0) { if (--u.inv[i].n <= 0) u.inv.splice(i, 1); u.v++; return true; } for (const s of SLOTS) if (u.equip[s] === id) { u.equip[s] = null; touch(u); return true; } return false; }
   const boxAt = (u) => { const c = at(u.x, u.y); return S.boxes.find((b) => b.reg === u.reg && b.c === c && b.k === 'reliquia') || S.boxes.find((b) => b.reg === u.reg && b.c === c && b.k === 'espolio' && b.items.length) || S.boxes.find((b) => b.reg === u.reg && b.c === c && (!b.open || b.items.length)) || null; };
   const sought = (u) => (S.done[u.reg] || '').includes(String.fromCharCode(200 + at(u.x, u.y)));
@@ -221,7 +223,7 @@ function makeSim(S) {
   function loot(u, b) { const w = goals(u).want.slice(), got = [], rest = [], first = !b.open; b.open = true; if (first && has(u, 'saqueador') && R() < 0.25 && S.floor[b.reg].length) b.items.push(S.floor[b.reg].pop()); for (const id of b.items.slice().sort((p, q) => worth(u, q) - worth(u, p))) (give(u, id) ? got : rest).push(id); b.items = rest; if (first) gainXp(u, b.k === 'reliquia' ? 40 : 9); emit('loot', { u: u.id, items: got, want: w, full: rest.length > 0 }); if ((b.k === 'espolio' || b.k === 'reliquia') && !rest.length) S.boxes.splice(S.boxes.indexOf(b), 1); emit('box', { reg: b.reg }); }
   const forgeT = (u) => (has(u, 'ferreiro') || AREAS[u.reg].forge ? 1 : R_.forge);
   function craft(u, ri) { const r = RECIPES[ri]; if (!r || !canCraft(owned(u), r)) return -1; const n = forgeT(u); u.act = { k: 'forja', ri, end: S.t + n }; emit('act', { u: u.id, k: 'forja' }); return n; }
-  function crafted(u, ri) { const r = RECIPES[ri]; if (!canCraft(owned(u), r)) return; r.ins.forEach((id) => take(u, id)); const it = ITEMS[r.out], sl = slotOf(it); if (sl) { const e = u.equip[sl]; if (sl === 'arma' ? !e || ITEMS[e].wt === it.wt || ITEMS[e].r < it.r : !e || ITEMS[e].r <= it.r) { u.equip[sl] = it.id; touch(u); if (e) give(u, e, true); } else if (!give(u, it.id, true)) drop(u, [it.id], 'Sobra'); } else if (!give(u, it.id)) drop(u, [it.id], 'Sobra'); if (u.pin === r.out) u.pin = null; gainXp(u, 12 + it.r * 12); emit('craft', { u: u.id, id: r.out }); if (it.r === 4) log(0, `${u.name} forjou ${it.n}.`, 'relic'); }
+  function crafted(u, ri) { const r = RECIPES[ri]; if (!canCraft(owned(u), r)) return; r.ins.forEach((id) => take(u, id)); const it = ITEMS[r.out], sl = slotOf(it); if (sl) { const e = u.equip[sl]; if (sl === 'arma' ? melhor(u, it.id) : !e || ITEMS[e].r <= it.r) { u.equip[sl] = it.id; touch(u); if (e) give(u, e, true); } else if (!give(u, it.id, true)) drop(u, [it.id], 'Sobra'); } else if (!give(u, it.id)) drop(u, [it.id], 'Sobra'); if (u.pin === r.out) u.pin = null; gainXp(u, 12 + it.r * 12); emit('craft', { u: u.id, id: r.out }); if (it.r === 4) log(0, `${u.name} forjou ${it.n}.`, 'relic'); }
   function use(u, i, tg) {
     const s = u.inv[i]; if (!s) return -1; const it = ITEMS[s.id];
     if (it.t === 'consumivel') { const st = stats(u); if (u.hp >= st.maxHp && (!it.vigor || u.vigor >= 100) && !u.wounds.length) return -1; const k = has(u, 'herbalista') ? 1.4 : 1; take(u, s.id); if (it.hp) heal(u, it.hp * HPX * k); if (it.vigor) u.vigor = Math.min(100, u.vigor + it.vigor * k); if (it.r >= 1 && u.wounds.length) { u.wounds.shift(); u.v++; } emit('eat', { u: u.id, id: it.id }); return 1; }
@@ -241,7 +243,7 @@ function makeSim(S) {
     if (S.final) { log(0, 'A última região foi tomada. Só resta lutar.', 'mist'); S.tollAt = 1e9; S.boxes = S.boxes.filter((b) => b.k !== 'reliquia'); S.relic = null; return; }
     condemn(); const nx = S.areas.map((a, i) => (a === 1 ? AREAS[i].n : null)).filter(Boolean); log(0, S.final ? `O sino tocou. ${nx[0]} é a última região, e será a próxima.` : `O sino tocou. Próximas a cair: ${nx.join(' e ')}.`, 'mist'); S.tollAt = S.t + R_.gap;
     const open = S.areas.map((a, i) => (a === 0 ? i : -1)).filter((i) => i >= 0); S.boxes = S.boxes.filter((b) => b.k !== 'reliquia'); S.relic = null;
-    if (open.length) { const i = open[Math.floor(R() * open.length)], late = S.wave >= 3, items = late ? ['estelar', R() < 0.4 ? 'escama' : 'pocao_cura'] : shuffled(['talisma', 'lente', 'amalgama', 'linho_bento'], R).slice(0, 2).concat('pocao_cura'), c = freeCell(i, 3); S.boxes.push({ id: S.nextId++, k: 'reliquia', reg: i, c, d: 0, items, open: false }); S.relic = { reg: i, c }; log(0, `Uma relíquia surgiu: ${AREAS[i].n}.`, 'relic'); emit('box', { reg: i }); }
+    if (open.length) { const i = open[Math.floor(R() * open.length)], late = S.wave >= 3, items = late ? ['estelar', R() < 0.4 ? 'escama' : 'pocao_cura'] : shuffled(['prata', 'runa', 'essencia', 'pena'], R).slice(0, 2).concat('pocao_cura'), c = freeCell(i, 3); S.boxes.push({ id: S.nextId++, k: 'reliquia', reg: i, c, d: 0, items, open: false }); S.relic = { reg: i, c }; log(0, `Uma relíquia surgiu: ${AREAS[i].n}.`, 'relic'); emit('box', { reg: i }); }
     for (const i of open) { const n = here(i).filter((u) => u.kind === 'm').length; if (n < 2 && i !== 15) addMon(AREAS[i].mons[Math.floor(R() * AREAS[i].mons.length)], i, S.wave > 2 && R() < 0.25); }
   }
 

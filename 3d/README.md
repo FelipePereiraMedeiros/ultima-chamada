@@ -105,3 +105,12 @@ As criaturas usam o mesmo formato e o mesmo material dos campeões (`FERAS` em `
 - Correr (`rumo` em ui.js, `G.corre` em main.js, tecla H): baú visto, depois canto não visto, depois região com o material que falta.
 - Forja em bancada (`banca` em ui.js): toda receita é a soma de duas coisas; tocar ou arrastar. As receitas não mudaram.
 - Medido em 60 partidas sem tela, antes e depois: primeira forja no turno 53 → 7; tempo de vida em vazios de mais de 8 turnos 58% → 33%; inimigo à vista 26% → 41%; partida mediana 328 → 243 turnos.
+
+## Armas, aptidão e movimento (29/12)
+
+- Ninguém começa armado: soco (`punho` em moves.js). O recipiente mais perto de cada campeão tem uma arma comum de tipo sorteado.
+- Aptidão (`aptidao`, `SEGUNDA` em moves.js): 100% com o tipo do campeão, 75% com o segundo, 50% com os outros.
+- Alcance: curto 1 casa, lança 2, cetro 4, besta 5; quem atira bate mais fraco e pior ainda colado.
+- 91 receitas em vez de 107, sem componentes. Metal dá dano, osso faz sangrar, cristal e ectoplasma roubam vida (`TIPOS` e `FAMILIA` em data.js). Rara em uma junção, épica em duas.
+- `node tests/armas.mjs 300` mede vitória por alcance, aptidão, forjas e peças vestidas.
+- Movimento (anim.js e view.js): deslocamento com inércia, altura do quadril tirada da perna de apoio (`pisa`), olhar e ombros antes do corpo (`look`), postura de guarda (`alerta`). `tests/movimento.html?k=dracula&seq=passo|guarda|golpe|soco&n=9` mostra em quadros.

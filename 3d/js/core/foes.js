@@ -61,11 +61,11 @@ export function think(A, u) {
   const m = regionMap(u.reg), b0 = A.boxAt(u); if (b0 && (b0.k !== 'espolio' || (ai.skip || 0) !== b0.id)) { if (b0.k === 'espolio') ai.skip = b0.id; const k = b0.open && b0.k !== 'espolio' && ai.took === b0.id ? -1 : A.search(u); ai.took = b0.id; if (k > 0) return k; }
   const F = flood(m, u.x, u.y); let bx = null, bs = 1e9; for (const b of S.boxes) { if (b.reg !== u.reg || (b.open && b.k !== 'espolio') || (b.k === 'espolio' && ai.skip === b.id)) continue; const d = F[b.c] - (b.k === 'reliquia' ? 9 : 0); if (F[b.c] >= 0 && d < bs) { bs = d; bx = b; } }
   if (S.relic && S.relic.reg !== u.reg && neighbors(u.reg).includes(S.relic.reg) && hp > 0.6 && ai.dest < 0) ai.dest = S.relic.reg;
-  const has = AREAS[u.reg].loot.some(([id]) => g.want.includes(id));
-  if (bx && ai.dest < 0 && (has || bs < 7 || S.t < 25)) { const k = go(A, u, ...xy(bx.c)); if (k > 0) return k; }
+  const has = g.ideal && u.equip.arma ? AREAS[u.reg].loot.some(([id]) => g.ideal.raws.includes(id)) || S.t < 8 : AREAS[u.reg].loot.some(([id]) => g.want.includes(id));
+  if (bx && ai.dest < 0 && (has || bs < (g.ideal ? 3 : 6) || S.t < 8)) { const k = go(A, u, ...xy(bx.c)); if (k > 0) return k; }
   if (S.floor[u.reg].length > 2 && has && !A.sought(u) && u.vigor > 45 && R() < 0.22) { const k = A.search(u); if (k > 0) return k; }
   if (ai.dest < 0 || ai.dest === u.reg || S.areas[ai.dest] !== 0) {
-    let best = -1, q = -1e9; ai.lost[u.reg] = S.t; for (let i = 0; i < 16; i++) { if (i === u.reg || S.areas[i] !== 0) continue; const dd = Math.abs((i % 4) - (u.reg % 4)) + Math.abs((i >> 2) - (u.reg >> 2)), w = AREAS[i].loot.reduce((s, [id]) => s + (g.want.includes(id) ? 1 : 0), 0), s = w * 3 - dd * 2.2 - (ai.lost[i] && S.t - ai.lost[i] < 90 ? 6 : 0) - (i === 15 && u.level < 9 ? 12 : 0) + R() * 2 + (i === S.order[15] ? S.wave * 0.7 : 0); if (s > q) { q = s; best = i; } }
+    let best = -1, q = -1e9; ai.lost[u.reg] = S.t; for (let i = 0; i < 16; i++) { if (i === u.reg || S.areas[i] !== 0) continue; const dd = Math.abs((i % 4) - (u.reg % 4)) + Math.abs((i >> 2) - (u.reg >> 2)), w = AREAS[i].loot.reduce((s, [id]) => s + (g.want.includes(id) ? 1 : 0), 0), s = Math.min(w, 4) * 2.4 + (g.ideal && AREAS[i].loot.some(([id]) => g.ideal.raws.includes(id)) ? 9 : 0) - dd * 2.2 - (ai.lost[i] && S.t - ai.lost[i] < 90 ? 6 : 0) - (i === 15 && u.level < 9 ? 12 : 0) + R() * 2 + (i === S.order[15] ? S.wave * 0.7 : 0); if (s > q) { q = s; best = i; } }
     ai.dest = best;
   }
   if (ai.dest >= 0) { const r = route(A, u.reg, (i) => i === ai.dest); if (r) { const k = leave(A, u, r.first); if (k > 0) return k; } else ai.dest = -1; }

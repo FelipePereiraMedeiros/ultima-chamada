@@ -19,7 +19,7 @@ const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); 
 const coarse = matchMedia('(pointer: coarse)').matches, cfg = { hero: 0, level: 'normal', vol: 0.7, qual: coarse ? 'media' : 'alta', seen: {}, rec: {}, ...(store.get(CFG) || {}) }; if (!QUALITY[cfg.qual]) cfg.qual = 'media';
 const q = new URLSearchParams(location.search); if (q.get('q')) cfg.qual = q.get('q');
 
-let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, serie = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 3) saved = null;
+let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, serie = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 4) saved = null;
 const WHY = { atacar: 'Ninguém ao alcance à sua frente.', habil: 'Ninguém ao alcance desta habilidade.', vasculhar: 'Esta casa já foi vasculhada.', descansar: 'Não dá para descansar na névoa.', usar: 'Não dá para usar isso agora.', forjar: 'Faltam materiais.' };
 const G = {
   cfg, sim: () => sim, me: () => sim && sim.me(), view: () => view, icons: () => ICONES, inMatch: () => screen === 'hud', playing: () => screen === 'hud' && intro <= 0 && !view.esperando && !ui.modal && G.me().alive && !sim.S.over, saveCfg: () => store.set(CFG, cfg), saved: () => !!saved, reload: () => { persist(); location.reload(); },
@@ -71,7 +71,7 @@ function finish() { const u = G.me(); if (!counted) { counted = true; saved = nu
 
 const S_me = () => sim.S.me, FLOOR_ = ['areia', 'pedra', 'grama', 'pedra', 'terra', 'grama', 'grama', 'terra', 'terra', 'pedra', 'pedra', 'grama', 'terra', 'madeira', 'areia', 'pedra'];
 let sceneReg = -1;
-const SW = { espada: 'swing', adaga: 'swing', lanca: 'swing', machado: 'heavy', martelo: 'heavy', arco: 'shoot', cajado: 'magic' }, BM = { raio: 'zap', pedra: 'boom', fogo: 'boom', lustre: 'boom', eclipse: 'mist', aranha: 'magic', espectro: 'magic' };
+const SW = { punho: 'swing', espada: 'swing', adaga: 'swing', lanca: 'swing', machado: 'heavy', martelo: 'heavy', arco: 'shoot', cajado: 'magic' }, BM = { raio: 'zap', pedra: 'boom', fogo: 'boom', lustre: 'boom', eclipse: 'mist', aranha: 'magic', espectro: 'magic' };
 function sound(e, u, vis) {
   if (e.u && !u) return;
   const me = G.me(), mine = u === me, w = sim.U(view.watch), d = u && !mine ? (u.reg === w.reg ? Math.hypot(u.x - w.x, u.y - w.y) * 3.2 : 40) : 0, P = (n) => audio.play(n, d);
