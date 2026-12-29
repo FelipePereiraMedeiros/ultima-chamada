@@ -1,9 +1,10 @@
 """oficina dos campeões: corpo do MakeHuman (CC0), roupa simulada, rosto esculpido, fios em cartões, tudo assado numa textura só"""
-import sys, os, json, math, time; sys.path.insert(0,'/home/claude/realista/gente')
+import sys, os, json, math, time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh, numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from corpo import *
+SAIDA=os.environ.get('SAIDA','/home/claude/gente_saida')+'/'  # malha crua aqui, arquivos cheios em SAIDA/c; depois pacotes.py
 S=np.sin; C=np.cos; pi=np.pi; T0=time.time(); RES=int(os.environ.get('RES','2048')); RAP=int(os.environ.get('RAPIDO','0'))
 bpy.ops.wm.read_factory_settings(use_empty=True); O=bpy.data.objects; sc=bpy.context.scene
 def diz(*a): print(*a,f'[{time.time()-T0:.0f}s]',flush=True)
@@ -184,13 +185,14 @@ def _cinza(no,L,k): n=no('ShaderNodeCombineColor'); [L.new(k,n.inputs[i]) for i 
 def pinta(o,cor,rug=.6):
     n=len(o.data.vertices); a=o.data.attributes.get('cor') or o.data.attributes.new('cor','FLOAT_COLOR','POINT'); c=np.ones((n,4),np.float32); c[:,:3]=np.clip(cor,0,1); a.data.foreach_set('color',c.ravel()); b=o.data.attributes.get('rug') or o.data.attributes.new('rug','FLOAT','POINT'); b.data.foreach_set('value',np.broadcast_to(np.asarray(rug,np.float32),(n,)).copy()); return o
 PARTES=[]
-def parte(o,tris,esc=1.,peso='corpo',ray=(.004,.009),mats=None,det='caixa'):
+def parte(o,tris,esc=1.,peso='corpo',ray=(.004,.009),mats=None,det='caixa',alto=(),leve=None):
+    """alto: objetos que só entram no assado, por cima de o (subpelo, costura miúda). leve: fração de triângulos que a malha do celular guarda desta peça (olho, boca)"""
     if mats:
         for i,m in enumerate(mats):
             m=MATS[m][0]
             if i<len(o.data.materials): o.data.materials[i]=m
             else: o.data.materials.append(m)
-    PARTES.append(dict(o=o,t=tris,e=esc,p=peso,r=ray,det=det)); return o
+    PARTES.append(dict(o=o,t=tris,e=esc,p=peso,r=ray,det=det,x=list(alto),lv=leve)); return o
 def faixas(o,f):
     """índice de material por face: f(centros, uv médio) -> int"""
     me=o.data; n=len(me.polygons); c=np.empty(n*3); me.polygons.foreach_get('center',c); uv=None
@@ -353,7 +355,7 @@ def assa(c,det_m=1.):
     for k,am in (('nor',1),('cor',1),('rug',1)):
         sc.cycles.samples=am
         for m,ec,er,out,alv in MATS.values(): alv.image=I[k]; m.node_tree.nodes.active=alv; alv.select=True; m.node_tree.links.new((er if k=='rug' else ec).outputs[0],out.inputs[0])
-        for P_ in PARTES: b.cage_extrusion,b.max_ray_distance=P_['r']; P_['o'].hide_render=P_['l'].hide_render=False; sel([P_['o'],P_['l']]); bpy.context.view_layer.objects.active=P_['l']; bpy.ops.object.bake(type='NORMAL' if k=='nor' else 'EMIT'); P_['o'].hide_render=P_['l'].hide_render=True
+        for P_ in PARTES: b.cage_extrusion,b.max_ray_distance=P_['r']; [setattr(h,'hide_render',False) for h in (P_['o'],P_['l'],*P_['x'])]; sel([P_['o'],P_['l'],*P_['x']]); bpy.context.view_layer.objects.active=P_['l']; bpy.ops.object.bake(type='NORMAL' if k=='nor' else 'EMIT'); [setattr(h,'hide_render',True) for h in (P_['o'],P_['l'],*P_['x'])]
         diz('assado',k)
     def ler(i): a=np.empty(RES*RES*4,np.float32); i.pixels.foreach_get(a); return a.reshape(RES,RES,4)[...,:3]
     import cv2; a,n,r=ler(I['cor']),ler(I['nor']),ler(I['rug'])[...,0]; nn=n*2-1; ruim=(nn[...,2]<.3)|(np.abs(np.linalg.norm(nn,axis=2)-1)>.15); ok=(~ruim).astype(np.float32); bl=cv2.GaussianBlur(n*ok[...,None],(0,0),4); w=cv2.GaussianBlur(ok,(0,0),4)[...,None]; n=np.where(ruim[...,None],np.where(w>1e-3,bl/np.maximum(w,1e-3),[.5,.5,1]),n)
@@ -362,14 +364,14 @@ def assa(c,det_m=1.):
     srgb=lambda x:np.where(x<.0031308,x*12.92,1.055*np.maximum(x,1e-6)**(1/2.4)-.055); a=srgb(np.clip(a,0,1)); y0=int(RES*.985); W_=RES/32
     for k,(c0,c1,rr,mt) in enumerate(RAMPAS):
         x0,x1=int(k*W_),int((k+1)*W_); t=np.clip((np.arange(x0,x1)+.5-x0)/W_*1.19-.095,0,1)[None,:,None]; a[y0:,x0:x1]=srgb(np.array(c0)*(1-t)+np.array(c1)*t); r[y0:,x0:x1]=(1-rr*.5) if mt else rr*.5; n[y0:,x0:x1]=[.5,.5,1]
-    D='/home/claude/real/real3d/c/'; os.makedirs(D,exist_ok=True); from PIL import Image; u8=lambda x:(np.clip(x[::-1],0,1)*255+.5).astype(np.uint8)
+    D=SAIDA+'c/'; os.makedirs(D,exist_ok=True); from PIL import Image; u8=lambda x:(np.clip(x[::-1],0,1)*255+.5).astype(np.uint8)
     Image.fromarray(u8(a)).save(D+c.nome+'_c.webp',quality=84,method=5); Image.fromarray(u8(np.dstack([n[...,0],n[...,1],r]))).save(D+c.nome+'_n.webp',quality=86,method=5); grava(c); diz('pronto',c.nome,os.path.getsize(D+c.nome+'_c.webp')//1024,os.path.getsize(D+c.nome+'_n.webp')//1024,'KB')
 def _nv(me,n='nv'):
     a=me.attributes.get(n); r=np.zeros(len(me.vertices)*3,np.float32)
     if a: a.data.foreach_get('vector',r)
     return r.reshape(-1,3)
 def grava(c):
-    pe=Pesos(c); X=[];N=[];U=[];Dt=[];Id=[];W=[];tri=[]; base=0
+    pe=Pesos(c); X=[];N=[];U=[];Dt=[];Id=[];W=[];tri=[]; base=0; guarda=[]
     for P_ in PARTES:
         l=P_['l']; me=l.data; nv_=_nv(me); ox_=_nv(me,'ox'); vi=[]; me.calc_loop_triangles(); ua=me.uv_layers['atlas'].data; ud=me.uv_layers['det'].data; ln=me.corner_normals; mp={}; x=[];n_=[];u_=[];d_=[];i_=[]
         for t in me.loop_triangles:
@@ -379,9 +381,9 @@ def grava(c):
                 if i is None: i=mp[k]=len(x); x.append(tuple(me.vertices[v].co)); vi.append(v); n_.append(tuple(n)); u_.append(tuple(a)); d_.append(tuple(d)); i_.append(mid)
                 T.append(i+base)
             tri.append(T)
-        base+=len(x); x=np.array(x);n_=np.array(n_); nn=nv_[vi]; ok=np.linalg.norm(nn,axis=1)>.3; xo=ox_[vi]; W.append(pe(P_['p'],np.where((np.linalg.norm(xo,axis=1)>.4)[:,None],xo,x),np.where(ok[:,None],nn/(np.linalg.norm(nn,axis=1)[:,None]+1e-9),n_))); X.append(x);N.append(n_);U.append(u_);Dt.append(d_);Id.append(i_)
+        guarda+=[P_['lv'] or 0]*len(me.loop_triangles); base+=len(x); x=np.array(x);n_=np.array(n_); nn=nv_[vi]; ok=np.linalg.norm(nn,axis=1)>.3; xo=ox_[vi]; W.append(pe(P_['p'],np.where((np.linalg.norm(xo,axis=1)>.4)[:,None],xo,x),np.where(ok[:,None],nn/(np.linalg.norm(nn,axis=1)[:,None]+1e-9),n_))); X.append(x);N.append(n_);U.append(u_);Dt.append(d_);Id.append(i_)
     X=np.concatenate(X);N=np.concatenate(N);U=np.concatenate(U);Dt=np.concatenate(Dt);Id=np.concatenate(Id);W=np.concatenate(W);tri=np.array(tri)
-    ALFA={7,8,14,15}; ta=np.isin(Id[tri[:,0]],list(ALFA)); fixo=tri[ta]; tri=tri[~ta]
+    ALFA={7,8,14,15}; ta=np.isin(Id[tri[:,0]],list(ALFA)); fixo=tri[ta]; tri=tri[~ta]; guarda=np.array(guarda)[~ta]; ordg=np.argsort(guarda,kind='stable'); tri=tri[ordg]; guarda=guarda[ordg]; gu=[[float(v),int((guarda==v).sum())*3] for v in np.unique(guarda)]
     # oclusão por vértice contra o próprio corpo
     bt=BVHTree.FromPolygons([tuple(v) for v in X],[tuple(t) for t in tri]); rg=np.random.default_rng(1); rd=rg.normal(size=(20,3)); rd/=np.linalg.norm(rd,axis=1)[:,None]; ch={}; ao=np.ones(len(X))
     for i in range(len(X)):
@@ -406,6 +408,6 @@ def grava(c):
     for s in 'RL': B_['ua'+s]=J('upperarm01.'+s);B_['fa'+s]=J('lowerarm01.'+s);B_['ha'+s]=J('wrist.'+s);B_['ul'+s]=J('upperleg01.'+s);B_['ll'+s]=J('lowerleg01.'+s)
     for n,v in dict(cA=[0,1.40,-.14],cB=[0,.98,-.24],cC=[0,.56,-.30],xA=[0,.95,-.12],xB=[0,.8,-.4],xC=[0,.7,-.7]).items(): B_[n]=[a*e for a in v]
     if hasattr(c,'ossos'): B_=c.ossos
-    z=lambda p:[round(float(p[0]),4),round(float(p[2]),4),round(float(-p[1]),4)]; D='/home/claude/realista/gente/saida/'; os.makedirs(D,exist_ok=True)
-    np.savez(D+c.nome+'.npz',p=Y,n=M,ao=np.clip(ao,0,1),id=Id,uv=uv,det=Dt,tri=tri,fio=ft,si=od,sw=q); json.dump(dict(ossos=[[n,*[round(float(a),4) for a in B_[n]]] for n in NOMES],cabo=z(c.cabo),eixo=z(c.eixo),alt=round(float(c.alt),3),meio=meio*3,pouco=pouco*3,**getattr(c,'extra',{})),open(D+c.nome+'.json','w')); diz('malha',nv,'v',len(tri),'+',len(ft),'tri')
-    raw=open(D+c.nome+'.raw','wb'); [raw.write(a) for a in (np.array([nv,len(tri)*3,len(ft)*3],'<u4').tobytes(),Y.astype('<f4').tobytes(),M.astype('<f4').tobytes(),np.clip(ao,0,1).astype('<f4').tobytes(),Id.astype('<f4').tobytes(),uv.astype('<f4').tobytes(),Dt.astype('<f4').tobytes(),tri.astype('<u4').tobytes(),ft.astype('<u4').tobytes(),od.astype('u1').tobytes(),q.astype('u1').tobytes())]; raw.close(); os.system(f'node /home/claude/realista/gente/compacta.mjs {c.nome}')
+    z=lambda p:[round(float(p[0]),4),round(float(p[2]),4),round(float(-p[1]),4)]; D=SAIDA; os.makedirs(D,exist_ok=True)
+    np.savez(D+c.nome+'.npz',p=Y,n=M,ao=np.clip(ao,0,1),id=Id,uv=uv,det=Dt,tri=tri,fio=ft,si=od,sw=q); json.dump(dict(ossos=[[n,*[round(float(a),4) for a in B_[n]]] for n in NOMES],cabo=z(c.cabo),eixo=z(c.eixo),alt=round(float(c.alt),3),meio=meio*3,pouco=pouco*3,guarda=gu,**getattr(c,'extra',{})),open(D+c.nome+'.json','w')); diz('malha',nv,'v',len(tri),'+',len(ft),'tri')
+    raw=open(D+c.nome+'.raw','wb'); [raw.write(a) for a in (np.array([nv,len(tri)*3,len(ft)*3],'<u4').tobytes(),Y.astype('<f4').tobytes(),M.astype('<f4').tobytes(),np.clip(ao,0,1).astype('<f4').tobytes(),Id.astype('<f4').tobytes(),uv.astype('<f4').tobytes(),Dt.astype('<f4').tobytes(),tri.astype('<u4').tobytes(),ft.astype('<u4').tobytes(),od.astype('u1').tobytes(),q.astype('u1').tobytes())]; raw.close(); os.system(f'SAIDA={SAIDA} node {os.path.dirname(os.path.abspath(__file__))}/compacta.mjs {c.nome}')
