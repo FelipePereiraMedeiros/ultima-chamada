@@ -31,7 +31,7 @@ export const dome = (r, n = 12, m = 6, a = Math.PI / 2) => keep(`d${r},${n},${m}
 export const tor = (R, r, n = 16, m = 6, arc = Math.PI * 2) => keep(`t${R},${r},${n},${m},${arc}`, () => new THREE.TorusGeometry(R, r, m, n, arc));
 /* perfil descrito de cima para baixo é invertido, para a face ficar sempre para fora */
 export const lathe = (pts, n = 12) => keep('l' + JSON.stringify(pts) + n, () => new THREE.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? pts.slice().reverse() : pts).map((p) => new THREE.Vector2(p[0], p[1])), n));
-export const gem = (r, h, n = 5) => keep(`g${r},${h},${n}`, () => { const a = [], up = h * 0.72, dn = -h * 0.28; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2832, u = ((i + 1) / n) * 6.2832, p = [Math.sin(t) * r, 0, Math.cos(t) * r], q = [Math.sin(u) * r, 0, Math.cos(u) * r]; a.push(...p, ...q, 0, up, 0, ...q, ...p, 0, dn, 0); } return raw(a); });
+export const gem = (r, h, n = 5) => keep(`g${r},${h},${n}`, () => { const a = [], up = h * 0.72, dn = -h * 0.28; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2832, u = ((i + 1) / n) * 6.2832, p = [Math.sin(t) * r, 0, Math.cos(t) * r], q = [Math.sin(u) * r, 0, Math.cos(u) * r]; a.push(...p, ...q, 0, up, 0, ...q, ...p, 0, dn, 0); } const g = raw(a); g.userData.gema = r >= 0.1; return g; });
 /* rocha: planos de quebra grandes, lascas médias e um pouco de desgaste; varia com a semente */
 export const rock = (seed = 1, d = 1) => keep(`rr${seed},${d}`, () => {
   const g = new THREE.IcosahedronGeometry(1, d > 1 ? 7 : 4), p = g.attributes.position, rr = (i) => { const v = Math.sin(seed * 71.3 + i * 47.3) * 43758.5453; return v - Math.floor(v); }, pl = [], key = new Map(), P = [], idx = [], v = new V(), w = (x, y, z, f, s) => Math.sin(x * f + s) * Math.cos(y * f * 1.13 + s * 1.7) * Math.sin(z * f * 0.93 - s * 2.3);
@@ -144,7 +144,7 @@ export class EnvKit extends Kit {
   constructor(opt = {}) { super(); this.opt = opt; this.lp = []; this.leafs = { p: [], n: [], c: [], f: [], u: [], i: [] }; this.seed = 1; }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   surface(geo, color, o) {
-    let id = o.glow > 0.3 ? 0 : o.mat ?? this.opt.mat?.(color, geo) ?? 0; const P = geo.attributes.position; if (!id) { for (let i = 0; i < P.count; i++) this.lp.push(0, 0, 0, 0); return; }
+    let id = o.glow > 0.3 ? 0 : o.mat ?? this.opt.mat?.(color, geo) ?? 0; const P = geo.attributes.position; if (!id) { const w = o.glow > 0.3 && geo.userData.gema ? 1 : 0; /* 1: cristal */ for (let i = 0; i < P.count; i++) this.lp.push(0, 0, 0, w); return; }
     const s = Array.isArray(o.s) ? o.s : [o.s ?? 1, o.s ?? 1, o.s ?? 1], e = this.top.elements, w = Math.hypot(e[0], e[1], e[2]), S = boxOf(geo).map((v, i) => v * s[i]), ax = o.ax || [0, 1, 2].sort((a, b) => S[b] - S[a]), t = (o.tile || TILE[id]) / w, q = [s[0] / t, s[1] / t, s[2] / t], off = o.ax ? [0, 0, 0] : [this.rnd() * 5, this.rnd() * 5, this.rnd() * 5], sg = o.sg || 1, W = id + (o.musgo ?? this.opt.musgo ?? 0) + 0.02;
     for (let i = 0; i < P.count; i++) { const v = [P.getX(i) * q[0], P.getY(i) * q[1], P.getZ(i) * q[2]]; this.lp.push(v[ax[0]] + off[0], v[ax[1]] * sg + off[1], v[ax[2]] + off[2], W); }
   }

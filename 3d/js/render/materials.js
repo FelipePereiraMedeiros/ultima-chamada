@@ -1,6 +1,6 @@
 /* O que todos os objetos do cenário dividem: o relógio, a folha das copas e os três materiais do mundo (mundo.js os cria). */
 import * as THREE from '../vendor/three.module.min.js';
-export const U = { uTime: { value: 0 }, tLeaf: { value: null } };
+export const U = { uTime: { value: 0 }, tLeaf: { value: null }, uMol: { value: 0.3 } };
 export let envMat = null, leafMat = null, plainMat = null;
 export function materiaisDoMundo(W) { envMat = W.env; leafMat = W.folha; plainMat = W.simples; }
 /* a sombra da copa também é recortada folha a folha */
