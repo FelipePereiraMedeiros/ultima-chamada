@@ -94,5 +94,5 @@ Conferir sempre em q=media ANTES de aprovar.
 - Item do chão para foto: v.loot.g.add(v.loot.pile(ids,x,z)); pile() sozinho não entra na cena. Fica a 2,6 m à frente para aparecer acima das mãos.
 - Levar js/real de um ramo para a vitrine do outro exige levar js/render junto (gestos.js).
 - Integração: `jogo` por avanço direto e c965d28 por cherry-pick entraram sem conflito (os donos por arquivo funcionaram).
-- Limite de uso: a rodada gastou cerca de 1,3 milhão de tokens nos agentes e parou no limite semanal. Da próxima vez: um personagem por agente curto, com esta página no pedido, commit a cada personagem e no máximo 2 rodadas de olhar.
+- Limite de uso: só a última etapa da escultura gastou 460 mil tokens, e a rodada parou no limite semanal. Da próxima vez: um personagem por agente curto, com esta página no pedido, commit a cada personagem e no máximo 2 rodadas de olhar.
 - Receita da rodada: folha de fotos antes, lista de defeitos numerada, dono por arquivo, teto medido, reprovação com causa e conserto. O rosto do Lobisomem voltou uma vez e saiu certo.
