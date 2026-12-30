@@ -58,6 +58,23 @@ Duas névoas e uma fratura no raio refratado, sem textura. Escala 2,6/m no cená
 Não funciona: veio (95,95,4.5) (3 faixas no cabo); × 0,55 no osso (a diferença mal se vê, o mapeamento de tom achata o alto).
 Foto: v.loot.show(id, ponto, {para:3}) para os três, em par com a versão anterior. Depurar qual id pinta o quê: totalEmissiveRadiance = vec3(0,0,id/12.).
 
+## Estátua de coleção: o acabamento que vale para todos (30/12, fontes3d/gente/esculpe.py)
+Referência: figura de vampiro do Tripo. O que faz ler como produto: massa sólida, plano com quina, dobra grande, três valores e um acento de cor. Esta seção substitui o cabelo em tiras.
+Receita (`from esculpe import *` no lugar de roupas/pelos, e `luz(1.)`):
+1. Cabelo, barba e pelo: `Massa()` + `talhado(M, função_antiga, ...)` troca cada tira por mecha com dorso arredondado e 4 a 7 sulcos. `M.fecha(nome, voxel)` devolve alto e casca única; `parte(alto,...,baixo=casca)`. Raio (.006,.013). fat 1.8 a 2.2, alt .42, voxel .0021 (barba) a .0046 (pelo do corpo), 5 a 9 mil triângulos.
+2. Penteado próprio: `penteado` com campo por região; recua=.020 tapa a falha na linha da testa. Barba: `barba_talhada` + 13 mechas de queixo, senão abre um buraco em volta da boca.
+3. Rosto: `espatula(c,r,.45)` logo depois de rosto(): afia a 13 mm e corta em planos, poupando pálpebra, boca e narina. Baixar `idade` pela metade, porque ela realça a ruga. Zera no pescoço, senão a emenda com o corpo serrilha.
+4. Pano: `pano` já afia (.55). `afiar=0` na peça que tem outra por cima; afiar depois só a manga.
+5. Luz pintada: atributo 'forma' (4 e 22 mm) clareia a quina e escurece o vão; mais luz do alto e pés mais escuros.
+6. Preto continua preto: no jogo, o brilho de não metal cai com a cor (campeoes.js, specularColor). Pele 15% mais escura que a real, senão a tocha apaga a pintura.
+7. Capa: forro a 10 mm, raio (.006,.0085). Menos que isso o forro vaza em riscos.
+8. Tela de escolha: luz do retrato quase branca (VC 8,0 6,7 5,6), fogo só no fundo. Foi o que mais mudou a leitura por linha de código.
+9. Criaturas: `esculpe.CORTE[0]=.6` afia e corta toda peça grande.
+Não funciona: mecha estreita e alta (lombriga); mecha rasa sobreposta (vira tinta lisa); cor sorteada por mecha no pelo (escama de peixe: usar `cor=` por região); tufo no focinho; afiar e cortar malha pouco densa (capinha virou papel amassado).
+Conferir em par com os outros: Drácula com forro vermelho ficou igual ao Fantasma; passou a cinza.
+Tempo: 1 a 5 min por personagem, sem agentes. Foto: campeao.html?v=3bC&nua&q=alta&e=0.8.
+Resultado: Lobisomem encostado -22,6% no tempo do quadro; celular 38,4 MB no total.
+
 ## Escultura de rosto (fontes3d/gente/rostos.py)
 1. Ver em barro antes de assar (1 min). Alvos do MakeHuman entre 0,2 e 0,5 em mandíbula, nariz e cabeça; só o olho aguenta mais (Sereia 2,1; Noiva 1,4). `chin-width`, `head-square` e `nose-depth` masculinizam: até 0,2. Assimetria `asym/*` 0,25 a 0,45.
 2. Olho maior: `olhos(raio=)` (.0149 Sereia, .0142 Noiva, .0137 Medusa, .0136 Morgana), centro no lugar, senão o sombreador não acha o par.

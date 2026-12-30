@@ -1,6 +1,7 @@
 """Gárgula de Pedra: calha de catedral que desceu do beiral; ainda verte água preta pela bica de chumbo, e uma das asas ficou lá em cima"""
 from bicho import *
 from roupas import *
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 D_='macrodetails/'; c=Corpo('ogro',[(D_+'universal-male-young-maxmuscle-averageweight',1.),(D_+'caucasian-male-young',1.),('torso/torso-vshape-incr',1.),('torso/torso-scale-horiz-incr',.8),('torso/torso-scale-depth-incr',.5),('torso/torso-muscle-pectoral-incr',.9),('torso/torso-muscle-dorsi-incr',1.),('neck/neck-scale-horiz-incr',1.),('neck/neck-scale-depth-incr',.8),('armslegs/l-upperarm-shoulder-muscle-incr',1.),('armslegs/r-upperarm-shoulder-muscle-incr',1.),('armslegs/l-upperarm-muscle-incr',1.),('armslegs/r-upperarm-muscle-incr',1.),('armslegs/l-lowerarm-muscle-incr',1.),('armslegs/r-lowerarm-muscle-incr',1.),('armslegs/l-hand-scale-incr',1.),('armslegs/r-hand-scale-incr',1.),('armslegs/l-foot-scale-incr',.8),('armslegs/r-foot-scale-incr',.8)],2.12,pol=(-13,5,20,30),ang=[(16,26,30),(22,28,32),(26,28,30),(28,24,30)])
 e=c.e; zp=c.zp; Ja={s:eixo_braco(c,s) for s in 'LR'}; rg=np.random.default_rng(4)
 def pedra(X,N,q=1.):

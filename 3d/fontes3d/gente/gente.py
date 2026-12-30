@@ -144,7 +144,8 @@ class Corpo:
     def alvo(s,n):
         d=np.zeros((len(s.V),3)); target(d,n,1.); return np.linalg.norm(d,axis=1)*.1
 # ---------- tinta ----------
-MATS={}
+MATS={}; LUZ=0.
+def luz(k): global LUZ; LUZ=k
 def tinta(nome,id,cor=None,rug=.7,met=0,ruido=None,mancha=None,mancha2=None,desg=None,cav=.6,barra=None,img=None,imgmet=0,imgrug=None):
     """cor None: usa o atributo 'cor' do vértice. mancha=(cor,escala,limite,suavidade,força). desg=(cor,limite,força): quinas gastas. barra=(z0,z1,cor): sujeira que sobe. img=(caminho,rep_x,rep_y)"""
     m=bpy.data.materials.new(nome); m.use_nodes=True; t=m.node_tree; N=t.nodes; L=t.links; N.clear(); out=N.new('ShaderNodeOutputMaterial'); geo=N.new('ShaderNodeNewGeometry')
@@ -178,6 +179,8 @@ def tinta(nome,id,cor=None,rug=.7,met=0,ruido=None,mancha=None,mancha2=None,desg
     if desg: f=mat_('MULTIPLY',rampa(mat_('ADD',geo.outputs['Pointiness'],mat_('MULTIPLY',mat_('SUBTRACT',ns(60),.5),.06)),desg[1],desg[1]+.05),desg[2]); c=mix(f,c,desg[0]); r=mat_('SUBTRACT',r,mat_('MULTIPLY',f,.15))
     if barra: xyz=no('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'],xyz.inputs[0]); f=rampa(mat_('ADD',xyz.outputs[2],mat_('MULTIPLY',mat_('SUBTRACT',ns(9,6),.5),.5*(barra[1]-barra[0])*2)),barra[1],barra[0]); f=mat_('MULTIPLY',f,barra[3] if len(barra)>3 else .8); c=mix(f,c,barra[2]); r=mat_('ADD',r,mat_('MULTIPLY',f,.2)); me=mat_('MULTIPLY',me,mat_('SUBTRACT',1,mat_('MULTIPLY',f,.8)))
     if cav: a=no('ShaderNodeAmbientOcclusion',samples=12,only_local=True); a.inputs['Distance'].default_value=.02; k=mat_('ADD',mat_('MULTIPLY',a.outputs['AO'],cav),1-cav); c=mix(1,c,_cinza(no,L,k),'MULTIPLY')
+    # luz pintada: quina e vão da escultura (atributo 'forma', feito por esculpe.forma) e luz do alto
+    if LUZ and id not in (10,12): fo=no('ShaderNodeAttribute',attribute_name='forma'); sn=no('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'],sn.inputs[0]); sp=no('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'],sp.inputs[0]); k=mat_('MAXIMUM',mat_('ADD',1,mat_('MULTIPLY',fo.outputs['Fac'],LUZ)),.12); k=mat_('MULTIPLY',k,mat_('ADD',.90,mat_('MULTIPLY',sn.outputs[2],.16*LUZ))); k=mat_('MULTIPLY',k,mat_('ADD',.80,mat_('MULTIPLY',rampa(sp.outputs[2],.0,1.2),.26))); c=mix(1,c,_cinza(no,L,k),'MULTIPLY'); r=mat_('SUBTRACT',r,mat_('MULTIPLY',fo.outputs['Fac'],.08*LUZ))
     # aspereza e metal num canal: até 0,5 é aspereza de não metal; acima, metal com a escala invertida
     r=mat_('MINIMUM',mat_('MAXIMUM',r,.04),1); nm=mat_('MULTIPLY',r,.5); mm=mat_('SUBTRACT',1,mat_('MULTIPLY',r,.5)); e=mat_('GREATER_THAN',me,.5); v=mat_('ADD',mat_('MULTIPLY',nm,mat_('SUBTRACT',1,e)),mat_('MULTIPLY',mm,e))
     ec,er=no('ShaderNodeEmission'),no('ShaderNodeEmission'); L.new(c,ec.inputs[0]); L.new(v,er.inputs[0]); alv=no('ShaderNodeTexImage',name='ALVO'); L.new(ec.outputs[0],out.inputs[0]); m['id']=id; MATS[nome]=(m,ec,er,out,alv); return m
@@ -185,14 +188,14 @@ def _cinza(no,L,k): n=no('ShaderNodeCombineColor'); [L.new(k,n.inputs[i]) for i 
 def pinta(o,cor,rug=.6):
     n=len(o.data.vertices); a=o.data.attributes.get('cor') or o.data.attributes.new('cor','FLOAT_COLOR','POINT'); c=np.ones((n,4),np.float32); c[:,:3]=np.clip(cor,0,1); a.data.foreach_set('color',c.ravel()); b=o.data.attributes.get('rug') or o.data.attributes.new('rug','FLOAT','POINT'); b.data.foreach_set('value',np.broadcast_to(np.asarray(rug,np.float32),(n,)).copy()); return o
 PARTES=[]
-def parte(o,tris,esc=1.,peso='corpo',ray=(.004,.009),mats=None,det='caixa',alto=(),leve=None):
+def parte(o,tris,esc=1.,peso='corpo',ray=(.004,.009),mats=None,det='caixa',alto=(),leve=None,baixo=None):
     """alto: objetos que só entram no assado, por cima de o (subpelo, costura miúda). leve: fração de triângulos que a malha do celular guarda desta peça (olho, boca)"""
     if mats:
         for i,m in enumerate(mats):
             m=MATS[m][0]
             if i<len(o.data.materials): o.data.materials[i]=m
             else: o.data.materials.append(m)
-    PARTES.append(dict(o=o,t=tris,e=esc,p=peso,r=ray,det=det,x=list(alto),lv=leve)); return o
+    PARTES.append(dict(o=o,t=tris,e=esc,p=peso,r=ray,det=det,x=list(alto),lv=leve,b=baixo)); return o
 def faixas(o,f):
     """índice de material por face: f(centros, uv médio) -> int"""
     me=o.data; n=len(me.polygons); c=np.empty(n*3); me.polygons.foreach_get('center',c); uv=None
@@ -330,10 +333,11 @@ class Pesos:
 def assa(c,det_m=1.):
     low=[]; bpy.ops.wm.save_as_mainfile(filepath=f'/tmp/{c.nome}_alto.blend') if not RAP and hasattr(c,'P') else None
     for P_ in PARTES:
-        h=P_['o']; l=copia(h,h.name+'_l'); 
+        h=P_['o']; l=copia(P_['b'] or h,h.name+'_l'); 
+        if P_['b']: l.data.materials.clear(); [l.data.materials.append(m) for m in h.data.materials]
         for md in list(l.modifiers): l.modifiers.remove(md)
         for md in list(h.modifiers): h.modifiers.remove(md)
-        tri=sum(len(p.vertices)-2 for p in h.data.polygons); a=P_['t']
+        tri=sum(len(p.vertices)-2 for p in l.data.polygons); a=P_['t']
         if tri>a: m=l.modifiers.new('d','DECIMATE'); m.ratio=a/tri; m.use_collapse_triangulate=True; aplica(l)
         me=l.data; tem=len(me.uv_layers)>0; 
         while len(me.uv_layers)>1: me.uv_layers.remove(me.uv_layers[-1])

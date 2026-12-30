@@ -1,5 +1,6 @@
 """Sentinela do Sarcófago: a tampa do sarcófago levantou para guardar a porta; atrás do rosto dourado rachado não há ninguém, só a luz fria do escaravelho"""
 from bicho import *
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 B_=HUMANO(qu=.93,pe=1.14,ca=1.56,om=(.315,1.41),co_=(.405,1.05),pu=(.430,.74),zp=.03,qd=.15,jo=(.165,.48))
 EV=dict(hips=[((-.12,.90,0),(.12,.90,0),.12)],chest=[((0,1.10,0),(0,1.38,0),.22)],head=[((0,1.62,0),(0,1.76,.02),.13)])
 for s,q in (('R',-1),('L',1)): EV['ua'+s]=[((q*.33,1.40,0),(q*.40,1.12,0),.10)]; EV['fa'+s]=[((q*.405,1.00,0),(q*.43,.80,.03),.09)]; EV['ha'+s]=[((q*.432,.70,.03),(q*.435,.55,.05),.08)]; EV['ul'+s]=[((q*.15,.84,0),(q*.163,.54,.0),.10)]; EV['ll'+s]=[((q*.165,.42,.01),(q*.17,.06,.02),.10)]

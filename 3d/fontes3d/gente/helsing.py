@@ -1,20 +1,22 @@
-from roupas import *
+from esculpe import *
+luz(1.)
 D_='macrodetails/'; c=Corpo('helsing',[(D_+'caucasian-male-old',.62),(D_+'caucasian-male-young',.38),(D_+'universal-male-old-maxmuscle-averageweight',.55),(D_+'universal-male-young-averagemuscle-averageweight',.45),
  ('head/head-square',.45),('nose/nose-hump-incr',.35),('nose/nose-scale-horiz-incr',.45),('nose/nose-point-width-incr',.5),('nose/nose-volume-incr',.3),('chin/chin-width-incr',.5),('cheek/l-cheek-volume-decr',.35),('cheek/r-cheek-volume-decr',.35),('eyebrows/eyebrows-angle-down',.35),('expression/units/caucasian/eyebrows-left-down',.35),('expression/units/caucasian/eyebrows-right-down',.55),('expression/units/caucasian/eye-right-slit',.35),('eyes/l-eye-bag-incr',.7),('eyes/r-eye-bag-incr',.7),('ears/l-ear-scale-incr',.3),('ears/r-ear-scale-incr',.3),('neck/neck-scale-horiz-incr',.4)],1.77)
-PELE=(.43,.245,.165)
+PELE=(.36,.215,.150)
 # cicatriz que atravessa a sobrancelha e o olho cego (o direito dele)
 CIC=[(-.044,.042),(-.036,.022),(-.034,.004),(-.031,-.018),(-.037,-.040)]
 def desl(q,X): d=linha(q[:,0],q[:,1],CIC); f=q[:,2]>-.04; return np.where(f,-.0013*np.exp(-(d/.0016)**2)+.0007*np.exp(-((d-.0035)/.0014)**2),0)
 def ext(q,X,cor,r): d=linha(q[:,0],q[:,1],CIC); w=(np.exp(-(d/.0022)**2)*(q[:,2]>-.04))[:,None]; cor=cor*(1-w)+np.array([.50,.24,.20])*w; s=(sm(.02,.055,q[:,1])*.35)[:,None]; return cor*(1-s*np.array([.1,.12,.1])),r-.12*w[:,0]
-r=rosto(c,PELE,idade=1.05,labio=(.30,.13,.105),olheira=.7,barba=.75,rubor=.95,veias=.0,corbarba=(.62,.60,.60),pintas=1.,desloc=desl,extra=ext)
+r=rosto(c,PELE,idade=.62,labio=(.30,.13,.105),olheira=.7,barba=.35,rubor=.95,veias=.0,corbarba=(.62,.60,.60),pintas=1.,desloc=desl,extra=ext)
+espatula(c,r,0.45)
 o1=olhos(c,iris=(.075,.13,.19),branco=(.44,.38,.33),sangue=.8,pupila=.8)
 X=co(o1); k=np.empty(len(X)*4,np.float32); o1.data.attributes['cor'].data.foreach_get('color',k); k=k.reshape(-1,4)[:,:3]; m=(X[:,0]<0)[:,None]; pinta(o1,np.where(m,np.clip(k*.35+.24,0,1)*np.array([.95,1.,1.05]),k),.08)
 cab=lambda q:(q[:,2]<-.030-.4*np.maximum(0,q[:,1]-.0))&(q[:,1]>-.075)&(q[:,1]<.050)
 casco=couro_cabeludo(c,r,cab,(.12,.11,.10),.002)
 g1,g2,g3=rampa((.16,.145,.13),(.46,.44,.41),.55),rampa((.07,.060,.052),(.24,.215,.19),.55),rampa((.28,.265,.25),(.60,.585,.56),.55)
-sobrancelha(c,r,g2,n=50,alt=.0125,arco=.0048,esp=1.6,comp=.015); cilios(c,r,g2,.006)
-barba(c,r,[g1,g1,g2,g3],1100 if not RAP else 420,lambda q:.024+.022*np.clip((c.by-q[1])/.05,0,1),AREA_BARBA(c,.006),.0105,curl=.25); barba(c,r,[g1,g2,g3],190,.021,AREA_BIGODE(c),.0085,8,cai=.8)
-ob=(bvh(r,casco),); cabelo_liso(c,casco,420,lambda q:.13 if q[1]<.05 else .05,[g1,g2,g1],ob,.014,3,zc=.06,tras=.5,vol=.007,onda=.35,seg=7,peso='head')
+H=Massa(); so=Sobrancelha(c,alt=.0125,arco=.0048,alt_l=.0055,cor=(.16,.14,.125),forca=.8); so.fios(r,g2,150,.0095,.0012); cilios(c,r,g2,.006)
+bb=barba_talhada(H,c,r,(.055,.048,.042),(.30,.285,.265),78,.066); pinta(bb,np.tile([.10,.092,.085],(len(bb.data.vertices),1)),.8)
+ob=(bvh(r,casco),); talhado(H,cabelo_liso,c,casco,90,lambda q:.13 if q[1]<.05 else .05,[g1,g2,g1],ob,.014,3,zc=.06,tras=.5,vol=.007,onda=.35,seg=7,peso='head',fat=2.1,alt=.45,clar=.75,perfil=MECHA)
 # ---- materiais ----
 tinta('pele',0); tinta('olho',10,cav=0); tinta('casco',1,cav=.3)
 def twe(x):
@@ -25,19 +27,19 @@ def twe(x):
     x.set_line_width(.010)
     for k in (.25,.75): x.set_source_rgba(.16,.055,.03,.75); x.move_to(k,0); x.line_to(k,1); x.stroke(); x.set_source_rgba(.10,.075,.03,.6); x.move_to(0,k); x.line_to(1,k); x.stroke()
 tinta('tweed',1,(.045,.040,.030),.92,img=(papel('tweed',twe),9,9),ruido=(12,.3),cav=.8)
-tinta('sobretudo',4,(.078,.041,.022),.62,ruido=(11,.45,.35),mancha=((.040,.021,.013),5,.50,.18,.75),mancha2=((.15,.090,.052),17,.60,.10,.45),desg=((.27,.165,.095),.525,.85),barra=(.10,.62,(.135,.100,.068),.9),cav=.8)
+tinta('sobretudo',4,(.058,.034,.021),.56,ruido=(11,.45,.35),mancha=((.040,.021,.013),5,.50,.18,.75),mancha2=((.10,.064,.040),17,.60,.10,.45),desg=((.27,.165,.095),.525,.85),barra=(.10,.62,(.135,.100,.068),.9),cav=.8)
 tinta('forro',2,(.085,.030,.022),.8,ruido=(20,.3)); tinta('camisa',2,(.36,.315,.24),.85,ruido=(14,.25),mancha=((.20,.15,.09),6,.55,.2,.5),cav=.8); tinta('calca',1,(.040,.034,.028),.9,ruido=(18,.4),barra=(.35,.7,(.10,.078,.052),.6)); tinta('bota',4,(.045,.024,.014),.48,ruido=(22,.45),desg=((.17,.10,.055),.52,.85),mancha=((.11,.085,.06),8,.55,.15,.55),barra=(.0,.22,(.12,.092,.062),.9))
-tinta('couro',4,(.052,.026,.014),.5,ruido=(26,.4),desg=((.18,.105,.055),.52,.8)); tinta('latao',5,(.50,.36,.15),.38,1,ruido=(60,.35,.3),mancha=((.09,.065,.035),25,.52,.2,.7),cav=.8); tinta('aco',5,(.36,.36,.38),.34,1,ruido=(40,.3,.3),mancha=((.09,.055,.035),30,.56,.15,.7,.8)); tinta('madeira',9,(.20,.115,.055),.7,ruido=(70,.5),desg=((.42,.29,.17),.52,.7)); tinta('ponta',9,(.050,.032,.022),.6,ruido=(80,.5)); tinta('vidro',10,(.10,.20,.23),.07,cav=0); tinta('la',1,(.17,.028,.020),.95,ruido=(30,.35),mancha=((.07,.02,.016),9,.52,.2,.6),cav=.95); tinta('feltro',1,(.060,.036,.022),.92,ruido=(13,.4),mancha=((.13,.095,.062),4,.54,.2,.6),desg=((.16,.11,.07),.53,.7),cav=.6); tinta('papel',2,(.42,.33,.20),.9,ruido=(40,.3)); tinta('prata',5,(.66,.66,.68),.24,1,ruido=(70,.2,.2))
+tinta('couro',4,(.052,.026,.014),.5,ruido=(26,.4),desg=((.18,.105,.055),.52,.8)); tinta('latao',5,(.50,.36,.15),.38,1,ruido=(60,.35,.3),mancha=((.09,.065,.035),25,.52,.2,.7),cav=.8); tinta('aco',5,(.36,.36,.38),.34,1,ruido=(40,.3,.3),mancha=((.09,.055,.035),30,.56,.15,.7,.8)); tinta('madeira',9,(.20,.115,.055),.7,ruido=(70,.5),desg=((.42,.29,.17),.52,.7)); tinta('ponta',9,(.050,.032,.022),.6,ruido=(80,.5)); tinta('vidro',10,(.10,.20,.23),.07,cav=0); tinta('la',1,(.13,.014,.012),.95,ruido=(30,.35),mancha=((.07,.02,.016),9,.52,.2,.6),cav=.95); tinta('feltro',1,(.060,.036,.022),.92,ruido=(13,.4),mancha=((.13,.095,.062),4,.54,.2,.6),desg=((.16,.11,.07),.53,.7),cav=.6); tinta('papel',2,(.42,.33,.20),.9,ruido=(40,.3)); tinta('prata',5,(.66,.66,.68),.24,1,ruido=(70,.2,.2))
 # ---- roupa ----
 tr=colide(sub(c.peca('corpo',lambda q:True,0,'t'),1)); e=c.e
 cal=c.peca('calca',lambda q:.10*e<q[2]<1.08*e and not c.braco(q),1,'t'); infla(cal,.010,6); z=co(cal)[:,2]/e; pano(cal,22,np.clip((z-.98)/.06,0,1)+(z<.40)*1.,grow=.05,dobra=.4,coli=.005)
 col=tronco(c,'colete',.95,1.50,.013,3,12,False); cam=copia(col,'camisa'); infla(cam,-.006); abre_frente(col,lambda z:np.interp(z,[1.27*e,1.44*e,1.5*e],[0,.060,.10]),1.27*e,1.6*e); colide(col,.004)
-cas=tronco(c,'casaco',1.03,1.50,.030,2,8); pano(cas,28,pinos(c,cas,1),grow=.05,dobra=1.6,massa=.55,coli=.006); ab=lambda z:np.interp(z/e,[1.03,1.15,1.36,1.47],[.060,.062,.085,.070]); 
+cas=tronco(c,'casaco',1.03,1.50,.030,2,8); pano(cas,28,pinos(c,cas,1),afiar=0,grow=.05,dobra=1.6,massa=.55,coli=.006); ab=lambda z:np.interp(z/e,[1.03,1.15,1.36,1.47],[.060,.062,.085,.070]); 
 zc=co(cas)[np.abs(co(cas)[:,0])<.15][:,2].min()+.02; base=copia(cas,'base'); abre_frente(cas,ab,0,1.53*e); uvcil(cas,c)
 aba=saia('aba',base,zc,zc-.24,lambda t:.20+.10*max(0,-C(t))+.03*abs(S(t)),lambda v:.42+.20*v,8,.016,180,70,.004); colide(cal,.004); pano(aba,42,[1. if k<181 else 0 for k in range(len(aba.data.vertices))],dobra=2.2,massa=.6,coli=.006); O.remove(base)
 solid(aba,.0045,0,1); solid(cas,.0045,0,1); colide(cas,.005)
 lap=lapelas(c,cas,ab,lambda z:np.interp(z/e,[1.10,1.22,1.36,1.375,1.39,1.47],[.012,.055,.085,.055,.062,.058]),1.10*e,1.475*e,.004)
-esc=esclavina(c,'esclavina',cas,.215,.62,.086,150,34,.42,30,5.,.6,.002); solid(esc,.0045,0,1); colide(esc,.005)
+esc=esclavina(c,'esclavina',cas,.215,.62,.086,150,34,.42,30,5.,.6,.002); afia(cas,.6,.026,sm(.21,.26,np.abs(co(cas)[:,0])),.014); solid(esc,.0070,0,1); colide(esc,.005)
 # cachecol de tricô: duas voltas e uma ponta caída
 bc=bvh(cas,esc,col,cam); y0=c.J('neck01')[1]+.004; cach=[]; 
 def corda(pts,r,nome,cost=1): 
@@ -98,7 +100,7 @@ for s in (1,-1):
     for z0 in (.17,.25,.33):
         X=co(bot); b=X[(s*X[:,0]>0)&(np.abs(X[:,2]-z0*e)<.012)]; m=b.mean(0); rx=np.abs(b[:,0]-m[0]).max()+.004; ry=np.abs(b[:,1]-m[1]).max()+.004; t_=tubo('cor',[(m[0]+S(a)*rx,m[1]-C(a)*ry,z0*e+.004*S(a)) for a in np.linspace(0,2*pi,30)[:-1]],.0035,8,True); X=co(t_); X[:,2]=z0*e+(X[:,2]-z0*e)*3.0; setco(t_,X); fi.append(t_); lat.append(tubo('fv',[(m[0]+s*rx+s*.003,m[1]+dy,z0*e+dz) for dy,dz in ((-.012,-.012),(.012,-.012),(.012,.012),(-.012,.012))],.0024,6,True))
 P_=lambda n,L:junte(n,L)
-parte(r,8200,2.6,'corpo',(.0015,.004),['pele'],leve=.72); parte(o1,1300,2.2,'head',(.0008,.002),['olho']); parte(casco,900,.5,'head',(.002,.005),['casco']); parte(junte('maos',mm),3000,1.2,'corpo',(.0015,.004),['pele']); parte(junte('luvas',lv),2800,1.1,'corpo',(.0015,.003),['couro'])
+parte(r,8200,2.6,'corpo',(.0015,.004),['pele'],leve=.72); parte(o1,1300,2.2,'head',(.0008,.002),['olho']); tinta('talha',13,cav=.5); hal,hba=H.fecha('mechas',0.0021,it=1); parte(hal,5200,1.7,'head',(.006,.013),['talha'],baixo=hba,leve=.8); parte(casco,700,.5,'head',(.002,.005),['casco']); parte(bb,400,.6,'head',(.002,.005),['casco']); parte(junte('maos',mm),3000,1.2,'corpo',(.0015,.004),['pele']); parte(junte('luvas',lv),2800,1.1,'corpo',(.0015,.003),['couro'])
 parte(cas,5200,1.05,'corpo',(.002,.004),['sobretudo','forro']); parte(aba,4200,.95,'saia',(.002,.004),['sobretudo','forro']); parte(lap,900,1.1,'chest',(.002,.004),['sobretudo']); parte(esc,2600,1.0,'chest',(.002,.004),['sobretudo','forro']); parte(col,1900,1.1,'tronco',(.002,.004),['tweed']); parte(cam,500,.8,'chest',(.002,.004),['camisa']); parte(cal,2200,.7,'calca',(.003,.006),['calca']); uvplano(col)
-parte(la,5600,1.3,'chest',(.004,.009),['la']); parte(junte('couros',cour),4600,1.15,'tronco',(.0015,.003),['couro']); parte(junte('madeiras',mad),1500,1.2,'chest',(.0012,.0025),['madeira']); parte(junte('pontas',pon),240,1.1,'chest',(.001,.002),['ponta']); parte(junte('enrol',enr),900,1.,'chest',(.0008,.0016),['couro']); parte(junte('vidros',vid),300,1.1,'chest',(.001,.002),['vidro']); parte(junte('latao',lat),4200,1.1,'corpo',(.0008,.0016),['latao']); parte(livro,60,1.,'hips',(.001,.002),['papel']); parte(ch,3000,1.2,'head',(.002,.004),['feltro']); parte(cour2,300,1.2,'head',(.001,.002),['couro']); parte(junte('correias',fi),1300,.9,'pernas',(.001,.002),['couro']); parte(bot,2200,.95,'pernas',(.003,.006),['bota'])
+parte(la,5600,1.3,'chest',(.004,.009),['la']); parte(junte('couros',cour),4600,1.15,'tronco',(.0015,.003),['couro']); parte(junte('madeiras',mad),1500,1.2,'chest',(.0012,.0025),['madeira']); parte(junte('pontas',pon),240,1.1,'chest',(.001,.002),['ponta']); parte(junte('enrol',enr),900,1.,'chest',(.0008,.0016),['couro']); parte(junte('vidros',vid),300,1.1,'chest',(.001,.002),['vidro']); parte(junte('latao',lat),4200,1.1,'corpo',(.0008,.0016),['latao']); parte(livro,60,1.,'hips',(.001,.002),['papel']); parte(ch,3000,1.2,'head',(.002,.004),['feltro'],leve=.75); parte(cour2,300,1.2,'head',(.001,.002),['couro']); parte(junte('correias',fi),1300,.9,'pernas',(.001,.002),['couro']); parte(bot,2200,.95,'pernas',(.003,.006),['bota'])
 O.remove(tr); assa(c)

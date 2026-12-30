@@ -1,6 +1,7 @@
 """Ladrão de Túmulos: coveiro que passou a morar nas covas; leva uma tampa de caixão às costas, a pá e a lanterna dos enterros"""
 from bicho import *
 from roupas import *
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 D_='macrodetails/'; c=Corpo('goblin',[(D_+'caucasian-male-old',.75),(D_+'african-male-old',.25),(D_+'universal-male-old-averagemuscle-minweight',.7),(D_+'universal-male-old-minmuscle-minweight',.3),
  ('nose/nose-hump-incr',.8),('nose/nose-scale-vert-incr',.55),('nose/nose-point-down',.6),('cheek/l-cheek-volume-decr',1.),('cheek/r-cheek-volume-decr',1.),('cheek/l-cheek-bones-incr',.7),('cheek/r-cheek-bones-incr',.7),('chin/chin-height-incr',.45),('ears/l-ear-scale-incr',.8),('ears/r-ear-scale-incr',.8),('eyes/l-eye-bag-incr',1.),('eyes/r-eye-bag-incr',1.),('mouth/mouth-angles-down',.4),('armslegs/l-hand-scale-incr',.55),('armslegs/r-hand-scale-incr',.55),('expression/units/caucasian/eyebrows-left-down',.4),('expression/units/caucasian/eyebrows-right-down',.4)],1.62)
 e=c.e; zp=c.zp; Ja={s:eixo_braco(c,s) for s in 'LR'}; PELE=(.215,.200,.145)

@@ -1,6 +1,7 @@
 """Serpe do Abismo: caça no escuro com uma chama falsa pendurada na testa; no lombo, os arpões de quem acreditou que era a última"""
 from bicho import *
 from rigs_ import SERPENT
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 Bo={b[0]:A(*b[2:]) for b in SERPENT}
 EV=dict(hips=[((0,.45,-1.35),(0,.72,-.55),.26)],s1=[((0,.85,-.20),(0,1.45,.40),.26)],s2=[((0,1.90,.75),(0,2.50,.82),.20)],s3=[((0,2.75,.85),(0,3.12,1.05),.15)],head=[((0,3.35,1.22),(0,3.28,1.80),.16)],jaw=[],t1=[((.22,.36,-1.80),(.70,.26,-2.35),.15)],t2=[((.92,.24,-2.6),(1.55,.20,-2.92),.09)],t3=[((1.8,.18,-3.0),(2.5,.16,-2.8),.04)])
 for s,q in (('R',-1),('L',1)): EV['w'+s]=[((q*.55,1.68,.20),(q*1.75,2.42,-.08),.07)]; EV['w'+s+'2']=[((q*1.95,2.5,-.1),(q*2.7,1.2,-.6),.4)]

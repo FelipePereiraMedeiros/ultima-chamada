@@ -1,6 +1,7 @@
 """Mastim Infernal: cão de guarda que ardeu na corrente; a pele rachou e a brasa ainda corre nas costelas"""
 from bicho import *
 from rigs_ import BEAST
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 EV=dict(hips=[((0,.66,-.56),(0,.70,-.18),.12)],chest=[((0,.70,.02),(0,.74,.30),.16),((0,.78,.34),(0,.86,.46),.10)],head=[((0,.90,.56),(0,.90,.92),.07)],jaw=[],xA=[((0,.70,-.66),(0,.70,-.86),.03)],xB=[((0,.70,-.93),(0,.60,-1.16),.03)])
 for s,q in (('R',-1),('L',1)): EV['f'+s]=[((q*.15,.64,.30),(q*.165,.40,.27),.045)]; EV['f'+s+'2']=[((q*.168,.33,.27),(q*.17,.03,.34),.03)]; EV['b'+s]=[((q*.13,.60,-.44),(q*.155,.38,-.36),.055)]; EV['b'+s+'2']=[((q*.158,.30,-.42),(q*.165,.12,-.52),.03),((q*.165,.10,-.50),(q*.165,.02,-.40),.03)]
 c=Bicho('lobo','beast',BEAST,EV,1.05,1.20,p=5.)

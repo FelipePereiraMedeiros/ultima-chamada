@@ -1,6 +1,7 @@
 """Aranha de Cripta: teceu o ninho dentro de um ossuário; carrega nas costas o crânio que lhe serve de tampa e os ovos em seda"""
 from bicho import *
 from rigs_ import SPIDER
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 Bo={b[0]:A(*b[2:]) for b in SPIDER}; EV=dict(hips=[((0,.55,-.10),(0,.56,.16),.14)],chest=[((0,.70,-.36),(0,.74,-.80),.24)],head=[((0,.54,.30),(0,.52,.44),.09)]); PN=[]
 for i in range(4):
     for s,q in (('R',-1),('L',1)):

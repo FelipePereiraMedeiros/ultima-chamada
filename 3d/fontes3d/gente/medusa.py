@@ -1,4 +1,5 @@
-from pelos import *
+from esculpe import *
+luz(1.)
 from rostos import ALVOS,ALTURA
 c=Corpo('medusa',ALVOS['medusa'],ALTURA['medusa'])   # os ossos do rosto estão em rostos.py
 e=c.e; zp=c.zp; rg=np.random.default_rng(4); PELE=np.array([.205,.180,.085]); ES1=np.array([.070,.120,.045]); ES2=np.array([.30,.27,.105])
@@ -8,6 +9,7 @@ def ext(q,X,k,r):
     o=(np.exp(-(((ax-.034)/.022)**2+((y-.001)/.0095)**2))*f*.85)[:,None]; k=k*(1-o)+np.array([.018,.014,.010])*o; g=(np.exp(-(((ax-.034)/.020)**2+((y-.0125)/.0035)**2))*f*.8)[:,None]; k=k*(1-g)+np.array([.50,.33,.10])*g; return sb_.tinge(q,k),r-.10*w[:,0]
 sb_=Sobrancelha(c,alt=.0150,arco=.0060,alt_l=.0040,x0=.0105,x1=.052,cor=(.022,.018,.010),forca=.7,esq=(.0010,0),fina=.6)
 r=rosto(c,PELE,idade=.16,labio=(.150,.050,.035),olheira=.35,rubor=.35,veias=0,pintas=.5,extra=ext,pescoco=zp-.03,rug=.42)
+espatula(c,r,0.45)
 of=olhos(c,iris=(.55,.34,.03),branco=(.50,.44,.28),sangue=.3,fenda=True,raio=.0137); hb=rampa((.012,.010,.007)); sb_.fios(r,hb,130,.0078,.00085); cilios_fio(c,r,hb,.0095,32)
 tinta('pele',0,cav=.65); tinta('escama',11,cav=.7); tinta('olho',10,cav=0); tinta('garra',9,(.030,.026,.018),.22)
 faixas(r,lambda X,uv:(esc_f(c.q(X))>.55).astype(int))

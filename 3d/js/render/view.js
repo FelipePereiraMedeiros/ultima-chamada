@@ -19,7 +19,7 @@ import { Salao } from '../real/salao.js';
 import { Pos } from '../real/pos.js';
 import { Maos } from '../real/maos.js';
 import { fantasma, cabo, armaMat } from '../real/vivos.js';
-import { FL, RU, T0 } from '../real/mat.js';
+import { FL, RU, T0, VC } from '../real/mat.js';
 import { Acervo, folhas, novoEf } from '../real/assets.js';
 import { trazer, campeao, FERAS } from '../real/campeoes.js';
 import { vulto } from '../real/vulto.js';
@@ -48,7 +48,7 @@ export class View {
     /* a cena é pintada num alvo próprio (pos.js), que cuida da suavização: a tela em si não precisa dela */
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.14; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.06, 130); this.units = new Map(); this.nums = []; this.queue = []; this.onEvent = () => {}; this.shake = 0; this.time = 0; this.scale = 1; this.ft = 16; this.slow = 0; this.calm = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; this.inMenu = true; this.box = { w: innerWidth, h: innerHeight };
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(60, 1, 0.06, 130); this.units = new Map(); this.nums = []; this.queue = []; this.onEvent = () => {}; this.shake = 0; this.vcM = new V3(); this.time = 0; this.scale = 1; this.ft = 16; this.slow = 0; this.calm = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; this.inMenu = true; this.box = { w: innerWidth, h: innerHeight };
     this.p = new V3(20, EYE, 20); this.tp = new V3(); this.yaw = 0; this.pitch = 0; this.hand = { t: 9, k: '' }; this.fade = 0; this.hurtA = 0;
   }
   /* o que o menu precisa para abrir: mãos, superfícies e quem está na frente da chama. passo(0..1) */
@@ -131,7 +131,7 @@ export class View {
   }
   menuFrame(dt, sel, mode) {
     this.pira.quaternion.copy(this.cam.quaternion); const nt = mode === 'fim' ? 0.85 : mode === 'title' ? 0.8 : 0.72; { const u = this.pos.fim.uniforms; u.uE.value = mode === 'title' ? 1.45 : 1.6; u.uV.value = 0.95; } if (Math.abs(this.hall.night - nt) > 0.01) this.hall.night = lerp(this.hall.night, nt, Math.min(1, dt * 1.5));
-    this.time += dt; const t = this.time, f = this.brazier, c = this.mc; this.hall.update(new V3(c.x, 2.4, c.z + 1.5), t, dt, 0); this.hall.chama.set(f.x, 3.0, f.z + 1.1); this.hall.torch.position.set(f.x, 3.2, f.z + 0.9); this.hall.torch.intensity = (mode === 'select' ? 64 : 92) + Math.sin(t * 11) * 4 + Math.sin(t * 7.3) * 3; this.hall.torch.distance = 22; { this.scene.environmentIntensity = mode === 'title' ? 0.42 : 0.36; this.hall.sun.intensity = 0.32; }
+    this.time += dt; const t = this.time, f = this.brazier, c = this.mc; this.hall.update(new V3(c.x, 2.4, c.z + 1.5), t, dt, 0); this.hall.chama.set(f.x, 3.0, f.z + 1.1); this.hall.torch.position.set(f.x, 3.2, f.z + 0.9); this.hall.torch.intensity = (mode === 'select' ? 46 : 92) + Math.sin(t * 11) * 4 + Math.sin(t * 7.3) * 3; this.hall.torch.distance = 22; { this.scene.environmentIntensity = mode === 'title' ? 0.42 : 0.36; this.hall.sun.intensity = 0.32; }
     if (Math.random() < dt * 16) this.fx.burst(1, f.x, f.y + 2.6, f.z, { c: 0xffb050, v: 0.8, up: 2.6, r: 0.4, size: 0.09, life: 2.4, grav: 0.4 });
     this.noite(dt, mode, this.portraitMode); const TT = mode === 'title' ? PALCO[this.portraitMode ? 0 : 1] : null; if (TT) this.vez = -1;
     this.mch.forEach((h, i) => {
@@ -150,7 +150,7 @@ export class View {
     let p, l, off = [0, 0]; const port = this.portraitMode, asp = this.w / this.h;
     if (mode === 'fim') { const s = this.calm ? 0.3 : Math.sin(t * 0.22) * 0.5, d = port ? 7.6 : 6.2; p = new V3(c.x + s * 2.4, 1.35, c.z + 1.9 + d); l = new V3(c.x, 1.5, c.z + 1); off = port ? [0, 0.2] : [0.2, 0]; } else if (mode === 'select') { const h = { x: c.x - 1.25, z: c.z + 1.9 }, d = port ? 7.9 : 5.3; p = new V3(h.x - 0.45, 1.36, h.z + d); l = new V3(h.x, 1.03, h.z); off = port ? [0, 0.262] : [this.h < 480 ? 0.26 : 0.19, 0]; } else { const s = this.calm ? 0 : Math.sin(t * 0.13), d = port ? 14.5 : clamp(17 / asp + 1.5, 9.5, 15); p = new V3(c.x + s * (port ? 0.4 : 1.6), 2.7, c.z + d); l = new V3(c.x, port ? 2.9 : 2.6, c.z - 3); off = port ? [0, 0.165] : [0, 0.075]; }
     const k = this.mt === 0 ? 1 : 1 - Math.exp(-dt * 4.5); this.mt = 1; this.mpos.lerp(p, k); this.mlook.lerp(l, k); this.moff[0] = lerp(this.moff[0], off[0], k); this.moff[1] = lerp(this.moff[1], off[1], k);
-    this.cam.position.copy(this.mpos); this.cam.lookAt(this.mlook); this.cam.setViewOffset(this.w, this.h, this.moff[0] * this.w, this.moff[1] * this.h, this.w, this.h); this.hall.sky.position.copy(this.cam.position); this.fx.update(dt); this.mark.count = 0; { const h = mode === 'title' ? null : this.mch[sel].g.position; this.hall.extra = h ? [{ x: h.x - 0.75, y: 2.2, z: h.z + 1.75 }, { x: h.x + 0.55, y: 1.55, z: h.z + 2.3 }, { x: h.x + 1.3, y: 2.6, z: h.z - 1.3 }, { x: h.x - 1.5, y: 1.9, z: h.z - 1.0 }] : port ? [{ x: c.x + 0.05, y: 2.0, z: c.z + 6.7 }, { x: c.x - 0.1, y: 2.3, z: c.z + 4.6 }, { x: c.x - 0.4, y: 2.4, z: c.z + 2.4 }, { x: c.x + 0.3, y: 1.4, z: c.z + 5.4 }] : [{ x: c.x - 1.0, y: 2.1, z: c.z + 4.2 }, { x: c.x + 1.0, y: 2.1, z: c.z + 4.0 }, { x: c.x - 2.9, y: 2.3, z: c.z + 2.4 }, { x: c.x + 3.0, y: 2.3, z: c.z + 2.0 }]; } this.draw(); this.hall.extra = null;
+    this.cam.position.copy(this.mpos); this.cam.lookAt(this.mlook); this.cam.setViewOffset(this.w, this.h, this.moff[0] * this.w, this.moff[1] * this.h, this.w, this.h); this.hall.sky.position.copy(this.cam.position); this.fx.update(dt); this.mark.count = 0; { const h = mode === 'title' ? null : this.mch[sel].g.position; this.hall.extra = h ? [{ x: h.x - 0.75, y: 2.2, z: h.z + 1.75 }, { x: h.x + 0.55, y: 1.55, z: h.z + 2.3 }, { x: h.x + 1.3, y: 2.6, z: h.z - 1.3 }, { x: h.x - 1.5, y: 1.9, z: h.z - 1.0 }] : port ? [{ x: c.x + 0.05, y: 2.0, z: c.z + 6.7 }, { x: c.x - 0.1, y: 2.3, z: c.z + 4.6 }, { x: c.x - 0.4, y: 2.4, z: c.z + 2.4 }, { x: c.x + 0.3, y: 1.4, z: c.z + 5.4 }] : [{ x: c.x - 1.0, y: 2.1, z: c.z + 4.2 }, { x: c.x + 1.0, y: 2.1, z: c.z + 4.0 }, { x: c.x - 2.9, y: 2.3, z: c.z + 2.4 }, { x: c.x + 3.0, y: 2.3, z: c.z + 2.0 }]; } /* na escolha as luzes do retrato são quase brancas: o fogo tinge só o fundo e a cor de cada um aparece */ const vc = this.vcM.copy(VC.value); if (mode === 'select') VC.value.set(8.0, 6.7, 5.6); this.draw(); VC.value.copy(vc); this.hall.extra = null;
   }
 
   /* ---------- mãos ---------- */

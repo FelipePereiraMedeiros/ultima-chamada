@@ -2,6 +2,7 @@
 from bicho import *
 from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 B_=HUMANO(qu=.90,pe=1.10,ca=1.44,om=(.33,1.38),co_=(.47,1.03),pu=(.52,.68),zp=.07,qd=.17,jo=(.20,.46))
 for b in B_:
     if b[0]=='uaL': b[2:]=[.37,1.36,-.02]

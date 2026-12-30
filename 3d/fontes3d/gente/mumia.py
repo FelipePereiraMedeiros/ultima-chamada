@@ -1,4 +1,5 @@
-from roupas import *
+from esculpe import *
+luz(1.)
 D_='macrodetails/'; c=Corpo('mumia',[(D_+'african-female-young',.55),(D_+'african-female-old',.25),(D_+'caucasian-female-old',.20),(D_+'universal-female-young-minmuscle-minweight',.55),(D_+'universal-female-old-averagemuscle-minweight',.45),
  ('cheek/l-cheek-volume-decr',1.),('cheek/r-cheek-volume-decr',1.),('cheek/l-cheek-bones-incr',1.),('cheek/r-cheek-bones-incr',1.),('cheek/l-cheek-inner-decr',.8),('cheek/r-cheek-inner-decr',.8),('nose/nose-volume-decr',.5),('nose/nose-flaring-decr',.5),('mouth/mouth-lowerlip-volume-decr',.5),('mouth/mouth-upperlip-volume-decr',.5),('eyes/l-eye-corner2-up',.45),('eyes/r-eye-corner2-up',.45),('eyes/l-eye-push1-in',.5),('eyes/r-eye-push1-in',.5),('neck/neck-scale-vert-incr',.55),('neck/neck-scale-horiz-decr',.45),('forehead/forehead-temple-decr',.8),('head/head-oval',.5)],1.78)
 e=c.e; zp=c.zp; rg=np.random.default_rng(5); PELE=np.array([.105,.060,.034]); OU=np.array([.72,.47,.16])
@@ -7,7 +8,7 @@ def ext(q,X,k,r):
     ax=np.abs(q[:,0])/e; y=q[:,1]/e; f=q[:,2]>-.05; n=ruido(X,180,4,2); k=k*(.75+.55*np.clip(n,-1,1)[:,None]*.5+.25); w=fo(q)[:,None]; k=k*(1-w)+OU*(.85+.15*n[:,None])*w
     d=np.minimum(linha(ax,y,[(.010,-.003),(.022,.0085),(.038,.0095),(.052,.001),(.072,.004)]),linha(ax,y,[(.050,.0005),(.040,-.0075),(.024,-.0075),(.012,-.004)])); g=(np.exp(-(d/.0024)**4)*f)[:,None]; k=k*(1-g)+np.array([.008,.012,.022])*g; d=linha(ax,y,[(.014,.026),(.034,.032),(.058,.022)]); g=(np.exp(-(d/.0022)**4)*f)[:,None]; k=k*(1-g)+np.array([.008,.018,.045])*g; return k,np.where(w[:,0]>.5,.34,r+.12)
 def desl(q,X): n=np.abs(ruido(X*np.array([1,1,.6]),130,14,3)); return -.0016*np.exp(-(n/.07)**2)*(1-fo(q))-.004*np.exp(-(((np.abs(q[:,0])/e-.050)/.016)**2+((q[:,1]/e+.040)/.028)**2))+.0009*fo(q)
-r=rosto(c,PELE,idade=.95,labio=(.07,.035,.022),olheira=.6,rubor=0,veias=0,pintas=.6,extra=ext,desloc=desl,pescoco=zp-.03,rug=.62); of=olhos(c,iris=(.05,1.0,.85),branco=(.10,.32,.30),pupila=.45,sangue=0)
+r=rosto(c,PELE,idade=.6,labio=(.07,.035,.022),olheira=.6,rubor=0,veias=0,pintas=.6,extra=ext,desloc=desl,pescoco=zp-.03,rug=.62); espatula(c,r,0.45); of=olhos(c,iris=(.05,1.0,.85),branco=(.10,.32,.30),pupila=.45,sangue=0)
 faixas(r,lambda X,uv:(fo(c.q(X))>.5).astype(int)); tinta('pele',9,cav=.9); tinta('folha',5,None,.34,1,cav=.6); tinta('olho',10,cav=0)
 # ---- ataduras: o corpo inteiro enrolado, membro por membro ----
 LI=np.array([.40,.325,.205]); bd=c.peca('ataduras',lambda q:q[2]<zp+.035 and not (abs(q[0])<.05*e and q[2]>zp+.03),2); sub(bd,1); X=co(bd);N=nor(bd); Ja={s:eixo_braco(c,s) for s in 'LR'}; Pe={s:(c.J('upperleg01.'+s),c.J('lowerleg01.'+s),c.J('foot.'+s)) for s in 'LR'}

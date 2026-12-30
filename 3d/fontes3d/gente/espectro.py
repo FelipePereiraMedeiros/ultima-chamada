@@ -1,5 +1,6 @@
 """Alma Penada: carpideira que se afogou no caminho do enterro; o cabelo molhado esconde o rosto e a sineta do cortejo ainda pende do pulso"""
 from bicho import *
+import esculpe; from esculpe import parte,luz; luz(.95); esculpe.CORTE[0]=.6
 B_=HUMANO(qu=.98,pe=1.16,ca=1.52,om=(.158,1.415),co_=(.225,1.12),pu=(.262,.845),zp=.03)
 for b in B_:
     if b[0] in ('xA','xB','xC'): b[2:]={'xA':[0,.98,0],'xB':[0,.70,-.05],'xC':[0,.42,-.11]}[b[0]]
