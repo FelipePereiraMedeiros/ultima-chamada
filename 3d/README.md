@@ -116,3 +116,5 @@ As criaturas usam o mesmo formato e o mesmo material dos campeões (`FERAS` em `
 - 97 receitas em vez de 107, sem componentes. Metal dá dano, osso faz sangrar, cristal e ectoplasma roubam vida (`TIPOS` e `FAMILIA` em data.js). Rara em uma junção, épica em duas.
 - `node tests/armas.mjs 300` mede vitória por alcance, aptidão, forjas e peças vestidas.
 - Movimento (anim.js e view.js): deslocamento com inércia, altura do quadril tirada da perna de apoio (`pisa`), olhar e ombros antes do corpo (`look`), postura de guarda (`alerta`). `tests/movimento.html?k=dracula&seq=passo|guarda|golpe|soco&n=9` mostra em quadros.
+
+Receitas de arte, animação, material e medição, com o que não funciona: `CAMINHO.md`.
