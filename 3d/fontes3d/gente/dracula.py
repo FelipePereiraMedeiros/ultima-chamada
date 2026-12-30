@@ -128,7 +128,7 @@ for s in (-1,1):
 for i in range(46):
     x=rg.normal()*.011; z=c.co[2]+by-.024-rg.random()*.014; y=ray(bh2,x,z,-.1); pts,N=anda((x,y,z),(x*4,-.55,-.7),  .020+.014*rg.random(),4,lambda P,d,t:d*.6+np.array([-P[0]*14,-.05,-.9])*.5,(bh2,),.003); FIOS.fita(pts,[.007,.0085,.007,.005,.002],N,7,[br,br2][i%2],'head',ao=(.6,1),curva=.4)
 # ---- partes ----
-parte(r,9000,2.7,'corpo',(.0015,.004),['pele']); parte(of,1300,2.2,'head',(.0008,.002),['olho']); parte(casco,1100,.6,'head',(.002,.005),['casco']); parte(md,2600,1.3,'corpo',(.0015,.004),['pele']); parte(junte('garras',gar),420,1.2,'haR',(.001,.003),['unha'])
+parte(r,9000,2.7,'corpo',(.0015,.004),['pele'],leve=.72); parte(of,1300,2.2,'head',(.0008,.002),['olho'],leve=.8); parte(casco,1100,.6,'head',(.002,.005),['casco']); parte(md,2600,1.3,'corpo',(.0015,.004),['pele']); parte(junte('garras',gar),420,1.2,'haR',(.001,.003),['unha'])
 parte(aco,4600,1.4,'corpo',(.002,.004),['aco']); parte(cal,5200,1.05,'corpo',(.0014,.0028),['brocado']); parte(sa,4600,.95,'saia',(.0018,.0035),['brocado','forro','galao']); parte(tu,900,.5,'saia',(.003,.006),['tunica']); parte(gola,700,1.4,'chest',(.0015,.003),['brocado','galao'])
 parte(ouro,5200,1.5,'tronco',(.001,.002),['galao']); parte(cin,500,1.1,'hips',(.002,.004),['couro']); parte(coroa,2200,1.7,'head',(.0015,.003),['ferro']); parte(junte('rubis',rub),420,1.2,'head',(.001,.002),['rubi']); parte(fin,2600,.9,'chest',(.0007,.0014),['prata']); parte(cp,4200,.62,'capa',(.0022,.0042),['manto','mantof']); parte(gl,900,.5,'chest',(.004,.01),['lobo']); parte(pu,200,.5,'faR',(.003,.006),['lobo']); parte(bot,1300,.7,'pernas',(.004,.008),['bota'])
 O.remove(tr); assa(c)
