@@ -256,17 +256,18 @@ def rosto(c,pele,idade=.5,labio=(.45,.16,.14),olheira=.5,barba=0,rubor=.5,veias=
     n1=ruido(X,60,11); n2=ruido(X,190,12); mul(np.clip(n1,0,1)*.35,[1.05,.88,.84]); mul(np.clip(-n1,0,1)*.3,[.9,.92,.95]); mul(G(.036,-.034,.020,.017)*rubor,[1.10,.70,.64]); mul(naz*rubor,[1.10,.72,.66]); mul(G(.09,-.02,.02,.03)*rubor*.8,[1.08,.72,.68])
     mul(G(.031,-.012,.018,.0085)*olheira,[.62,.50,.58]); mul(G(.031,.007,.020,.012)*olheira*.8,[.70,.56,.60]); mul(np.clip(-d/.0016,0,1)*.55,[.68,.56,.54])
     mul(sm(.55,.8,n2)*pintas*.8,[.66,.52,.46]); la=np.clip((L-.30)/.30,0,1)*(ax<.030*k)*(np.abs(y-by)<.017*k); cor[:]=cor*(1-la[:,None]*.85)+np.array(labio)*la[:,None]*.85*(1+.25*n2[:,None]); mul(np.exp(-((y-by)/.0011)**2)*la,[.45,.35,.35])
+    pt_=np.where((np.abs(y-by)<.0095*k)&(ax<.036*k)&(q[:,2]>-.02*k))[0]; bv_=bvh(o); dentro_=[n_ for n_ in pt_ if bv_.ray_cast(Vector(X[n_])+Vector((0,-.0006,0)),Vector((0,-1,0)),.03)[0] is not None]; cor[dentro_]=[.030,.010,.010]  # por dentro da boca (tapado pelos lábios) é escuro
     if veias: v=np.abs(ruido(X*np.array([1,1,.7]),55,21,3)); mul(np.exp(-(v/.035)**2)*veias*sm(.02,.055,ax/k+np.abs(y/k)*.35),[.55,.62,.80])
     if barba: b=np.clip(1-ax/k/.078,0,1)**.3*sm(by/k+.030,by/k+.016,y/k)*sm(by/k-.090,by/k-.055,y/k)*(1-la)*(q[:,2]>-.075); b=np.maximum(b,np.exp(-((q[:,0]/k/.026)**4+((y/k-by/k-.013)/.0055)**2))*.9); mul(b*barba,corbarba)
     r=rug-.10*naz-.06*np.exp(-((q[:,0]/.03)**2+((y-.045)/.02)**2))-.14*la+.05*n1
     if extra: cor,r=extra(q,X,cor,r)
     pinta(o,cor,r); c.zcorte=zc; diz('rosto',len(X)); return o
-def olhos(c,iris=(.05,.09,.08),branco=(.72,.68,.64),pupila=1.,olhar=(0,-1,.02),sangue=.5,fenda=False,brilho=0,abre=1.):
+def olhos(c,iris=(.05,.09,.08),branco=(.72,.68,.64),pupila=1.,olhar=(0,-1,.02),sangue=.5,fenda=False,brilho=0,abre=1.,raio=.0132,recuo=0.):
     L=[]
     for p,r in zip(c.olho,c.rolho):
-        r=.0132*c.e; o=bola((0,0,0),r,seg=96); a=co(o)@np.array(Vector((0,0,1)).rotation_difference(Vector((0,-1,0))).to_matrix()).T; u=a/r; ang=np.arccos(np.clip(-u[:,1],-1,1))/.42; th=np.arctan2(u[:,2],u[:,0]); cor=np.tile(np.array(branco),(len(a),1)); f=S(th*23+3*S(th*5))*.5+.5; ve=sm(.6,.95,S(th*17+4*S(ang*7+th*3)))*sm(1.1,2.2,ang)*sangue; cor=cor*(1-ve[:,None]*np.array([.2,.75,.75])); cor*=(1-.45*sm(1.7,3.0,ang))[:,None]
+        r=raio*c.e; o=bola((0,0,0),r,seg=96); a=co(o)@np.array(Vector((0,0,1)).rotation_difference(Vector((0,-1,0))).to_matrix()).T; u=a/r; ang=np.arccos(np.clip(-u[:,1],-1,1))/.42; th=np.arctan2(u[:,2],u[:,0]); cor=np.tile(np.array(branco),(len(a),1)); f=S(th*23+3*S(th*5))*.5+.5; ve=sm(.6,.95,S(th*17+4*S(ang*7+th*3)))*sm(1.1,2.2,ang)*sangue; cor=cor*(1-ve[:,None]*np.array([.2,.75,.75])); cor*=(1-.45*sm(1.7,3.0,ang))[:,None]
         ir=np.array(iris)*(.45+1.1*f*sm(1.,.45,ang)+.25)[:,None]; ir*=(1-.8*sm(.82,1.,ang))[:,None]; w=sm(1.06,.96,ang)[:,None]; cor=cor*(1-w)+ir*w; rp=.40*pupila; pu=sm(rp+.05,rp-.03,ang) if not fenda else sm(1.,.8,np.hypot(u[:,0]/.060,u[:,2]/.34)); cor=cor*(1-pu[:,None])+.003*pu[:,None]
-        a=a*(1+.045*np.exp(-(ang/.9)**2))[:,None]; R_=np.array(Vector((0,-1,0)).rotation_difference(Vector(olhar)).to_matrix()); setco(o,a@R_.T+p+np.array([0,-.0008-.0004*(1-abre),0])); pinta(o,cor,.06); L.append(o)
+        a=a*(1+.045*np.exp(-(ang/.9)**2))[:,None]; R_=np.array(Vector((0,-1,0)).rotation_difference(Vector(olhar)).to_matrix()); setco(o,a@R_.T+p+np.array([0,-.0008-.0004*(1-abre)+recuo+(raio-.0132)*c.e,0])); pinta(o,cor,.06); L.append(o)
     return junte('olhos',L)
 def sobrancelha(c,rst,rp,n=46,alt=.0165,arco=.0062,esp=1.,comp=.012,ang0=0,x0=.012,x1=.053,id=8,sem=7):
     b=bvh(rst); rg=np.random.default_rng(sem)

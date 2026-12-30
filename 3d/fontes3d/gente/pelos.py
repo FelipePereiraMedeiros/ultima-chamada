@@ -30,7 +30,7 @@ def subpelo(o,n,comp,raio,cor,campo,sem=0,filtro=None,levanta=.10,nome='subpelo'
     f=[]; q=[(3*j+i,3*j+i+1,3*j+i+4,3*j+i+3) for j in range(3) for i in range(2)]; F_=(np.array(q)[None]+np.arange(m)[:,None,None]*12).reshape(-1,4); me=bpy.data.meshes.new(nome); me.from_pydata(V_.reshape(-1,3),[],F_.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); s=O.new(nome,me); sc.collection.objects.link(s); return pinta(s,K.reshape(-1,3),.8)
 def pontos_raiz(casco,n,sem,filtro=None):
     """raízes bem espalhadas (as mais afastadas entre muitas)"""
-    P,N=espalha(casco,n*7,sem,filtro); kd=cKDTree(P); viva=np.ones(len(P),bool); r=np.sqrt(sum(p.area for p in casco.data.polygons)/n)*.62; S_=[]
+    P,N=espalha(casco,n*7,sem,filtro); kd=cKDTree(P); viva=np.ones(len(P),bool); r=np.sqrt(sum(p.area for p in casco.data.polygons)/n)*.73; S_=[]
     for i in np.random.default_rng(sem).permutation(len(P)):
         if viva[i]: S_.append(i); viva[kd.query_ball_point(P[i],r)]=False
     return P,N,np.array(S_)
@@ -46,8 +46,22 @@ def cabelo_mechas(c,casco,guias,por,L,rps,obst,larg=.012,sem=2,risca=0.,zc=.04,t
             else: w=np.array([o_[0]*.05,(.08 if not fr else -.10)*(P_[1]<ce[1]+.03),-cai])
             if P_[1]<ce[1]-.02 and z<.0: w=w+np.array([s*abre*max(0,.066-abs(P_[0]-risca))/.066,0,0])
             return d*.45+w*.55
-        pts,NN=anda(p,np.array([s*.2,.8*tras,.25]) if not campo else np.array(campo(p,nn,0,s,fr)),l,seg*2,cp,obst,folga+vol*rg.random(),cola)
-        for _ in range(4): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4; NN[1:-1]=(NN[:-2]+2*NN[1:-1]+NN[2:])/4
+        n_=seg*3; h_=l/n_; pp=p.copy(); d=np.array([s*.2,.8*tras,.25]) if not campo else np.array(campo(p,nn,0,s,fr),float); d/=np.linalg.norm(d); pts=[p-nn*.002]; NN=[nn]; g_=folga+vol*rg.random(); nv=nn
+        for k in range(n_):
+            d=cp(pp,d,k/n_); d/=np.linalg.norm(d)+1e-9; alto=pp[2]>z0-.01
+            if alto and k: d=d-nv*max(0,d@nv)*.95; d/=np.linalg.norm(d)+1e-9
+            pp=pp+d*h_; best=None
+            for b in obst:
+                r=b.find_nearest(Vector(pp),.10)
+                if r[0] is None: continue
+                no=np.array(r[1]); s2=(pp-np.array(r[0]))@no
+                if s2<g_: pp=pp+no*(g_-s2); d=d-no*min(0,d@no)*.9
+                elif alto and s2<.05: pp=pp-no*(s2-g_)*cola
+                if best is None or r[3]<best[0]: best=(r[3],no)
+            if best is not None: nv=nv*.6+best[1]*.4; nv/=np.linalg.norm(nv)+1e-9
+            pts.append(pp.copy()); NN.append(nv)
+        pts=np.array(pts); NN=np.array(NN)
+        for _ in range(12): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4; NN[1:-1]=(NN[:-2]+2*NN[1:-1]+NN[2:])/4
         s_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; tt=s_/s_[-1]; T_=np.gradient(pts,axis=0); T_/=np.linalg.norm(T_,axis=1)[:,None]+1e-9; B=np.cross(T_,NN); B/=np.linalg.norm(B,axis=1)[:,None]+1e-9; NN=np.cross(B,T_); am=onda[0]*np.clip(s_/.16,0,1)**1.2*rg.uniform(.7,1.25); ph=fa[i]+rg.normal()*.35; lo=onda[1]*rg.uniform(.85,1.15); w_=2*pi*s_/lo*(1+.25*tt)+ph
         pts=pts+B*(am*(S(w_)-S(ph)*(1-tt)))[:,None]+NN*(am*.55*(1+C(w_)))[:,None]
         for b in obst: # a onda não entra no corpo
@@ -56,7 +70,8 @@ def cabelo_mechas(c,casco,guias,por,L,rps,obst,larg=.012,sem=2,risca=0.,zc=.04,t
                 if h[0] is not None:
                     n_=np.array(h[1]); s2=(pts[k]-np.array(h[0]))@n_
                     if s2<folga: pts[k]+=n_*(folga-s2)
-        pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4; viz=kdp.query(p,por*3)[1]; viz=[i,*rg.permutation(viz[1:])[:por-1]]; tq=np.linspace(0,1,seg+1); R_=lambda A,t:np.stack([np.interp(t,tt,A[:,k]) for k in range(3)],1); rp=rps[rg.integers(len(rps))]
+        for _ in range(2): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4
+        viz=kdp.query(p,por*3)[1]; viz=[i,*rg.permutation(viz[1:])[:por-1]]; tq=np.linspace(0,1,seg+1); R_=lambda A,t:np.stack([np.interp(t,tt,A[:,k]) for k in range(3)],1); rp=rps[rg.integers(len(rps))]
         for j,v in enumerate(viz):
             solto=rg.random()<avulsos; cp_=tq*rg.uniform(.78,1.0); x=R_(pts,cp_); n_=R_(NN,cp_); b_=R_(B,cp_); of=P[v]-p; fe=(1-tq)[:,None]**.8*(1-junta)+junta*(1-tq)[:,None]**2.2; a=rg.uniform(0,6.3); r_=raio*rg.uniform(.2,1)*(1-.75*tq)*np.clip(tq*5,0,1); lt=S(a+tq*rg.uniform(1,3))
             x=x+of*fe+b_*(r_*lt)[:,None]+n_*(r_*.6*C(a+tq*2))[:,None]; w=larg*rg.uniform(.7,1.25)
@@ -97,3 +112,12 @@ class Sobrancelha:
                 h=b.ray_cast(Vector((c.co[0]+l*x,-1,c.co[2]+y)),Vector((0,1,0)))
                 if not h[0]: continue
                 nn=np.array(h[1]); a=np.radians(np.interp(u,[0,.15,.5,1],[78,48,16,-22])-v*np.interp(u,[0,.3,1],[4,20,14])+ang0+rg.normal()*7); d=junta_dir(np.array([l*C(a),0,S(a)]),nn); fio(np.array(h[0])-nn*.0005,d+nn*.22,nn,comp*c.e*np.interp(u,[0,.2,.6,1],[.8,1.05,1,.7])*rg.uniform(.75,1.2),w*rg.uniform(.7,1.2),rp,-nn*.45+np.array([l*.25,0,-.15]),id=7)
+def cilios_fio(c,rst,rp,comp=.0080,n=34,w=.0009,baixo=.4,ang=0.):
+    """cílios um a um na borda das pálpebras, mais longos por fora"""
+    P=c.P; nb=np.unique(np.concatenate([c.F[k] for k in c.body])); rg=np.random.default_rng(3)
+    for e,(s,lado) in enumerate(((1,'left'),(-1,'right'))):
+        m=c.alvo(f'expression/units/caucasian/eye-{lado}-closure')[nb]; m/=m.max(); q=P[nb]-c.olho[e]; k=np.where((m>.62)&(np.abs(q[:,0])<.022*c.e)&(-q[:,1]>0))[0]
+        if len(k)<6: continue
+        x=q[k,0]; f=np.polyfit(x,q[k,2],3); g=np.polyfit(x,-q[k,1],3)
+        for i in range(n):
+            u=(i+rg.random())/n; xx=x.min()+(x.max()-x.min())*u; fo=(u*2-1)*s; p=c.olho[e]+np.array([xx,-np.polyval(g,xx)-.0004,np.polyval(f,xx)]); d=np.array([s*fo*.62+rg.normal()*.10,-.85,.10+ang]); fio(p,d,np.array([0,-.35,1.]),comp*c.e*(.72+.38*max(0,fo))*rg.uniform(.8,1.1),w,rp,(s*fo*.2,.0,1.1),seg=2,ao=(.9,1))
