@@ -54,7 +54,7 @@ def penteado(n,seg,larg,soltos):
 def poe(O):
     global C,S_,P; b=len(C[0]); V_,N_,U_,F=O; n=len(V_); q=np.clip((V_-lo)/(hi-lo),0,1); C[0]=np.r_[C[0],np.c_[np.round(q*65535),np.full(n,65535)].astype(np.uint16)]; C[1]=np.r_[C[1],np.c_[np.round(N_*127),np.zeros(n)].astype(np.int8)]; C[2]=np.r_[C[2],np.tile(uv0,(n,1)).astype(np.uint16)]; C[3]=np.r_[C[3],U_.astype(np.float32)]; S_[0]=np.r_[S_[0],np.tile(np.array([3,0,0,0],np.uint8),(n,1))]; S_[1]=np.r_[S_[1],np.tile(np.array([255,0,0,0],np.uint8),(n,1))]; return (F+b).ravel().astype(np.uint32)
 print('4o canal',C[0][usa[:5],3],C[1][usa[:5],3],'osso',S_[0][usa[0]],S_[1][usa[0]])
-cheio=poe(penteado(480,5,.0095,40)); leve=poe(penteado(230,4,.0125,20))
+cheio=poe(penteado(480,5,.0095,40)); leve=poe(penteado(200,4,.0130,20))
 X2=X-N[usa]*.0035; C[0][usa,:3]=np.round(np.clip((X2-lo)/(hi-lo),0,1)*65535)   # a calota vira couro
 def refaz(L,gs,novo):
     out=[];n=[];b=0
