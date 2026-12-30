@@ -1,15 +1,16 @@
-from roupas import *
-D_='macrodetails/'; c=Corpo('morgana',[(D_+'caucasian-female-young',.72),(D_+'caucasian-female-old',.28),(D_+'universal-female-young-averagemuscle-minweight',.8),(D_+'universal-female-young-maxmuscle-minweight',.2),
- ('cheek/l-cheek-bones-incr',.95),('cheek/r-cheek-bones-incr',.95),('cheek/l-cheek-volume-decr',.7),('cheek/r-cheek-volume-decr',.7),('head/head-scale-vert-incr',.2),('chin/chin-triangle',.45),('chin/chin-prominent-incr',.35),('nose/nose-hump-incr',.30),('nose/nose-scale-horiz-decr',.45),('nose/nose-scale-vert-incr',.25),('eyes/l-eye-corner2-up',.8),('eyes/r-eye-corner2-up',.8),('eyebrows/eyebrows-angle-up',.0),('expression/units/caucasian/eyebrows-left-extern-up',.6),('expression/units/caucasian/eyebrows-right-extern-up',.6),('expression/units/caucasian/eyebrows-left-down',.35),('expression/units/caucasian/eyebrows-right-down',.2),('mouth/mouth-lowerlip-volume-incr',.3),('neck/neck-scale-vert-incr',.45)],1.79)
+from pelos import *
+from rostos import ALVOS,ALTURA
+c=Corpo('morgana',ALVOS['morgana'],ALTURA['morgana'])   # os ossos do rosto estão em rostos.py
 e=c.e; zp=c.zp; rg=np.random.default_rng(3); PELE=(.44,.285,.215); VR=np.array([.05,.62,.34])
 def ext(q,X,k,r):
     ax=np.abs(q[:,0])/e; y=q[:,1]/e; f=q[:,2]>-.055; n=ruido(X,90,4,3)
     w=np.exp(-((y-.004-.10*np.maximum(0,ax-.03)**1.2)/(.0125+.10*np.maximum(0,ax-.03)))**4)*sm(.078,.060,ax)*f*np.clip(.85+.5*n,0,1); w=(w*.88)[:,None]; k=k*(1-w)+np.array([.012,.030,.028])*w # faixa de tinta nos olhos
     for x0,z0,z1 in ((0,-.093,-.118),(.010,-.095,-.112)): w=(np.exp(-((ax-x0)/.0022)**2)*sm(z1,z1+.003,y)*sm(z0,z0-.003,y)*f*.9)[:,None]; k=k*(1-w)+np.array([.012,.030,.028])*w
-    d=np.minimum(np.hypot(ax,(y-.047)),9); w=np.maximum(np.exp(-((np.hypot(ax,y-.045)-.0068)/.0010)**2),np.exp(-(np.hypot(ax-.0135,(y-.0465))/.0018)**2)); w=np.maximum(w,np.exp(-(np.hypot(ax-.0195,(y-.050))/.0014)**2)); w=(w*f)[:,None]; k=k*(1-w)+VR*w; return k,r
-r=rosto(c,PELE,idade=.16,labio=(.075,.012,.022),olheira=.5,rubor=.3,veias=.12,pintas=.35,extra=ext,pescoco=zp-.03,rug=.43)
-of=olhos(c,iris=(.05,.42,.20),branco=(.50,.47,.42),sangue=.3,pupila=.8); hb=rampa((.008,.007,.008)); sobrancelha(c,r,hb,n=36,alt=.0150,arco=.0078,esp=.85,comp=.0115,ang0=7); cilios(c,r,hb,.0100,15)
+    d=np.minimum(np.hypot(ax,(y-.047)),9); w=np.maximum(np.exp(-((np.hypot(ax,y-.045)-.0068)/.0010)**2),np.exp(-(np.hypot(ax-.0135,(y-.0465))/.0018)**2)); w=np.maximum(w,np.exp(-(np.hypot(ax-.0195,(y-.050))/.0014)**2)); w=(w*f)[:,None]; k=k*(1-w)+VR*w; m_=cab(q)[:,None]*.9; k=k*(1-m_)+np.array([.010,.010,.012])*m_; return sb_.tinge(q,k),r
 cab=lambda q:(q[:,1]>.060*e-.75*np.maximum(0,np.abs(q[:,0])-.026)+.0*q[:,2])&((q[:,1]>.030)|(np.abs(q[:,0])>.06))&((q[:,1]>.0)|(q[:,2]<-.085))&(q[:,1]>-.095)
+sb_=Sobrancelha(c,alt=.0150,arco=.0085,alt_l=.0032,x0=.0125,x1=.053,cor=(.016,.014,.014),forca=.65,esq=(.0014,.0012),fina=.4)
+r=rosto(c,PELE,idade=.42,labio=(.075,.012,.022),olheira=.5,rubor=.3,veias=.12,pintas=.35,extra=ext,pescoco=zp-.03,rug=.43)
+of=olhos(c,iris=(.05,.42,.20),branco=(.50,.47,.42),sangue=.3,pupila=.8,raio=.0136); hb=rampa((.008,.007,.008)); sb_.fios(r,hb,120,.0080,.00080,ang0=5); cilios_fio(c,r,hb,.0095,30)
 casco=couro_cabeludo(c,r,cab,(.012,.011,.012),.004)
 tinta('pele',16,cav=.65); tinta('olho',10,cav=0); tinta('casco',1,cav=.3); tinta('unha',9,(.012,.014,.014),.18)
 # feitiços roubados, escritos na pele
@@ -95,13 +96,14 @@ for s in (1,-1):
     for k,(i,L) in enumerate(((5,.055),(9,.075))): q=g[i]; ou+=corrente([q-[0,0,.010],q-[0,0,.010+L]],.0075,.0009); (gm if k else os_).append(tubo('pd',[q-[0,0,.010+L],q-[0,0,.018+L],q-[0,0,.034+L]],[.0015,.0050,.0006],7))
 ou.append(tubo('tiara',[cir(t,.007,-.010-.016*max(0,C(t))**8) for t in np.linspace(0,2*pi,64)[:-1]],.0036,8,True)); ou.append(tubo('tiara2',[cir(t,.007,-.002-.010*max(0,C(t))**8) for t in np.linspace(0,2*pi,64)[:-1]],.0022,8,True)); gm.append(bola(cir(0,.010,-.020),.0088,(.75,1.3,.6),14,(0,-1,.2)))
 # ---- cabelo negro com uma mecha branca ----
-k1,k2,kb=rampa((.007,.007,.009),(.028,.030,.038),.30),rampa((.010,.009,.012),(.045,.046,.060),.32),rampa((.30,.29,.28),(.58,.57,.55),.40)
-ob=(bvh(r,casco),bvh(es)); n0=FIOS.k; cabelo_liso(c,casco,760 if not RAP else 280,lambda q:.60 if q[1]>-.0 else .42,[k1,k1,k2],ob,.0185,6,risca=.012,zc=.045,tras=.62,vol=.009,onda=.13,seg=10,lado=.65,fren=.22,folga=.006)
-for i in range(16): p0=cir(.42+.02*S(i*3),.004,-.012+.022*(i/16)); pts,N=anda(p0,(.6,-.2,.2),.58,11,lambda P,d,t:d*.4+np.array([.30*(t<.15)-.05,(-.10 if t<.3 else -.02),-1.])*.6,ob,.009+.004*rg.random(),.35); FIOS.fita(pts,[.012]+[.015]*8+[.012,.009,.006],N,7,kb,'cabelo',ao=(.7,1),curva=.35,var=.2)
+k1,k2,kb,kg=rampa((.012,.012,.015),(.030,.032,.040),.30),rampa((.018,.017,.021),(.046,.047,.060),.32),rampa((.34,.33,.32),(.60,.59,.57),.40),rampa((.050,.050,.054),(.15,.15,.155),.38)
+ob=(bvh(r,casco),bvh(es)); n0=FIOS.k; CM=dict(zc=.045,tras=.62,lado=.65,folga=.006,seg=13,raio=.012,ao0=.7)
+cabelo_mechas(c,casco,140 if not RAP else 70,4,lambda q:.60 if q[1]>-.0 else .46,[k1,k1,k1,k2,kg],ob,.0160,6,risca=.012,vol=.013,onda=(.010,.30),frente=.22,junta=.75,avulsos=.18,filtro=lambda X:1+1.2*(X[:,1]>c.co[1]+.12*e),**CM)
+pb=cir(.42,.0,.004); cabelo_mechas(c,casco,3,5,.60,[kb],ob,.0125,9,risca=.0,vol=.016,onda=(.012,.28),frente=1.,junta=.8,avulsos=.2,filtro=lambda X:np.exp(-(np.linalg.norm(X-pb,axis=1)/.013)**2)+1e-9,**CM)
 def PS(X):
     z=X[:,2]/e; f=np.clip((1.0-z)/.42,0,1)**.8*(1-.55*sm(.10,.40,X[:,1]))*.94; l=.5+.5*np.tanh(X[:,0]/.06); g=sm(.55,.15,z)*.5; return dict(hips=1-f,ulL=f*l*(1-g),ulR=f*(1-l)*(1-g),llL=f*l*g,llR=f*(1-l)*g)
 apaga(pn,(co(pn)[:,0]<.0)&(co(pn)[:,2]>.42*e))
-parte(r,7800,2.6,'corpo',(.0015,.004),['pele']); parte(of,1300,2.2,'head',(.0008,.002),['olho']); parte(casco,900,.5,'head',(.002,.005),['casco']); parte(br,5200,1.35,'corpo',(.0015,.004),['pele','tatu']); parte(pn,1500,.6,'pernas',(.0015,.004),['pele']); parte(junte('unhas',gar),420,1.,'corpo',(.0008,.002),['unha']); parte(cp,2600,1.3,'tronco',(.0016,.0032),['veludo']); parte(sa,5200,.95,PS,(.002,.004),['veludo','forro','ouro']); parte(bot,1100,.7,'pernas',(.003,.006),['couro']); parte(es,1200,.4,'corpo',(.002,.004),['mantelete'])
+parte(r,7800,2.6,'corpo',(.0015,.004),['pele'],leve=.72); parte(of,1100,2.2,'head',(.0008,.002),['olho'],leve=.7); parte(casco,900,.5,'head',(.002,.005),['casco']); parte(br,5200,1.35,'corpo',(.0015,.004),['pele','tatu']); parte(pn,1500,.6,'pernas',(.0015,.004),['pele']); parte(junte('unhas',gar),420,1.,'corpo',(.0008,.002),['unha']); parte(cp,2600,1.3,'tronco',(.0016,.0032),['veludo']); parte(sa,5200,.95,PS,(.002,.004),['veludo','forro','ouro']); parte(bot,1100,.7,'pernas',(.003,.006),['couro']); parte(es,1200,.4,'corpo',(.002,.004),['mantelete'])
 parte(junte('ouro',ou),6200,1.1,lambda X:PW(X),(.0007,.0014),['ouro']); parte(junte('gemas',gm),800,1.,lambda X:PW(X),(.0007,.0014),['gema']); parte(junte('ossos',os_),1300,1.,lambda X:PW(X),(.0007,.0014),['osso']); parte(junte('livros',it),700,1.1,'hips',(.0008,.0016),['couro']); parte(junte('paginas',pg),260,.8,'hips',(.0008,.0016),['pagina']); parte(junte('cintos',cin),700,.9,'hips',(.001,.002),['couro']); parte(junte('galhada',gl),2600,1.5,'head',(.001,.002),['chifre'])
 def PW(X):
     o=dict(head=(X[:,2]>zp+.02)*1.); m=X[:,2]<=zp+.02; b=np.zeros(len(X),bool)

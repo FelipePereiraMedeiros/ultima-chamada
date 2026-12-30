@@ -1,7 +1,8 @@
 # triângulos que o golpe estica: gira o braço direito 80° para a frente e compara arestas
-import numpy as np,sys
+import numpy as np,sys,os
+D=os.environ.get('SAIDA','/home/claude/gente_saida')
 for n in sys.argv[1:]:
-    d=np.load(f'saida/{n}.npz'); p=d['p'].astype(float); W=np.zeros((len(p),20)); np.add.at(W,(np.arange(len(p))[:,None],d['si']),d['sw']/255.); W/=W.sum(1)[:,None]+1e-9
+    d=np.load(f'{D}/{n}.npz'); p=d['p'].astype(float); W=np.zeros((len(p),20)); np.add.at(W,(np.arange(len(p))[:,None],d['si']),d['sw']/255.); W/=W.sum(1)[:,None]+1e-9
     for s,b in ((-1,[4,5,6]),(1,[9,10,11])):
         o=np.array([s*.19,0,1.42]); a=np.radians(80); R=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]); w=W[:,b].sum(1)[:,None]; q=(p-o)@R.T+o; q=p*(1-w)+q*w
         for nome in('tri','fio'):

@@ -61,10 +61,12 @@ Nada é baixado sem ser desenhado, e nenhum modelo provisório aparece.
 
 ## Campeões
 
-Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman CC0); o Fantasma tem gerador próprio. Cada um é uma malha com um material: `real3d/c/<id>.bin` (malha cheia, leve e de sombra, com pesos), `<id>_c.webp` (cor) e `<id>_n.webp` (relevo, aspereza e metal). O relevo miúdo de lã, couro, escama e pena é comum a todos (`det.webp`).
+Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman CC0); o Fantasma tem gerador próprio, e o cabelo dele sai de `cabelo_fantasma.py`. Cada um é uma malha com um material: `real3d/c/<id>.bin` (malha cheia, leve e de sombra, com pesos), `<id>_c.webp` (cor) e `<id>_n.webp` (relevo, aspereza e metal). O relevo miúdo de lã, couro, escama e pena é comum a todos (`det.webp`).
 
 - `gente.py`: corpo, rosto, tintas, pano simulado, fios, pesos dos ossos e gravação. `roupas.py` e `camadas.py`: peças e relevos.
 - `faz.sh dracula` refaz um campeão; `fila.sh a b c` refaz vários em sequência (2 a 7 minutos cada, não rodar junto com o navegador).
+- `pelos.py`: pelo, subpelo assado na textura, cabelo em mechas, sobrancelha e cílio fio a fio. `rostos.py`: ossos do rosto das quatro mulheres; `python3 rostos.py saida.png` mostra em barro, sem assar.
+- `gente.py` grava em `SAIDA` (padrão `/home/claude/gente_saida`); depois `python3 fontes3d/assar/pacotes.py $SAIDA real3d noiva` recorta só quem mudou. `parte(..., leve=.72)` protege a peça na malha do celular.
 - `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine (`q=media` mostra a versão do celular).
 
 ## Criaturas realistas
