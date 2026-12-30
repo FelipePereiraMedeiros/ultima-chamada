@@ -1,4 +1,4 @@
-from roupas import *
+from pelos import *
 D_='macrodetails/'; c=Corpo('criatura',[(D_+'caucasian-male-young',.45),(D_+'caucasian-male-old',.30),(D_+'african-male-young',.25),(D_+'universal-male-young-maxmuscle-averageweight',.9),(D_+'universal-male-old-maxmuscle-minweight',.1),
  ('head/head-square',.8),('head/head-scale-vert-incr',.35),('forehead/forehead-trans-forward',.45),('forehead/forehead-scale-vert-incr',.5),('chin/chin-width-incr',.8),('chin/chin-height-incr',.4),('cheek/l-cheek-volume-decr',.9),('cheek/r-cheek-volume-decr',.6),('cheek/l-cheek-bones-incr',.7),('cheek/r-cheek-bones-incr',.4),('nose/nose-flaring-incr',.4),('nose/nose-scale-vert-incr',.25),('nose/nose-hump-incr',.3),('expression/units/caucasian/eyebrows-left-inner-up',.8),('expression/units/caucasian/eyebrows-right-inner-up',.55),('mouth/mouth-angles-down',.45),('mouth/mouth-scale-horiz-incr',.4),('eyes/l-eye-trans-down',.35),('eyes/l-eye-bag-incr',.6),('eyes/r-eye-bag-incr',.6),('neck/neck-scale-horiz-incr',.8),('torso/torso-scale-horiz-incr',.75),('torso/torso-vshape-incr',.9),('torso/torso-muscle-pectoral-incr',.8),('torso/torso-muscle-dorsi-incr',.8),('armslegs/l-upperarm-shoulder-muscle-incr',1.),('armslegs/r-upperarm-shoulder-muscle-incr',1.),('armslegs/l-upperarm-muscle-incr',1.),('armslegs/r-upperarm-muscle-incr',.7),('armslegs/l-lowerarm-muscle-incr',.8),('armslegs/r-lowerarm-muscle-incr',.6),('armslegs/l-hand-scale-incr',.5),('armslegs/r-hand-scale-incr',.35),('armslegs/l-foot-scale-incr',.3),('armslegs/r-foot-scale-incr',.3)],2.03)
 e=c.e; zp=c.zp; CZ=np.array([.335,.300,.200]); AM=np.array([.43,.330,.165]); MO=np.array([.175,.098,.060]); VE=np.array([.235,.262,.190]); RO=np.array([.40,.225,.170])
@@ -40,18 +40,20 @@ def desl(q,X):
     d=np.zeros(len(q))
     for v in sut(q): d+=-.0022*np.exp(-(v/.0022)**2)+.0012*np.exp(-((np.abs(v)-.0048)/.0026)**2)
     return d
+cab=lambda q:(q[:,1]>.080-.9*np.maximum(0,np.abs(q[:,0])-.03))&(q[:,1]>.0)|(q[:,2]<-.115)&(q[:,1]>-.085)
+cabm=lambda q:np.maximum(sm(-.006,.012,q[:,1]-.080+.9*np.maximum(0,np.abs(q[:,0])-.03)+.006*ruido(q,150,9))*(q[:,1]>.0),sm(-.105,-.122,q[:,2]+.006*ruido(q,150,9))*sm(-.100,-.080,q[:,1]))   # a raiz do cabelo entra aos poucos, sem linha de capacete
+sb_=Sobrancelha(c,alt=.0140,arco=.0040,alt_l=.0052,x0=.011,x1=.053,cor=(.035,.028,.024),forca=.6,esq=(.0015,-.0010),fina=.7)
 def ext(q,X,k,r):
     b=k/np.array([.38,.32,.22]); w=sm(-.001,.001,f_f(q))[:,None]*(q[:,2]>-.07)[:,None]; m=sm(-.001,.001,f_m(q))[:,None]; te=sm(-.001,.001,f_t(q))[:,None]; base=AM*.95*(1-w)+CZ*.92*w; base=base*(1-m)+np.array([.27,.285,.215])*m; base=base*(1-te)+CZ*1.02*te; k=b*base
     for v in sut(q): g=np.exp(-(v/.0024)**2)[:,None]; k*=1-g*np.array([.45,.62,.62]); k*=1-.3*np.exp(-(v/.010)**2)[:,None]*np.array([.1,.8,.7])
-    return k,r
+    m_=cabm(q)[:,None]*.99; k=k*(1-m_)+np.array([.0050,.0045,.0048])*m_; return sb_.tinge(q,k),r
 r=rosto(c,(.38,.32,.22),idade=.75,labio=(.055,.035,.035),olheira=1.5,barba=.0,rubor=.1,veias=.7,pintas=.7,desloc=desl,extra=ext,pescoco=zp-.02)
 q_=lambda X:c.q(X); lin+=pontos(r,lambda X:sut(q_(X))[1],.0115,.0125,.0010,None,.0014,.2,3)+pontos(r,lambda X:sut(q_(X))[2],.0120,.0125,.0010,None,.0014,.2,4)
 gr=[]  # grampos de ferro na testa
 gr=pontos(r,lambda X:sut(q_(X))[0],.021,.0195,.0017,None,.0014,.05,5); lin+=pontos(r,lambda X:X[:,2]-(zp-.002),.017,.024,.0017,None,.0022,.15,6)
 of=olhos(c,iris=(.60,.42,.08),branco=(.50,.43,.25),sangue=1.,pupila=.9)
-cab=lambda q:(q[:,1]>.080-.9*np.maximum(0,np.abs(q[:,0])-.03))&(q[:,1]>.0)|(q[:,2]<-.115)&(q[:,1]>-.085)
-casco=couro_cabeludo(c,r,cab,(.020,.017,.018),.002); h1,h2=rampa((.008,.007,.008),(.035,.030,.032),.34),rampa((.012,.010,.010),(.060,.050,.048),.38)
-sobrancelha(c,r,h1,n=44,alt=.0135,arco=.004,esp=1.35,comp=.014); cilios(c,r,h1,.005)
+casco=couro_cabeludo(c,r,lambda q:cabm(q)>.98,(.0036,.0032,.0034),.0015); raizes=couro_cabeludo(c,r,lambda q:cabm(q)>.30,(.02,.018,.019),.0004); h1,h2,h3=rampa((.0095,.009,.0095),(.024,.021,.023),.30),rampa((.013,.012,.012),(.037,.032,.032),.34),rampa((.035,.033,.032),(.095,.090,.085),.4)
+sb_.fios(r,h1,150,.0105,.00100); cilios_fio(c,r,h1,.0055,20)
 # ---- calça rasgada e corda ----
 tinta('pele',0,cav=.75); tinta('olho',10,cav=0); tinta('casco',1,cav=.3); tinta('linha',4,(.022,.015,.012),.6); tinta('ferro',6,(.13,.12,.12),.45,1,ruido=(60,.4,.3),mancha=((.10,.045,.022),30,.5,.15,.75,.85),desg=((.42,.40,.38),.53,.7)); tinta('cobre',5,(.46,.20,.085),.36,1,ruido=(60,.35,.3),mancha=((.10,.20,.15),24,.54,.12,.7,.8),cav=.85)
 tinta('calca',1,(.052,.044,.040),.95,ruido=(16,.45),mancha=((.100,.082,.062),6,.52,.2,.6),desg=((.15,.125,.10),.54,.6),barra=(.30,.75,(.10,.075,.048),.85),cav=.85); tinta('corda',2,(.30,.215,.115),.92,ruido=(70,.4),cav=.95); tinta('faixa',2,(.42,.36,.25),.92,ruido=(30,.3),mancha=((.16,.075,.040),12,.54,.18,.8),cav=.9)
@@ -110,7 +112,14 @@ for s,z0,z1,n_ in ((1,.055,.20,3.4),(-1,.05,.12,2.0)):
 gar=[]
 for s in 'LR': gar+=[cone(p-d*.013,p+d*.006,.0072 if f==1 else .0062,10,.0022,3) for p,d,f in dedos(c,s)]
 # ---- cabelo escorrido, metade no rosto ----
-ob=(bvh(r,casco),bvh(t,qu)); cabelo_liso(c,casco,640 if not RAP else 300,lambda q:.40 if q[1]>-.0 else .26,[h1,h1,h2],ob,.018,4,risca=-.018,zc=.050,tras=.42,vol=.007,onda=.14,fren=.30,seg=10,lado=.75)
-parte(r,8200,2.5,'corpo',(.0015,.004),['pele']); parte(of,1300,2.,'head',(.0008,.002),['olho']); parte(casco,800,.5,'head',(.002,.005),['casco']); parte(t,9500,1.25,'corpo',(.002,.005),['pele']); parte(pe_,3200,.9,'pernas',(.002,.005),['pele']); parte(cal,4200,.95,'calca',(.0016,.0032),['calca']); parte(qu,5200,1.05,lambda X:dict(chest=np.ones(len(X))*.72,uaL=.28*sm(.10,.24,X[:,0])*1.,cA=.35*sm(1.35*e,1.0*e,X[:,2])*sm(-.02,.08,X[:,1]),hips=.45*sm(1.2*e,.85*e,X[:,2])),(.0026,.005),['colcha','avesso'])
-parte(junte('linha',lin),7000,.9,'corpo',(.0006,.0012),['linha']); parte(junte('grampos',gr),700,1.,'head',(.0006,.0012),['ferro']); parte(junte('cordas',cor_),4600,1.,'tronco',(.001,.002),['corda']); parte(junte('cobre',cb),1500,1.1,lambda X:dict(head=(X[:,2]>zp-.02)*1.,chest=(X[:,2]<=zp-.02)*1.),(.0008,.0016),['cobre']); parte(junte('faixas',fx_),2400,1.,'corpo',(.0007,.0014),['faixa']); parte(junte('unhas',gar),320,1.,'corpo',(.0008,.0016),['haste']); parte(cor2,60,1.,'hips',(.001,.002),['haste']); parte(mi,80,1.,'hips',(.001,.002),['miolo'])
+ob=(bvh(r,casco),bvh(t,qu)); CM=dict(zc=.050,tras=.70,lado=.50,raio=.010,ao0=.7)
+beira=lambda X:(lambda q:np.exp(-((q[:,1]-.086+.9*np.maximum(0,np.abs(q[:,0])-.03))/.016)**2)*(q[:,2]>-.10))(c.q(X))
+cabelo_mechas(c,raizes,98 if not RAP else 60,4,lambda q:.40 if q[1]>-.0 else .24,[h1,h1,h1,h2,h3],ob,.0125,4,risca=-.018,vol=.020,onda=(.009,.20),frente=.30,junta=.9,avulsos=.22,seg=10,folga=.004,filtro=lambda X:1+1.2*(X[:,1]>c.co[1]+.12*e)+1.5*beira(X),**CM)
+cabelo_mechas(c,raizes,44 if not RAP else 24,4,lambda q:.17,[h1,h1,h2],ob,.0120,14,risca=-.018,vol=.013,onda=(.006,.16),frente=.45,junta=.85,avulsos=.25,seg=7,folga=.003,filtro=lambda X:beira(X)+1e-6,**CM)
+cabelo_mechas(c,raizes,62 if not RAP else 30,3,.21,[h1,h1,h1,h2],ob,.0170,23,risca=-.018,vol=.012,onda=(.006,.18),frente=.2,junta=.6,avulsos=.12,seg=7,folga=.003,filtro=lambda X:(lambda q:1.*(q[:,1]>.070))(c.q(X))+1e-6,**CM)   # coroa: cobre o alto da cabeça
+hd=bvh(r); rq=np.random.default_rng(2); Pq,Nq=espalha(raizes,150,3,lambda X:(lambda q:np.exp(-((q[:,1]-.080+.9*np.maximum(0,np.abs(q[:,0])-.03))/.007)**2)*(q[:,2]>-.09)+.7*np.exp(-((q[:,1]+.080)/.010)**2)*(q[:,2]<-.1))(c.q(X)))
+for p,nn in zip(Pq,Nq): fio(p-nn*.0005,nn*.55+np.array([np.sign(p[0]+.018)*.5+rq.normal()*.3,.25,.1 if p[2]>c.co[2] else -.9]),nn,rq.uniform(.018,.055),.0009,h1,(np.sign(p[0]+.018)*.4+rq.normal()*.5,.3,-1.5),seg=3)   # penugem da testa e da nuca
+O.remove(raizes)
+parte(r,8200,2.5,'corpo',(.0015,.004),['pele'],leve=.60); parte(of,1100,2.,'head',(.0008,.002),['olho'],leve=.7); parte(casco,800,.5,'head',(.002,.005),['casco']); parte(t,9500,1.25,'corpo',(.002,.005),['pele'],leve=.34); parte(pe_,3200,.9,'pernas',(.002,.005),['pele'],leve=.38); parte(cal,4200,.95,'calca',(.0016,.0032),['calca']); parte(qu,5200,1.05,lambda X:dict(chest=np.ones(len(X))*.72,uaL=.28*sm(.10,.24,X[:,0])*1.,cA=.35*sm(1.35*e,1.0*e,X[:,2])*sm(-.02,.08,X[:,1]),hips=.45*sm(1.2*e,.85*e,X[:,2])),(.0026,.005),['colcha','avesso'])
+parte(junte('linha',lin),3900,.9,'corpo',(.0006,.0012),['linha']); parte(junte('grampos',gr),700,1.,'head',(.0006,.0012),['ferro']); parte(junte('cordas',cor_),4600,1.,'tronco',(.001,.002),['corda']); parte(junte('cobre',cb),1500,1.1,lambda X:dict(head=(X[:,2]>zp-.02)*1.,chest=(X[:,2]<=zp-.02)*1.),(.0008,.0016),['cobre']); parte(junte('faixas',fx_),2400,1.,'corpo',(.0007,.0014),['faixa']); parte(junte('unhas',gar),320,1.,'corpo',(.0008,.0016),['haste']); parte(cor2,60,1.,'hips',(.001,.002),['haste']); parte(mi,80,1.,'hips',(.001,.002),['miolo'])
 O.remove(tr); assa(c)
