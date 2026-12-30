@@ -1,5 +1,6 @@
-# Caminho das pedras: beleza, gesto e matéria (rodada 4, 29/12)
-Só o que é deste jogo e não está em `oficina-de-jogos/references/`. Detalhe bruto: arte-gestos.md, tecnica-materia.md, arte-escultura.md. Código em 3d/.
+# Caminho visual: beleza, gesto e matéria
+Receitas testadas na Última Chama (three.js, realista, celular). Nomes de arquivo são desse projeto; os números servem de ponto de partida em outros.
+Só o que é deste jogo e não está em `oficina-de-jogos/references/`. Código em 3d/.
 "Foto" = a conferência mais barata de cada tema.
 
 ## Posturas e gestos (js/render/gestos.js, anim.js, menuFrame em view.js)
@@ -80,7 +81,7 @@ O rosto entorta porque a simplificação cobra igual do olho e da saia. `parte(r
 Conferir sempre em q=media ANTES de aprovar.
 
 ## Medição
-- Quadro: duas páginas abertas juntas, blocos alternados (ferramentas-tecnica/par2.mjs, `node par2.mjs media 6 "8:medusa:1" base novo`). Três páginas estouram a memória; a mesma versão contra si dá até 2,4%.
+- Quadro: duas páginas abertas juntas, blocos alternados (`scripts/par.mjs` da skill oficina-de-jogos). Três páginas estouram a memória; a mesma versão contra si dá até 2,4%.
 - Antes de medir: esperar window.prontos, 25 quadros, trocar v.prepare por vazio. Tela de escolha: G.go('select').
 - Canvas do jogo: document.getElementById('gl'). Pedir webgl2 a todo canvas da página quebra os ícones 2d.
 - Troca de região: mudar u.reg, u.x, u.y e cronometrar 24 quadros; excesso = pior menos estável. Duas rodadas: entre elas o mesmo ponto varia 100 ms no desenho por programa.
