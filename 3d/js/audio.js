@@ -1,6 +1,19 @@
-/* Som sintetizado na hora (Web Audio): nenhum arquivo. Volume cai com a distância do jogador. */
+/* Som sintetizado na hora (Web Audio); só as falas dos campeões vêm de arquivo (voz/<campeão>_<fala>.mp3, baixadas quando ele entra em cena). Volume cai com a distância do jogador. */
 let ac = null, out, fxBus, musBus, rev, noiseBuf, vol = 0.7, musT = 0, tense = 0, chord = 0, lastAt = {}, amb = null, reg = -1, oneT = 5;
+/* quem já tem voz, e com que frequência cada fala sai no meio da luta */
+export const VOZES = { dracula: ['escolha', 'inicio', 'golpe', 'magia', 'dano', 'abate', 'morte', 'vitoria'] };
+const SORTE = { golpe: 0.22, dano: 0.18, magia: 0.7 }, falas = {}; let falando = 0, volVoz = 1, pendente = null;
+const buscaFala = (k, n) => (falas[k + n] ??= fetch(new URL(`../voz/${k}_${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { delete falas[k + n]; return null; }));
 export const audio = {
+  /* uma fala por vez; morte e vitória passam na frente. d: distância, como em play() */
+  async fala(k, n, d = 0, certo) {
+    if (!VOZES[k]?.includes(n) || !volVoz || !ac || ac.state !== 'running') return; const g = Math.max(0, 1 - d / 26) ** 1.6, forte = n === 'morte' || n === 'vitoria' || n === 'escolha'; if (g < 0.08) return;
+    if (!certo && Math.random() > (SORTE[n] ?? 1)) return; if (ac.currentTime < falando && !forte) return; const vez = (pendente = {}), pedido = ac.currentTime, b = await buscaFala(k, n); if (!b || vez !== pendente || ac.currentTime - pedido > 2.5) return;
+    audio.cala(); const s = ac.createBufferSource(), v = ac.createGain(), r = ac.createGain(); s.buffer = b; v.gain.value = 1.15 * g * volVoz; r.gain.value = 0.22; s.connect(v); v.connect(out); v.connect(r); r.connect(rev); musBus.gain.setTargetAtTime(0.22, ac.currentTime, 0.12); s.onended = () => { if (audio.voz === s) { audio.voz = null; musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } }; s.start(); audio.voz = s; falando = ac.currentTime + b.duration + (forte ? 0.3 : 4);
+  },
+  cala() { if (audio.voz) { const s = audio.voz; audio.voz = null; try { s.stop(); } catch { /* já parou */ } musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } },
+  preparaVoz(ks) { if (ac && volVoz) for (const k of ks) for (const n of VOZES[k] || []) buscaFala(k, n); },
+  vozes(on) { volVoz = on ? 1 : 0; if (!on) audio.cala(); },
   unlock() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch { return; }

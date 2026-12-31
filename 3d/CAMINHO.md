@@ -152,3 +152,17 @@ O que o guia pede e onde fica: ESTILO.md. Aprendido no caminho:
 - Juba: telhas curtas em cinco fileiras. Mecha longa demais vira caracol e solta fio no ar.
 - Cabelo atrás de véu: o véu cresce na mesma altura em que o cabelo abre.
 - Contas: celular 18,1 para 19,5 MB; computador 45,4 para 50,7 MB; quadro 0 a 4% mais lento.
+
+## Juntas que descolavam (31/12)
+
+- **Sintoma**: ao olhar para o lado ou levar golpe, a base do pescoço da Criatura varria o peito; na lança, o punho direito abria uns 12 cm.
+- **Causa**: o pescoço estava 100% preso à cabeça e girava pelo queixo; o punho recebia 130 graus de dobra; anéis e punhos de roupa ficavam presos a um osso só, em cima de pele que dobra.
+- **O que ficou**: osso `nk` (pescoço) que leva quase metade do giro; `pescoco()` passa peito, pescoço e cabeça e solta o ombro; `une()` faz a peça rígida copiar o peso da pele do próprio membro (nunca de outro: a saia do Goblin grudou na mão); punho até 54 graus, e o resto do ângulo sai do cabo na palma; ombro de bola, que gira inteiro.
+- **Como medir**: `tests/juntas.html` compara, em 22 animações, pontos de peças diferentes que se tocam em repouso. Braço que se afasta das costelas também aparece ali: é esperado. `tests/poses.html` mostra as poses extremas.
+- **De perfil** apareceu o que de frente não se vê: narizes de Drácula, Morgana e Goblin soltos do rosto e a costura da Noiva flutuando. Conferir modelo sempre também de lado.
+
+## Vozes (31/12)
+
+- Feitas no PC do Felipe com Chatterbox em português (`BlenderMCP/vozes`), voz sintética, sem gravação de ninguém. Fala em `voz/<campeão>_<fala>.mp3`, lista em `VOZES` de `js/audio.js`.
+- Deformar a voz de referência com vocoder de fase faz o modelo engolir palavras; o "Change gender" do Praat preserva.
+- Emoção: intensidade entre 0,8 e 1,4, 16 tomadas por fala, transcritor descarta as erradas e fica a de maior variação de tom.

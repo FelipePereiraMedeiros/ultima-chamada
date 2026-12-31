@@ -236,11 +236,11 @@ def criatura(b):
     for x,y,a in ((-.17,.27,.5),(-.13,.215,.35)): p=b.c(x,y,b.supf(x,y)); d=A([C(a),S(a),0])*.030; b.tubo(FERRO,'head',[p-d-[0,0,.010],p-d+[0,0,.010],p+d+[0,0,.010],p+d-[0,0,.010]],.0062,n=16,nu=7)      # grampos na testa
     PZ=('8b9162',ARG); PY=('a58b6c',ARG); b.olhos('8fa7a0','d9d4bc',R=.078,z=.262,palp=PZ,abre=.20,baixo=.10,ri=.50,rp=.20,lado=(1,0),vira=(0,.0)); b.olhos('b8841e','cfc090',R=.054,z=.272,palp=PY,abre=.42,baixo=.12,ri=.72,rp=.30,lado=(0,1))
     for s in (1,-1): p=A([s*.092,b.yn+.028,b.zc+.015]); b.ponto(FERRO,'head',[p+[0,0,-.05],p+[s*.006,0,0],p+[0,0,.05]],(s,0,0),r=.0085,passo=.040); b.tubo(FERRO,'head',[p+[-s*.02,.03,-.02],p+[s*.040,.03,-.02]],[.016,.013],n=6,nu=8); b.bola(FERRO,'head',p+[s*.050,.03,-.02],(.012,.024,.024),6,frente=(s,0,0))
-    b.tubo(('a8a87c',ARG),'head',[(0,b.ys-.03,-.012),(0,b.yn+.08,b.zc-.01)],.088,n=8)
+    b.tubo(('a8a87c',ARG),'head',[(0,b.ys-.055,-.020),(0,b.ys-.012,-.016),(0,b.ys+.028,-.010),(0,(b.ys+b.yn)/2+.02,b.zc*.5-.010),(0,b.yn+.08,b.zc-.01)],[.128,.122,.102,.090,.088],n=20,nu=26)     # base larga: o pescoco nasce do ombro, nao e pino enfiado
     b.longo(LN,19,b.ys+.02,larg=.10,alt=.038,abre=2.05,flare=.16,topo=1.40,onda=.02,frente=.25); b.penteado(LN,((-.05,7,.42),),larg=.085,alt=.030,vol=.01,abre=1.0,lat0=.98,fim=-.02)
 @braco('criatura')
 def _(b,l,pega):
-    c=('9aa06c' if l=='L' else 'b59a78',ARG); CM=('8a8068',GAZ); b.manga(c,l,[.060,.080,.064,.066,.052],des=0); b.manga(CM,l,[.070,.106,.094,.090] if l=='R' else [.080,.112,.088,.090],ate=.66,des=.07,ini=0) if not b.fp else b.tubo(CM,'faR',[b.no_braco(l,-.05)[0],b.no_braco(l,.35)[0]],[.078,.088],n=10,desl=lambda t,th:.08*S(th*5)*t)
+    c=('9aa06c' if l=='L' else 'b59a78',ARG); CM=('8a8068',GAZ); b.manga(c,l,[.060,.080,.064,.066,.052],des=0); b.fp or b.bola(CM,'ua'+l,b.J['ua'+l],.088 if l=='L' else .080,9); b.manga(CM,l,[.070,.106,.094,.090] if l=='R' else [.080,.112,.088,.090],ate=.66,des=.07,ini=0) if not b.fp else b.tubo(CM,'faR',[b.no_braco(l,-.05)[0],b.no_braco(l,.35)[0]],[.078,.088],n=10,desl=lambda t,th:.08*S(th*5)*t)
     k,d=b.no_braco(l,.33); x=n1(np.cross(d,(0,0,1) if abs(d[2])<.9 else (1,0,0))); y=np.cross(d,x)
     for i in range(9): a=i*2*pi/9; n=x*C(a)+y*S(a); b.mecha(CM,'fa'+l,[k+n*.070-d*.02,k+n*.080+d*.02,k+n*.082+d*(.05+.025*(i%2))],.032,.007,n=6,m=6,cen=k)
     p,d=b.no_braco(l,.90); t=np.linspace(0,2*pi,26); R=A([p+(x*C(a)+y*S(a))*.057 for a in t]); b.ponto(('241a16',GAZ),'fa'+l,R,R-p,r=.0075,passo=.042)
@@ -428,7 +428,7 @@ def noiva(b):
     b.ponto(('4a2a30',GAZ),'head',[(S(a)*.0335,b.yn+.018,C(a)*.0335+b.zc-.008) for a in np.linspace(-1.6,1.6,12)],(0,0,1),r=.0022,passo=.013)
     b.cabeca(PE,larg=1.06,testa=1.10,quei=.66,gume=.40,comp=-.045,olho=(.168,-.020),inc=-.28,nariz=.42,nl=.30,boca=.52,labio=1.25,by=-.262,lab='6a1c30',cova=.8,maca=.75,arcada=.45,orb=1.30,orelha=.6,cor='241c2a',canto=-.016,couro='7a2c1c',pintas=(((.168,-.165,.27),(.015,.075,.08),'1c161e',.9),((.150,-.235,.24),(.010,.05,.08),'1c161e',.7)))
     b.olhos('8fb0cc','e2dcd0','16141c',R=.108,z=.222,palp=('8d7f90',ARG),abre=.20,baixo=.10,ri=.46,rp=.17); b.cilios(('2a1c24',COU),5,L=.085,R=.112,z=.222,abre=(.15,1.2))
-    q=[b.c(x,y,b.supf(x,y)+.003) for x,y in cat([(-.265,-.10),(-.215,-.19),(-.150,-.25)],10)]; b.ponto(('4a2a30',GAZ),'head',q,(-.4,0,1),r=.0024,passo=.016)
+    q=[b.c(x,y,b.supf(x,y)+.003) for x,y in cat([(-.225,-.10),(-.190,-.18),(-.135,-.24)],10)]; b.ponto(('4a2a30',GAZ),'head',q,(-.4,0,1),r=.0024,passo=.016)
     for s in (1,-1): b.mecha(CR,'head',[b.c(s*x,y,b.supf(s*x,y)+.008) for x,y in ((.075,.165),(.14,.190),(.215,.165),(.265,.115))],.015*U,.011*U,n=9,m=7)
     # coroa de espinhos e rosas secas
     for f in (0,2.1): a=np.linspace(0,2*pi,50); P=A([b.raio((S(t),.80+.10*S(t*5+f),C(t)))*1.085 for t in a])*U+b.cx; b.tubo(ES,'head',P,.013*U,n=60,nu=6); [b.tubo(ES,'head',[P[i],P[i]+n1(P[i]-b.cx+[0,.02*(-1)**i,0])*.062*U],[.010*U,.001],n=4,nu=5) for i in range(0,50,4)]

@@ -18,6 +18,15 @@ const SAIA = { medusa: 0.42, mumia: 0.6, morgana: 0.5, noiva: 0.4, dracula: 0.6 
 /* mola por osso: rapidez relativa e amortecimento (menor = passa mais do ponto) */
 const SPR = { root: [1, 1], hips: [1, 0.85], chest: [1, 0.72], head: [0.8, 0.6], uaR: [1, 0.72], faR: [1.1, 0.66], haR: [1.15, 0.62], uaL: [0.9, 0.62], faL: [0.95, 0.58], haL: [1, 0.6], cA: [0.62, 0.42], cB: [0.5, 0.36], cC: [0.42, 0.32], xA: [0.6, 0.5], xB: [0.5, 0.42], xC: [0.42, 0.38], jaw: [1, 0.6], s1: [0.8, 0.7], s2: [0.75, 0.62], s3: [0.7, 0.56], t1: [0.5, 0.5], t2: [0.42, 0.45], t3: [0.36, 0.42] }, SD = [1, 0.85];
 
+/* anatomia depois das molas: o giro da cabeça se divide com o pescoço, e o punho só dobra até onde um punho dobra;
+   o que faltar para apontar a arma sai do cabo, que deita na palma, como se segura uma lança */
+const PUNHO = 0.95, lim = (v, m) => clamp(v, -m, m);
+function juntas(ch, pose) {
+  const B = ch.bones, c = pose.head; if (B.nk && c) { const x = lim(c[0], 0.9), y = lim(c[1], 1.15), z = lim(c[2], 0.6); B.nk.rotation.set(x * 0.45, y * 0.45, z * 0.5); B.head.rotation.set(x * 0.55, y * 0.55, z * 0.5); }
+  for (const n of ['haR', 'haL']) { const h = pose[n]; if (!B[n] || !h) continue; B[n].rotation.set(lim(h[0], PUNHO), lim(h[1], 0.5), lim(h[2], 0.6)); if (n === 'haR' && ch.pega) { const s = (h[0] - lim(h[0], PUNHO)) / 2; const u = ch.pega.userData; ch.pega.quaternion.copy(u.q).premultiply(u.r.set(S(s), 0, 0, C(s))); } }
+  for (const n of ['faR', 'faL']) if (B[n] && ch.kind === 'human' && pose[n][0] > 0.04) B[n].rotation.x = 0.04; /* cotovelo não dobra para trás */
+}
+
 /* empurrão: ang é a direção do golpe no mundo, f a força (0 a 1) */
 export function kick(ch, ang, f) { const r = ang - ch.g.rotation.y, z = C(r) * f, x = S(r) * f, V = ch.vel || (ch.vel = {}), add = (b, a, k, w) => { const v = V[b] || (V[b] = [0, 0, 0]); v[0] += a; v[1] += k; v[2] += w; }; add('chest', z * 9, x * 5, -x * 7); add('head', z * 14, x * 6, -x * 9); add('hips', -z * 3, 0, -x * 2); add('uaL', -z * 5, 0, 5 * f); add('uaR', -z * 3, 0, -3 * f); ch.push = [(ch.push?.[0] || 0) + x * 0.22, (ch.push?.[1] || 0) + z * 0.22]; }
 
@@ -71,7 +80,7 @@ export function animate(ch, dt, st) {
       const { p, hit, combo } = st.swing, w = p < hit ? ease(p / hit) : 1, h = p < hit ? 0 : out(clamp((p - hit) / 0.2, 0, 1)), r = p > hit + 0.32 ? ease(clamp((p - hit - 0.32) / (0.68 - hit), 0, 1)) : 0, L = (a, b, c) => lerp(lerp(a, b, h), c, r) * w;
       k = 36; const dirc = combo === 1 ? -1 : 1;
       if (wt === 'punho') { const d = combo % 2 === 0, A_ = d ? 'R' : 'L', B_ = d ? 'L' : 'R', q = d ? 1 : -1; set('chest', L(0.02, 0.28, 0.1), L(-0.6, 0.75, 0) * q); set('ua' + A_, L(-0.25, -1.52, -0.8), 0, L(-0.45, 0.12, 0.1) * q); set('fa' + A_, L(-2.15, -0.06, -1.8)); set('ha' + A_, 0); set('ua' + B_, -0.9, 0, 0.2 * -q); set('fa' + B_, -2.0); }
-      else if (wt === 'lanca') { set('chest', L(0.05, 0.3, 0.1), L(-0.75, 0.45, 0)); set('uaR', L(-0.7, -1.5, -0.4), 0, L(-0.5, 0.1, -0.2)); set('faR', L(-1.7, -0.05, -0.9)); set('haR', L(2.3, 1.5, 0)); set('uaL', L(-1.3, -0.4, 0), 0, L(-0.3, 0.3, 0.1)); set('faL', -0.4); }
+      else if (wt === 'lanca') { set('chest', L(0.05, 0.3, 0.1), L(-0.75, 0.45, 0)); set('uaR', L(0.3, -1.5, -0.4), 0, L(-0.35, 0.1, -0.2)); set('faR', L(-1.6, -0.12, -0.9)); set('haR', L(1.3, 1.5, 0)); set('uaL', L(-1.3, -0.4, 0), 0, L(-0.3, 0.3, 0.1)); set('faL', -0.4); }
       else if (wt === 'martelo' || (wt === 'espada' && combo === 2)) { set('chest', L(-0.3, 0.6, 0.1), L(-0.3, 0.2, 0)); set('uaR', L(-2.95, -0.75, -0.2), 0, L(-0.1, 0.15, -0.1)); set('faR', L(-1.0, -0.1, -0.5)); set('haR', L(-0.2, 1.15, 0.2)); set('uaL', L(-2.6, -0.7, 0), 0, L(-0.2, -0.2, 0.1)); set('faL', L(-0.9, -0.3, -0.3)); }
       else if (wt === 'arco') { set('uaR', L(-1.45, -1.35, -0.6), 0, 0.3); set('faR', L(-0.3, -0.75, -1.0)); set('haR', L(1.7, 1.75, 1.35)); set('uaL', L(-1.45, -1.4, -0.7), 0, -0.35); set('faL', L(-0.35, -0.7, -0.9)); set('chest', L(0.1, -0.12, 0.05), 0.0); set('head', 0.05); }
       else if (wt === 'cajado') { set('chest', L(-0.22, 0.32, 0.05), L(-0.4, 0.35, 0)); set('uaR', L(-2.3, -1.45, -0.3), 0, L(-0.35, 0.15, -0.2)); set('faR', L(-0.9, -0.1, -1.0)); set('haR', L(0.3, 0.5, -0.3)); set('uaL', L(-0.9, -1.3, 0), 0, L(0.4, 0.1, 0.1)); }
@@ -125,6 +134,7 @@ export function animate(ch, dt, st) {
   if (st.corta) { const V = ch.vel || (ch.vel = {}); for (const n in ch.bones) { const T = P[n] || [0, 0, 0]; ch.pose[n] = [T[0], T[1], T[2]]; V[n] = [0, 0, 0]; } ch.k = k; ch.rootY = ch.yv = 0; }
   const pose = ch.pose, vel = ch.vel || (ch.vel = {}), h = Math.min(dt, 0.05), a = 1 - Math.exp(-k * dt);
   for (const n in ch.bones) { const b = ch.bones[n], T = P[n], [q, z] = SPR[n] || SD, w = k * q * 1.25, c = pose[n] || (pose[n] = [0, 0, 0]), v = vel[n] || (vel[n] = [0, 0, 0]), den = 1 / (1 + 2 * z * w * h + w * w * h * h); for (let i = 0; i < 3; i++) { v[i] = (v[i] + w * w * h * ((T ? T[i] : 0) - c[i])) * den; c[i] += v[i] * h; } b.rotation.set(c[0], c[1], c[2]); }
+  juntas(ch, pose);
   /* pé no chão: a altura do quadril sai do ângulo real das duas pernas; a mais esticada é a que apoia.
      Parado, o corpo também desliza sobre os pés: quando o quadril vai para o lado, os pés ficam onde estavam */
   let ox = 0, oz = 0; const an = st.dead == null ? (ch.anc = lerp(ch.anc || 0, gz && pisa != null ? wi : 0, 1 - Math.exp(-dt * 12))) : 0;

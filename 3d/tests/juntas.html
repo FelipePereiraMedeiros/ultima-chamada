@@ -1,0 +1,28 @@
+<!doctype html><script type="module">
+/* mede descolamento: pontos de peças diferentes que se tocam em repouso, quanto se afastam em cada animação do jogo. ?k=ids&q=media */
+import * as THREE from '../js/vendor/three.module.min.js'; import { trazer, campeao, FERAS } from '../js/real/bonecos.js'; import { animate, kick } from '../js/render/anim.js'; import { HEROES } from '../js/core/moves.js';
+const q = new URLSearchParams(location.search), ids = q.get('k') ? q.get('k').split(',') : [...HEROES.map((h) => h.key), ...FERAS], R = {}, TOQUE = 0.008;
+const CENAS = { parado: {}, olhaE: { look: 1.25 }, olhaD: { look: -1.25 }, alerta: { alerta: 1 }, anda: { v: 3 }, corre: { v: 6 }, pancada: { kick: 1 }, tonto: { stun: 1 }, magia: { cast: 1 }, magiaEu: { cast: 'eu' }, vence: { win: 1 }, busca: { act: 'busca' }, forja: { act: 'forja' }, descansa: { rest: 1 }, ...Object.fromEntries(['punho', 'espada', 'machado', 'lanca', 'martelo', 'arco', 'cajado', 'adaga'].map((w) => ['golpe ' + w, { wt: w, golpe: 1 }])) };
+for (const id of ids) {
+  const K = await trazer(id, q.get('q') !== 'media'), ch = campeao(K), g = K.G.corpo, P = g.attributes.position.array, W = g.attributes.skinWeight.array, B = g.attributes.skinIndex.array, I = g.index.array, n = P.length / 3, nomes = K.j.ossos.map((o) => o[0]), up = new Int32Array(n).map((_, i) => i), raiz = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, junta = (a, b) => { up[raiz(a)] = raiz(b); };
+  const cola = new Map(); for (let i = 0; i < n; i++) { const k = [0, 1, 2].map((c) => Math.round(P[i * 3 + c] * 4000)).join(); if (cola.has(k)) junta(i, cola.get(k)); else cola.set(k, i); } for (let i = 0; i < I.length; i += 3) { junta(I[i], I[i + 1]); junta(I[i], I[i + 2]); }
+  const dom = (i) => { let m = 0; for (let k = 1; k < 4; k++) if (W[i * 4 + k] > W[i * 4 + m]) m = k; return nomes[B[i * 4 + m]]; }, G = new Map(), cel = (i) => [0, 1, 2].map((c) => Math.floor(P[i * 3 + c] / TOQUE)); for (let i = 0; i < n; i++) { const k = cel(i).join(); if (!G.has(k)) G.set(k, []); G.get(k).push(i); }
+  const pares = []; for (let i = 0; i < n; i += 2) { const c = cel(i); let m = -1, md = TOQUE; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const j of G.get([c[0] + x, c[1] + y, c[2] + z].join()) || []) if (raiz(j) !== raiz(i)) { const d = Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]); if (d < md) { md = d; m = j; } } if (m >= 0) pares.push([i, m, md, [dom(i), dom(m)].sort().join('-')]); }
+  /* arestas dentro da mesma peça: esticão */
+  const ar = []; for (let i = 0; i < I.length; i += 9) { const a = I[i], b = I[i + 1]; ar.push([a, b, Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2])]); }
+  const M = K.j.ossos.map(() => new THREE.Matrix4()), inv = K.j.ossos.map((o) => new THREE.Matrix4().makeTranslation(-o[1], -o[2], -o[3])), T = new Float32Array(n * 3), pior = {}, est = {}, base = HEROES.find((h) => h.key === id);
+  for (const [cena, c] of Object.entries(CENAS)) {
+    if (!base && /golpe|busca|forja|magia|vence|descansa/.test(cena)) continue; ch.pose = {}; ch.vel = {}; const st = { v: c.v || 0, time: 0.6, wt: c.wt || 'espada', look: c.look || 0, alerta: c.alerta, stun: c.stun, act: c.act, rest: c.rest, win: c.win };
+    for (let f = 0; f < 60; f++) {
+      st.time += 0.033; const p = (f % 30) / 30; if (c.golpe) st.swing = { p, hit: 0.4, combo: f < 30 ? 0 : 1 }; if (c.cast) st.cast = { p, aim: c.cast }; if (c.kick && f % 20 === 5) kick(ch, f, 1); if (!base && f > 30) st.wind = { p, k: 'circ' }; animate(ch, 0.033, st); if (f < 6 || f % 4) continue;
+      ch.inner.updateMatrixWorld(true); const iv = ch.inner.matrixWorld.clone().invert(); nomes.forEach((b, i) => M[i].copy(iv).multiply(ch.bones[b].matrixWorld).multiply(inv[i]));
+      T.fill(0); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const w = W[i * 4 + k] / 255; if (!w) continue; const e = M[B[i * 4 + k]].elements, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; T[i * 3] += w * (e[0] * x + e[4] * y + e[8] * z + e[12]); T[i * 3 + 1] += w * (e[1] * x + e[5] * y + e[9] * z + e[13]); T[i * 3 + 2] += w * (e[2] * x + e[6] * y + e[10] * z + e[14]); }
+      const V = {}; for (const [a, b, d, k] of pares) { const g_ = Math.hypot(T[a * 3] - T[b * 3], T[a * 3 + 1] - T[b * 3 + 1], T[a * 3 + 2] - T[b * 3 + 2]) - d; (V[k] ||= []).push([g_, a]); }
+      for (const k in V) { if (V[k].length < 12) continue; const L = V[k].sort((x, y) => y[0] - x[0]), v = L[Math.floor(L.length * 0.1)]; if (v[0] > (pior[k]?.[0] || 0)) pior[k] = [v[0], cena, L.length, [0, 1, 2].map((c) => +P[v[1] * 3 + c].toFixed(2))]; }
+      for (const [a, b, d] of ar) { const e = Math.hypot(T[a * 3] - T[b * 3], T[a * 3 + 1] - T[b * 3 + 1], T[a * 3 + 2] - T[b * 3 + 2]) - d; if (e > 0.02) { const k = [dom(a), dom(b)].sort().join('-'); if (e > (est[k]?.[0] || 0)) est[k] = [e, cena, [0, 1, 2].map((c) => +P[a * 3 + c].toFixed(2))]; } }
+    }
+  }
+  R[id] = { solta: Object.entries(pior).filter((x) => x[1][0] > 0.01).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => `${k} ${(v[0] * 100).toFixed(1)}cm (${v[1]}, ${v[2]} pontos, ${v[3]})`), estica: Object.entries(est).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6).map(([k, v]) => `${k} ${(v[0] * 100).toFixed(1)}cm (${v[1]}, ${v[2]})`) };
+}
+window.r = R; window.tri = 0; window.ok = 1;
+</script>
