@@ -8,7 +8,7 @@ export const audio = {
   /* uma fala por vez; morte e vitória passam na frente. d: distância, como em play() */
   async fala(k, n, d = 0, certo) {
     if (!VOZES[k]?.includes(n) || !volVoz || !ac || ac.state !== 'running') return; const g = Math.max(0, 1 - d / 26) ** 1.6, forte = n === 'morte' || n === 'vitoria' || n === 'escolha'; if (g < 0.08) return;
-    if (!certo && Math.random() > (SORTE[n] ?? 1)) return; if (ac.currentTime < falando && !forte) return; const vez = (pendente = {}), pedido = ac.currentTime, b = await buscaFala(k, n); if (!b || vez !== pendente || ac.currentTime - pedido > 2.5) return;
+    if (!certo && Math.random() > (SORTE[n] ?? 1)) return; if (ac.currentTime < falando && !forte && !certo) return; const vez = (pendente = {}), pedido = ac.currentTime, b = await buscaFala(k, n); if (!b || vez !== pendente || ac.currentTime - pedido > 2.5) return;
     audio.cala(); const s = ac.createBufferSource(), v = ac.createGain(), r = ac.createGain(); s.buffer = b; v.gain.value = 1.15 * g * volVoz; r.gain.value = 0.22; s.connect(v); v.connect(out); v.connect(r); r.connect(rev); musBus.gain.setTargetAtTime(0.22, ac.currentTime, 0.12); s.onended = () => { if (audio.voz === s) { audio.voz = null; musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } }; s.start(); audio.voz = s; falando = ac.currentTime + b.duration + (forte ? 0.3 : 4);
   },
   cala() { if (audio.voz) { const s = audio.voz; audio.voz = null; try { s.stop(); } catch { /* já parou */ } musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } },
