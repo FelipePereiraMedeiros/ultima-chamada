@@ -1,8 +1,8 @@
-/* Acervo do estilo realista: busca pela rede, monta malhas e materiais. Três pacotes, cada um pedido só quando faz falta:
-   base (mãos, tocha, espada e superfícies do mundo), fantasma e opera. Cada malha tem a versão cheia, uma leve para longe e outra
+/* Acervo do estilo realista: busca pela rede, monta malhas e materiais. Dois pacotes, cada um pedido só quando faz falta:
+   base (tocha, espada e superfícies do mundo) e opera. Cada malha tem a versão cheia, uma leve para longe e outra
    bem leve só para projetar sombra. O celular recebe arquivos próprios (pasta m), já sem o que ele não desenharia. */
 import * as THREE from '../vendor/three.module.min.js';
-import { materiais, olhos } from './mat.js';
+import { materiais } from './mat.js';
 import { mundo, camadas, mato, SUPERF } from './mundo.js';
 import { U, materiaisDoMundo } from '../render/materials.js';
 const RAIZ = new URL('../../real3d/', import.meta.url).href;
@@ -30,21 +30,20 @@ function geo(j, b, z0) {
   const r = { m, cheia: mk(new THREE.BufferAttribute(ix, 1), j.grupos), j }; r.leve = r.somb = r.cheia; if (j.leve) { const l = j.leve, li = new THREE.BufferAttribute(todos.subarray(j.ni), 1), z = l.niveis[j.ossos ? 0 : 1], e = z[z.length - 1]; r.leve = mk(li, l.niveis[0]); r.somb = mk(li); r.somb.setDrawRange(z[0][1], e[1] + e[2] - z[0][1]); } return r;
 }
 const TEX = {
-  base: ['dcouro:d_couro', 'dla:d_la', 'dlinho:d_linho', 'ouron:ouro_n', 'nogueirac:nogueira_c', 'nogueiran:nogueira_n', 'nogueirao:nogueira_o'],
-  fantasma: ['fn:f_n', 'fao:f_ao', 'dcabelo:d_cabelo', 'damascoc:damasco_c', 'damascon:damasco_n', 'veludon:veludo_n'],
+  base: ['dcouro:d_couro', 'dlinho:d_linho', 'ouron:ouro_n', 'nogueirac:nogueira_c', 'nogueiran:nogueira_n', 'nogueirao:nogueira_o'],
   opera: ['damascoc:damasco_c', 'damascon:damasco_n', 'damascoo:damasco_o', 'ouroc:ouro_c', 'ouroo:ouro_o', 'veludon:veludo_n', ...['marmore', 'coluna', 'tapete'].flatMap((n) => ['c', 'n', 'o'].map((k) => `${n}${k}:${n}_${k}`))],
 };
 /* no celular, a Ópera vem comprimida (navegador antigo pega a do computador) e com texturas próprias na metade do tamanho;
-   as que ela divide com o Fantasma ou com as mãos continuam inteiras */
+   as que ela divide com a tocha continuam inteiras */
 const ZIP = typeof DecompressionStream === 'function', MEIA = /^(marmore|coluna|tapete)_|^ouro_[co]$|^damasco_o$/, solta = (b) => { const h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
 export class Acervo {
   /* cheio: computador, qualidade alta; lado: tamanho das superfícies do mundo; ani: nitidez em ângulo raso */
   constructor(cheio, ani, lado) { Object.assign(this, { cheio, ani, lado, G: {}, M: {}, T: {}, ef: novoEf(), vem: {} }); }
-  textura(par, soma) { const [k, n] = par.split(':'); return (this.vem[k] ||= (async () => { const x = new THREE.Texture(await imagem(`${!this.cheio && (k[0] === 'f' || MEIA.test(n)) ? 'm/t' : 't'}/${n}.webp`, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }, soma)); x.flipY = false; x.wrapS = x.wrapT = k[0] === 'f' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; x.anisotropy = this.ani; if (k.endsWith('c')) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; this.T[k] = x; })()); }
+  textura(par, soma) { const [k, n] = par.split(':'); return (this.vem[k] ||= (async () => { const x = new THREE.Texture(await imagem(`${!this.cheio && MEIA.test(n) ? 'm/t' : 't'}/${n}.webp`, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }, soma)); x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = this.ani; if (k.endsWith('c')) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; this.T[k] = x; })()); }
   /* um pacote: malhas, texturas e os materiais que elas vestem; os que já existem ficam */
   pacote(n, soma) { return (this.vem['_' + n] ||= (async () => { try {
-    const m = !this.cheio && (n === 'fantasma' || (n === 'opera' && ZIP)) ? 'm/' : '', [a] = await Promise.all([ler(`${m}${n}.bin`, soma).then((b) => (m && n === 'opera' ? solta(b) : b)), ...TEX[n].map((p) => this.textura(p, soma))]), [J, z] = abre(a), usa = new Set(n === 'opera' ? ['marmore'] : []); for (const k in J) { this.G[k] = geo(J[k], a, z); for (const m of this.G[k].m) usa.add(n === 'base' && m === 'folha' ? 'ourom' : n === 'opera' && m === 'veludo' ? 'veludo2' : m); }
-    const M = materiais(this.T, this.ef); for (const k of usa) this.M[k] = M[k]; /* mesmo os repetidos: a placa desenha na ordem em que os materiais nasceram, e misturar pacotes custou 5% na Ópera */ if (n === 'fantasma') olhos(this.G.fantasma.cheia, this.G.fantasma.m, this.M);
+    const m = !this.cheio && n === 'opera' && ZIP ? 'm/' : '', [a] = await Promise.all([ler(`${m}${n}.bin`, soma).then((b) => (m && n === 'opera' ? solta(b) : b)), ...TEX[n].map((p) => this.textura(p, soma))]), [J, z] = abre(a), usa = new Set(n === 'opera' ? ['marmore'] : []); for (const k in J) { this.G[k] = geo(J[k], a, z); for (const m of this.G[k].m) usa.add(n === 'base' && m === 'folha' ? 'ourom' : n === 'opera' && m === 'veludo' ? 'veludo2' : m); }
+    const M = materiais(this.T, this.ef); for (const k of usa) this.M[k] = M[k]; /* mesmo os repetidos: a placa desenha na ordem em que os materiais nasceram, e misturar pacotes custou 5% na Ópera */
   } catch (e) { delete this.vem['_' + n]; for (const k in this.vem) if (k[0] !== '_' && !this.T[k]) delete this.vem[k]; throw e; } })()); }
   /* chão, paredes, mato e folhas de todas as regiões */
   async superficies(soma) {

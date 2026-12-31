@@ -1,8 +1,7 @@
-/* O Fantasma, com o esqueleto do jogo, e o material das armas de todo mundo. */
+/* O material das armas de todo mundo e o cabo afinado para o punho. */
 import * as THREE from '../vendor/three.module.min.js';
 import { itemGeo } from '../render/items3d.js';
 import { ITEMS } from '../core/data.js';
-import { PAIH as pai } from './campeoes.js';
 import { mat, V3 } from './mat.js';
 
 /* cabo de madeira: veio comprido que se desvia dos nós, fibra fina, rachadura, sujeira no fundo e trechos lustrados pelo uso.
@@ -38,13 +37,3 @@ export const armaMat = (u, perto) => mat({ vertexColors: true, metalness: 1, rou
 /* cabo afinado para caber no punho fechado: só a parte que a mão cobre. Hastes são seguradas mais para o meio: sobra cabo até o chão,
    e o braço não precisa se esticar para apoiá-la (só em quem se vê de fora; as mãos do jogador seguem como estavam) */
 const ALTO = { lanca: 0.96, cajado: 0.96, machado: 0.84 }, finas = {}; export function cabo(id, alto) { const ch = id + (alto ? '+' : ''); if (finas[ch]) return finas[ch]; const g = itemGeo(id).clone(), p = g.attributes.position, lim = 0.0118, pe = alto && ALTO[ITEMS[id]?.wt]; if (pe) { g.computeBoundingBox(); const d = pe + g.boundingBox.min.z; if (d > 0) g.translate(0, 0, -d); g.computeBoundingBox(); } for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = Math.hypot(p.getX(i), p.getY(i)); if (z < -0.085 || z > 0.058 || r > 0.045 || r <= lim) continue; const t = Math.min(1, Math.min(z + 0.085, 0.058 - z) / 0.012), k = 1 + (Math.max(lim, lim + (r - lim) * 0.12) / r - 1) * t; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } return (finas[ch] = g); }
-
-/* o Fantasma: ossos com os mesmos nomes do jogo, então toda a animação que já existe serve nele */
-export function fantasma(A, cheio) {
-  const J = A.G.fantasma.j, G = A.G.fantasma, def = J.ossos, pos = Object.fromEntries(def.map((b) => [b[0], b])), bones = {}, list = [];
-  for (const [n, x, y, z] of def) { const b = new THREE.Bone(), q = pos[pai[n]]; b.name = n; b.position.set(x - (q ? q[1] : 0), y - (q ? q[2] : 0), z - (q ? q[3] : 0)); b.userData.rest = b.position.clone(); bones[n] = b; list.push(b); } for (const n in bones) if (pai[n]) bones[pai[n]].add(bones[n]);
-  const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(cheio ? G.cheia : G.leve, G.m.map((k) => A.M[k])), somb = mk(G.somb, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; g.add(inner);
-  /* a arma encosta no centro do punho fechado, apontando para onde o polegar aponta */
-  const h = pos.haR, pega = new THREE.Group(), add = bones.haR.add.bind(bones.haR); pega.position.set(J.cabo[0] - h[1], J.cabo[1] - h[2], J.cabo[2] - h[3]); pega.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(...J.eixo)); add(pega); bones.haR.add = (o) => (o === pega ? add(o) : pega.add(o)); bones.haR.remove = (o) => pega.remove(o);
-  const u = A.ef; u.uGhost.value = 1; u.uStone.value = u.uFlash.value = 0; u.uTint.value.setRGB(0, 0, 0); return { g, inner, bones, u, scale: 1.03, kind: 'human', id: 'fantasma', pose: {}, somb, arma: armaMat(u, false), free() { this.arma.dispose(); sk.dispose(); } };
-}

@@ -43,9 +43,9 @@ Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função 
 
 ## Estilo realista
 
-- `assets.js` é o acervo: busca os pacotes de `real3d/` (base, fantasma, opera) e as superfícies do mundo; `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
+- `assets.js` é o acervo: busca os pacotes de `real3d/` (base, opera) e as superfícies do mundo; `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
 - `salao.js` monta a Ópera com peças modeladas; `mundo.js` veste as outras 15 regiões (doze superfícies em camadas, folhagem, céu, água).
-- `vivos.js`: o Fantasma e o material das armas; `maos.js`: luvas, tocha e arma na mão; `pos.js`: brilho, exposição e bordas.
+- `bonecos.js`: os dez campeões e o material deles; `vivos.js`: material das armas; `maos.js`: as mãos do boneco escolhido, tocha e arma; `pos.js`: brilho, exposição e bordas.
 - A sombra da tocha é refeita a cada 2 quadros em movimento e a cada 8 parado, só com as paredes próximas.
 
 ## O que chega quando
@@ -60,6 +60,8 @@ Nada é baixado sem ser desenhado, e nenhum modelo provisório aparece.
 - Ícones, retratos e vultos são imagens prontas: `node fontes3d/assar/assar.mjs` as refaz. Rodar sempre que mudar um item ou personagem.
 
 ## Campeões
+
+Neste ramo os dez campeões são bonecos de stop-motion: `fontes3d/bonecos/quem.py` (um bloco por personagem) e `oficina.py` (formas, pesos, mão). Refazer: `cd fontes3d/bonecos && python3 quem.py dracula`, depois `node fontes3d/assar/assar.mjs caras,vultos` e `node tests/maos.mjs`. O que segue descreve os campeões realistas do ramo `versao-realista` e as criaturas, que continuam como estavam.
 
 Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman CC0); o Fantasma tem gerador próprio, e o cabelo dele sai de `cabelo_fantasma.py`. Cada um é uma malha com um material: `real3d/c/<id>.bin` (malha cheia, leve e de sombra, com pesos), `<id>_c.webp` (cor) e `<id>_n.webp` (relevo, aspereza e metal). O relevo miúdo de lã, couro, escama e pena é comum a todos (`det.webp`).
 

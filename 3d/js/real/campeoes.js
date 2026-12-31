@@ -1,10 +1,11 @@
-/* Campeões e criaturas: uma malha e duas texturas por personagem, um material só. Cada vértice guarda de que é feito
-   (pele, lã, couro, metal, fio...), e uma tabela diz que relevo miúdo usar. */
+/* Criaturas: uma malha e duas texturas por bicho, um material só. Cada vértice guarda de que é feito (pele, couro, osso, pelo...),
+   e uma tabela diz que relevo miúdo usar. Os dez campeões são bonecos e moram em bonecos.js; trazer() e campeao() atendem os dois. */
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, C, V3 } from './mat.js';
 import { espalha, achaOlhos, finura } from './carne.js';
 import { ler, imagem, abre, novoEf } from './assets.js';
 import { armaMat } from './vivos.js';
+import { trazerBoneco, boneco } from './bonecos.js';
 /* quem segura quem no esqueleto humano; os outros trazem o seu no arquivo */
 export const PAIH = { root: null, hips: 'root', chest: 'hips', head: 'chest', uaR: 'chest', faR: 'uaR', haR: 'faR', uaL: 'chest', faL: 'uaL', haL: 'faL', ulR: 'hips', llR: 'ulR', ulL: 'hips', llL: 'ulL', cA: 'chest', cB: 'cA', cC: 'cB', xA: 'hips', xB: 'xA', xC: 'xB' };
 /* 0 pele, 1 lã, 2 linho, 3 veludo, 4 couro, 5 metal, 6 ferro, 7 cabelo, 8 pelo, 9 osso, 10 olho, 11 escama, 12 luz, 13 seda, 14 pena, 15 véu, 16 pele com marcas que brilham */
@@ -29,9 +30,11 @@ function material(K, ef, fio, cheio) {
     extra: `if (gI != 10) { ${fio ? 'mat3 tb = tf(-vViewPosition,normal,vDet); gT = normalize(tb[1]+tb[0]*(gD.r-0.5)*0.5); normal = normalize(tb*re(gD.rg,FO[gI]));' : 'normal = normalize(tf(-vViewPosition,normal,vUa)*re(gN.rg,1.0)); if (FO[gI] > 0.0) { mat3 tb = tf(-vViewPosition,normal,vDet); gT = tb[1]; normal = normalize(tb*re(gD.rg,FO[gI])); }'} } if (gI == 16) { float g_ = max(0.0,diffuseColor.g-max(diffuseColor.r,diffuseColor.b*0.6)*1.5); totalEmissiveRadiance += diffuseColor.rgb*smoothstep(0.04,0.18,g_)*2.6; } if (gI == 12) totalEmissiveRadiance += diffuseColor.rgb*2.4; else if (gI == 10) totalEmissiveRadiance += diffuseColor.rgb*uBr2*min(1.0,gOl*2.5);`,
     luz: 'if (gTp == 1 && gI != 11) material.specularColor = vec3(0.030)*(0.35+0.95*gD.b); else if (gOl == 1.0) material.specularColor = vec3(0.045); else if (gTp != 2 && metalnessFactor < 0.5) material.specularColor *= clamp(0.22+3.2*dot(diffuseColor.rgb,vec3(0.3,0.5,0.2)),0.22,1.0);' });
 }
-const BR = { espectro: 0.3, wyrm: 1.1, lobo: 1.2, aranha: 0.35, troll: 0.5, goblin: 0.2, dracula: 0.22, mumia: 0.9, lobisomem: 0.35, medusa: 0.25, sereia: 0.5, morgana: 0.25, criatura: 0.3, noiva: 0.35 };
+const BR = { espectro: 0.3, wyrm: 1.1, lobo: 1.2, aranha: 0.35, troll: 0.5, goblin: 0.2 };
 /* lê um personagem. cheio: arquivo do computador; lado: reduz a textura (0 fica como veio) */
+const DEZ = /^(criatura|mumia|dracula|lobisomem|sereia|helsing|fantasma|medusa|morgana|noiva)$/;
 export async function trazer(id, cheio, lado, ani, soma) {
+  if (DEZ.test(id)) return trazerBoneco(id, cheio, soma);
   const arq = (cheio ? 'c/' : 'm/c/') + id, op = { premultiplyAlpha: 'none', ...(lado ? { resizeWidth: lado, resizeHeight: lado, resizeQuality: 'high' } : {}) }, [, a, tc, tn] = await Promise.all([detalhe(ani), ler(arq + '.bin', soma), imagem(arq + '_c.webp', op, soma), imagem(arq + '_n.webp', op, soma)]), [j, z] = abre(a), v = j.nv; let o = z; const P = new Uint16Array(a, o, v * 4); o += v * 8; const N = new Int8Array(a, o, v * 4); o += v * 4; const U_ = new Uint16Array(a, o, v * 2); o += v * 4; const D = new Uint16Array(a, o, v * 2); o += v * 4; const si = new Uint8Array(a, o, v * 4); o += v * 4; const sw = new Uint8Array(a, o, v * 4); o += v * 4;
   const I = j.big ? Uint32Array : Uint16Array, ix = new I(a, o, j.nt + j.nf + j.nl + j.ns), p = new Float32Array(v * 3), d = new Float32Array(v * 2), nn = new Int8Array(v * 3), ao = new Uint8Array(v), s = new Uint8Array(v); for (let i = 0; i < v; i++) { for (let k = 0; k < 3; k++) { p[i * 3 + k] = j.lo[k] + (P[i * 4 + k] / 65535) * (j.hi[k] - j.lo[k]); nn[i * 3 + k] = N[i * 4 + k]; } ao[i] = P[i * 4 + 3] >> 8; s[i] = N[i * 4 + 3]; for (let k = 0; k < 2; k++) d[i * 2 + k] = j.dl[k] + (D[i * 2 + k] / 65535) * (j.dh[k] - j.dl[k]); }
   const ma = Object.fromEntries((j.ossos || []).map((b, i) => [b[0], i])), ol = achaOlhos(p, s, ix, j.nt), olhos = { p: [0, 1].map((i) => (ol ? new THREE.Vector4(...ol[i].c, ol[i].R) : new THREE.Vector4())), d: [0, 1].map((i) => (ol ? ol[i].dir : new V3(0, 0, 1))) }, fin = await finura(p, nn, s, (i) => (s[i] === 0 || s[i] === 16 || s[i] === 11) && (si[i * 4] === ma.head || si[i * 4] === ma.haR || si[i * 4] === ma.haL));
@@ -42,6 +45,7 @@ export async function trazer(id, cheio, lado, ani, soma) {
 }
 /* monta uma cópia pronta para animar, com os nomes de osso do jogo */
 export function campeao(K, cheio) {
+  if (K.boneco) return boneco(K);
   const j = K.j, PAI = j.pai || PAIH, def = j.ossos, pos = Object.fromEntries(def.map((b) => [b[0], b])), bones = {}, list = []; for (const [n, x, y, z] of def) { const b = new THREE.Bone(), q = pos[PAI[n]]; b.name = n; b.position.set(x - (q ? q[1] : 0), y - (q ? q[2] : 0), z - (q ? q[3] : 0)); b.userData.rest = b.position.clone(); bones[n] = b; list.push(b); } for (const n in bones) if (PAI[n]) bones[PAI[n]].add(bones[n]);
   const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), u = novoEf(), M = [material(K, u, 0, cheio), material(K, u, 1, cheio)], sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(cheio ? K.G.cheia : K.G.leve, M), somb = mk(K.G.somb, sm); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; if (j.escala) inner.scale.setScalar(j.escala); g.add(inner);
   if (!j.tipo) { const h = pos.haR, pega = new THREE.Group(), add = bones.haR.add.bind(bones.haR); pega.position.set(j.cabo[0] - h[1], j.cabo[1] - h[2], j.cabo[2] - h[3]); pega.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(...j.eixo)); add(pega); bones.haR.add = (o) => (o === pega ? add(o) : pega.add(o)); bones.haR.remove = (o) => pega.remove(o); }

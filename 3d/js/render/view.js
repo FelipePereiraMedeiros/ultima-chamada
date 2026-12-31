@@ -18,7 +18,7 @@ import { U, plainMat } from './materials.js';
 import { Salao } from '../real/salao.js';
 import { Pos } from '../real/pos.js';
 import { Maos } from '../real/maos.js';
-import { fantasma, cabo, armaMat } from '../real/vivos.js';
+import { cabo, armaMat } from '../real/vivos.js';
 import { FL, RU, T0, VC } from '../real/mat.js';
 import { Acervo, folhas, novoEf } from '../real/assets.js';
 import { trazer, campeao, FERAS } from '../real/campeoes.js';
@@ -34,8 +34,6 @@ export const QUALITY = {
   alta: { tex: 1024, ani: 8, leaf: 0.8, leafShadow: true, pr: 2, shadow: 2048, sombra: 1024, grass: 1.05, parts: 3200, fx: 1, msReal: 4, cheio: true },
 };
 const V3 = THREE.Vector3, YAW = [Math.PI, Math.PI / 2, 0, -Math.PI / 2], EYE = 1.62, BACK = 0.5, ease = (t) => t * t * (3 - 2 * t), out = (t) => 1 - (1 - t) ** 3;
-/* pele, manga e punho de cada campeão, para as mãos na tela */
-const HANDS = { criatura: [0xa39b74, 0x9a8a6a, 0x8a7048], mumia: [0x9c8a6a, 0xa89468, 0xd8a040], dracula: [0x9a9298, 0x7a1420, 0xb08a40], lobisomem: [0x3a2e26, 0x33281f, 0x6a6460], sereia: [0x6f8680, 0x2a7a70, 0x8a7048], helsing: [0x5a3a24, 0x6e4526, 0x4a2e1c], fantasma: [0xe8e0d4, 0x16141c, 0xe8e0d4], medusa: [0x77775a, 0xc8b890, 0xb07a38], morgana: [0x3c3a38, 0x1c3a34, 0xa07a3a], noiva: [0x9aa0a8, 0xcabf9c, 0x7a1824] };
 const posOf = (u) => [u.x * CELL, u.y * CELL];
 
 /* quem aparece no título, em pé e deitado: lado, distância e giro; os demais esperam a escolha. FRENTE: quem o menu espera chegar */
@@ -53,7 +51,7 @@ export class View {
   }
   /* o que o menu precisa para abrir: mãos, superfícies e quem está na frente da chama. passo(0..1) */
   async base(passo) {
-    let n = 0; const total = this.Q.cheio ? 19e6 : 10.4e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), folhas(soma), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
+    let n = 0; const total = this.Q.cheio ? 10.6e6 : 6.3e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), folhas(soma), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
   }
   *build() {
     yield 'Erguendo a ilha'; SOLTO.mat = armaMat(novoEf(), false); this.pos = new Pos(this.r, T0); this.hall = this.velha = new Hall(this.scene, this.Q, this.r, this.A.W); this.nevoa = this.scene.fog; this.fx = makeFx(this.scene, this.Q, this.cam); this.proj = makeProj(this.scene, this.fx, this.cam); this.golpes = new Golpes(this); this.loot = new Loot(this.scene, this.fx);
@@ -64,8 +62,8 @@ export class View {
 
   /* ---------- quem está a caminho ----------
      Cada modelo desce uma vez, um depois do outro, na ordem em que o jogador vai precisar dele. Quem ainda não chegou é um vulto. */
-  tem(id) { return id === 'opera' ? !!this.salao : id === 'fantasma' ? !!this.A.M.porcelana : !!this.C[id]; }
-  corpo(id) { return !this.tem(id) ? vulto(id) : id === 'fantasma' ? fantasma(this.A, this.Q.cheio) : campeao(this.C[id], this.Q.cheio); }
+  tem(id) { return id === 'opera' ? !!this.salao : !!this.C[id]; }
+  corpo(id) { return this.tem(id) ? campeao(this.C[id], this.Q.cheio) : vulto(id); }
   /* põe estes na frente da fila */
   quer(ids) { this.espera = [...new Set([...ids, ...this.espera])].filter((id) => !this.tem(id) && id !== this.vindo); this.anda(); }
   /* o resto da ilha, enquanto se escolhe: quem falta no menu, os outros campeões, as criaturas e a Ópera */
@@ -76,8 +74,8 @@ export class View {
   }
   async busca(id, soma) {
     if (id === 'opera') { await this.A.pacote('opera', soma); await this.calmo(); this.salao = new Salao(this.scene, this.Q, this.r, this.A); const L = this.A.G.lustre; this.fx.lustre(this.Q.cheio ? L.cheia : L.leve, L.m.map((k) => this.A.M[k])); return; }
-    const i = HEROES.findIndex((h) => h.key === id); if (id === 'fantasma') await this.A.pacote('fantasma', soma);
-    else { const K = await trazer(id, this.Q.cheio, this.Q.tex < 512 ? 512 : 0, this.Q.cheio ? 8 : 4, soma); if (i >= 0) for (const t of [K.c, K.n]) { await this.calmo(); this.r.initTexture(t); } this.C[id] = K; }
+    const i = HEROES.findIndex((h) => h.key === id); this.C[id] = await trazer(id, this.Q.cheio, this.Q.tex < 512 ? 512 : 0, this.Q.cheio ? 8 : 4, soma);
+    /* quem joga com este já pode ver as próprias mãos */ if (i >= 0) this.wtag = null;
     if (i < 0 || !this.mch) return; const v = this.mch[i], c = this.posto(i); await this.monta(c.g, this.cam, this.scene, this.pos.cena); await this.calmo(); c.g.position.copy(v.g.position); c.g.rotation.copy(v.g.rotation); c.home = v.home; c.gira = v.gira; c.near = v.near; c.nasce = 0; this.menu.remove(v.g); v.free(); this.menu.add(c.g); this.mch[i] = c;
   }
   /* o que uma região mostra assim que se entra nela, e tudo o que vem depois, do mais perto ao mais longe */
@@ -87,7 +85,11 @@ export class View {
   get esperando() { if (this.inMenu || !this.sim) return false; const r = this.who().reg; if (r === this.reg) return false; const f = this.gentes(r).filter((id) => !this.tem(id)); return f.includes('opera') || (f.length > 0 && this.time - this.chegou < 12); }
   /* a arma na mão de alguém: divide brilho e transparência com o dono */
   arma(ch, id) { const g = new THREE.Group(), m = new THREE.Mesh(cabo(id, true), ch.arma); m.castShadow = true; g.add(m); g.scale.setScalar(1.12); ch.bones.haR.add(g); return g; }
-  anima(ch, dt, st) { if (!ch.vulto) animate(ch, dt, st); }
+  /* quadro a quadro (opção em Ajustes): a pose dos bonecos muda 12 vezes por segundo; câmera, lugar e giro seguem lisos.
+     Começo de golpe, tranco e queda não esperam a vez */
+  anima(ch, dt, st) {
+    if (ch.vulto) return; if (!this.passos || !ch.boneco) return animate(ch, dt, st); ch.guarda = (ch.guarda || 0) + dt; const k = `${!!st.swing}${!!st.cast}${!!st.wind}${!!st.hitp}${st.dead == null}${st.act || ''}`; if (ch.guarda < 1 / 12 && k === ch.fase) { ch.step = 0; return; } animate(ch, Math.min(ch.guarda, 0.2), st); ch.guarda %= 1 / 12; ch.fase = k;
+  }
   /* campeão com a arma de partida na mão, para o menu */
   posto(i) { const h = HEROES[i], c = this.corpo(h.key); if (!c.vulto) this.arma(c, h.start); return c; }
   /* compila o que falta para desenhar isto, no alvo certo, sem travar o quadro */
@@ -120,7 +122,7 @@ export class View {
     this.mch = HEROES.map((h, i) => { const c = this.posto(i), s = i % 2 ? 1 : -1, n = Math.floor(i / 2), a = s * (0.3 + n * 0.16); c.g.position.set(cx + s * (1.75 + n * 1.12), 0, cz + 0.5 - n * 1.05); c.g.rotation.y = -a * 0.5; g.add(c.g); c.home = c.g.position.clone(); c.gira = c.g.rotation.y; return c; });
     this.pira = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.9), LABAREDA()); this.pira.position.set(cx, 3.05, cz - 1.5); this.pira.renderOrder = 13; this.pira.frustumCulled = false; g.add(this.pira); this.scene.add(g); this.mpos = new V3(cx, 3, cz + 14); this.mlook = new V3(cx, 2, cz - 3); this.moff = [0, 0];
   }
-  setMenu(on) { if (!on) { this.scene.environmentIntensity = 1; this.vez = -1; if (this.hall.skyU) this.hall.skyU.uLua.value.copy(LUA); if (this.hall.shade) this.hall.shade(this.hall.night, true); } this.menu.visible = on; this.inMenu = on; this.hands.visible = !on; this.resize(); this.ctx.clearRect(0, 0, this.w, this.h); if (on) { this.clearMatch(); { const u = this.A.ef; u.uGhost.value = 1; u.uStone.value = u.uFlash.value = 0; u.uTint.value.setRGB(0, 0, 0); } this.palco(-1); this.hall.night = 0.35; this.hall.enter(9); this.hall.look([at(5, 4), at(3, 5), at(7, 5)], (m) => m.elements[14] < 21); for (const k in this.hall.kinds) this.hall.kinds[k].count = 0; this.scene.fog.near = 14; this.scene.fog.far = 60; this.mt = 0; } else { this.cam.clearViewOffset(); this.moff = [0, 0]; } }
+  setMenu(on) { if (!on) { this.scene.environmentIntensity = 1; this.vez = -1; if (this.hall.skyU) this.hall.skyU.uLua.value.copy(LUA); if (this.hall.shade) this.hall.shade(this.hall.night, true); } this.menu.visible = on; this.inMenu = on; this.hands.visible = !on; this.resize(); this.ctx.clearRect(0, 0, this.w, this.h); if (on) { this.clearMatch(); this.palco(-1); this.hall.night = 0.35; this.hall.enter(9); this.hall.look([at(5, 4), at(3, 5), at(7, 5)], (m) => m.elements[14] < 21); for (const k in this.hall.kinds) this.hall.kinds[k].count = 0; this.scene.fog.near = 14; this.scene.fog.far = 60; this.mt = 0; } else { this.cam.clearViewOffset(); this.moff = [0, 0]; } }
   /* céu frio com a lua atrás das nuvens e névoa rasteira entre os planos: só no menu */
   noite(dt, mode, port) {
     const H = this.hall, u = H.skyU; if (!u || !u.uLua) return; if (!this.nev) {
@@ -156,7 +158,7 @@ export class View {
   /* ---------- mãos ---------- */
   equip(u) {
     const id = u.equip.arma, key = HEROES[u.hero].key, tag = id + key; if (this.wtag === tag) return; if (this.wtag && this.hs) this.hs[1] -= 0.42; this.wtag = tag; this.right.clear(); this.left.clear(); this.wt = id ? ITEMS[id].wt : null;
-    this.maos.veste(id, this.wt, key, HANDS[key]); this.right.add(this.maos.dir); if (this.maos.luz) this.left.add(this.maos.esq); this.wm = this.maos.arma; if (this.wm) this.wm.children[0].geometry.computeBoundingBox();
+    this.maos.veste(id, this.wt, this.C[key]); this.right.add(this.maos.dir); if (this.maos.luz) this.left.add(this.maos.esq); this.wm = this.maos.arma; if (this.wm) this.wm.children[0].geometry.computeBoundingBox();
   }
 
   /* ---------- partida ---------- */

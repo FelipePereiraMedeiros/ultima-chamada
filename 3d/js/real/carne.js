@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 export const GEMA = `vec3 gema(vec3 c, vec3 p, vec3 R, float nv, float e){ float a = n3((p+R*0.30/e)*e*3.1), b = n3((p+R*0.95/e)*e*1.7+4.0), f = 1.0-smoothstep(0.0,0.10,abs(n3((p+R*0.62/e)*e*1.2+9.0)-0.5)); return c*(0.05+1.15*a*a*nv+1.9*b*b*b)+(c*0.7+0.22*max(c.r,max(c.g,c.b)))*f*(0.15+0.45*nv); } `;
 const V3 = THREE.Vector3;
 /* cor do que há debaixo da pele: sangue nos vivos, bile, lodo ou frio nos outros */
-const ESP = { helsing: [0.62, 0.19, 0.10], morgana: [0.56, 0.17, 0.12], dracula: [0.40, 0.15, 0.17], criatura: [0.34, 0.29, 0.13], noiva: [0.23, 0.20, 0.30], sereia: [0.09, 0.40, 0.33], medusa: [0.27, 0.34, 0.07], lobisomem: [0.55, 0.20, 0.10], goblin: [0.30, 0.36, 0.09], troll: [0.18, 0.24, 0.10], espectro: [0.12, 0.26, 0.34], wyrm: [0.34, 0.14, 0.24], fantasma: [0.58, 0.19, 0.11] };
+const ESP = { goblin: [0.30, 0.36, 0.09], troll: [0.18, 0.24, 0.10], espectro: [0.12, 0.26, 0.34], wyrm: [0.34, 0.14, 0.24] };
 export const espalha = (id) => ({ value: new V3(...(ESP[id] || [0.30, 0.22, 0.15])) });
 
 export const CARNE = `int gTp = 0; float gSo = 1.0, gFi = 0.0, gMe = 0.5; vec3 gT, gRe; uniform vec3 uEsp; uniform vec4 uOw[2]; uniform vec3 uOd[2];

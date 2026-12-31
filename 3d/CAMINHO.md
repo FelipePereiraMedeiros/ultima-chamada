@@ -75,6 +75,17 @@ Conferir em par com os outros: Drácula com forro vermelho ficou igual ao Fantas
 Tempo: 1 a 5 min por personagem, sem agentes. Foto: campeao.html?v=3bC&nua&q=alta&e=0.8.
 Resultado: Lobisomem encostado -22,6% no tempo do quadro; celular 38,4 MB no total.
 
+## Bonecos de stop-motion: os dez campeões (31/12, fontes3d/bonecos, js/real/bonecos.js)
+Refazer: `cd fontes3d/bonecos && python3 quem.py [ids]` (5 s por boneco), depois `node fontes3d/assar/assar.mjs caras,vultos` e `node tests/maos.mjs`.
+1. Esqueleto intocado, só a forma muda: gestos, golpes e entradas seguem valendo. Cabeça de .44 a .50 m sobre a junta antiga, mão de 1,2 a 1,6 vez, `escala` de .87 a .90 devolve a altura. Alvo de mão na cabeça se afasta 1,5 vez (gestos.js, `ch.boneco`).
+2. MÃO: três eixos, D dedos, P palma, T polegar. Direita: T = D x P; esquerda: T = P x D. A mão é montada só por eles, então não existe mão trocada. O teste confere na malha já posada: lado do polegar, indicador vizinho dele, palma no peito com polegar em cima.
+3. A mesma mão fechada do boneco serve à primeira pessoa (`maoR`, `maoL` no arquivo, com manga e adereço). Pega: dedos em arco de -30 a 157 graus em volta do cabo, polegar cruzando o indicador.
+4. Uma matéria manda em cada um: criatura pano remendado, múmia gaze, Drácula veludo, lobo feltro, sereia cera e alga, Van Helsing couro, Fantasma porcelana, Medusa cobras de massa, Morgana galhada e penas, Noiva papel e véu.
+5. Material sem textura: cor por vértice + número (0 a 14) + ruído. Download dos dez no celular: 9,5 MB, com as mãos.
+6. Simplificar pela metade só funciona copiando normal, cor e oclusão da malha fina (vizinho mais próximo com normal parecida). Olho, listra e atadura não se simplificam (`fixo=2`).
+Defeitos que voltam: pontos brancos na tela = normal zero em vértice sem face boa; pontos pretos no contorno = relevo maior que a face (limitar a 0,8 de `de`); emenda na frente do pescoço = fechar a casca em anel e subir até a cabeça; perna solta do tronco = `quadril()`; cabelo de trás furando o véu = encurtar ou afastar o véu.
+Movimento quadro a quadro (12 poses por segundo): opção em Ajustes, desligada, porque o pedido anterior foi movimento fluido.
+
 ## Escultura de rosto (fontes3d/gente/rostos.py)
 1. Ver em barro antes de assar (1 min). Alvos do MakeHuman entre 0,2 e 0,5 em mandíbula, nariz e cabeça; só o olho aguenta mais (Sereia 2,1; Noiva 1,4). `chin-width`, `head-square` e `nose-depth` masculinizam: até 0,2. Assimetria `asym/*` 0,25 a 0,45.
 2. Olho maior: `olhos(raio=)` (.0149 Sereia, .0142 Noiva, .0137 Medusa, .0136 Morgana), centro no lugar, senão o sombreador não acha o par.
