@@ -132,3 +132,15 @@ Conferir sempre em q=media ANTES de aprovar.
 - Integração: `jogo` por avanço direto e c965d28 por cherry-pick entraram sem conflito (os donos por arquivo funcionaram).
 - Limite de uso: só a última etapa da escultura gastou 460 mil tokens, e a rodada parou no limite semanal. Da próxima vez: um personagem por agente curto, com esta página no pedido, commit a cada personagem e no máximo 2 rodadas de olhar.
 - Receita da rodada: folha de fotos antes, lista de defeitos numerada, dono por arquivo, teto medido, reprovação com causa e conserto. O rosto do Lobisomem voltou uma vez e saiu certo.
+
+## Guia de estilo e criaturas em boneco (31/12)
+O que o guia pede e onde fica: ESTILO.md. Aprendido no caminho:
+- Cabeça maior sem mudar a altura: cresce a cabeça e encolhe a escala do boneco inteiro. As animações são giros de junta, então nada quebra; só a etiqueta de altura no jogo precisou de valor fixo.
+- Rosto gravado sem Blender: a própria fórmula da forma dá cor, vão e normal de cada ponto da textura. Custa 10 a 30 kB por rosto no celular. Projeção em volta do crânio dobra no nariz: triângulo virado ou escondido sai da textura e volta a cor por vértice, senão vira estilhaço claro.
+- Mais triângulo no rosto rouba do cabelo: a conta de simplificação tem de descontar a malha fina do rosto.
+- Queixo comprido e arredondado lê mal; `gume` afina a mandíbula até a ponta e dá o triângulo.
+- Paleta fria aplicada igual em todos apaga a identidade (quatro ficaram no mesmo cinza). Cada um escorre para o seu tom.
+- Julgar cor com lâmpada quente engana: vitrine com luz fria lateral e depois conferir no corredor com tocha.
+- Cor emissiva clara estoura em branco; brasa pede laranja escuro no gerador.
+- Criatura nova: esqueleto antigo + `elo()` (peso ao longo de uma corrente) para rabo, pescoço, pata e asa.
+- Contas: arquivos do celular 22,7 para 18,1 MB, do computador 56,0 para 45,4 MB. Quadro por programa, um inimigo encostado: criaturas 3 a 13% mais rápidas, campeão igual.

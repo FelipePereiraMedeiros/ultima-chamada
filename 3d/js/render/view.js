@@ -21,7 +21,7 @@ import { Maos } from '../real/maos.js';
 import { cabo, armaMat } from '../real/vivos.js';
 import { FL, RU, T0, VC } from '../real/mat.js';
 import { Acervo, folhas, novoEf } from '../real/assets.js';
-import { trazer, campeao, FERAS } from '../real/campeoes.js';
+import { trazer, campeao, FERAS } from '../real/bonecos.js';
 import { vulto } from '../real/vulto.js';
 import { Kit, cylf, gem, tor, rock } from './kit.js';
 
@@ -51,7 +51,7 @@ export class View {
   }
   /* o que o menu precisa para abrir: mãos, superfícies e quem está na frente da chama. passo(0..1) */
   async base(passo) {
-    let n = 0; const total = this.Q.cheio ? 10.6e6 : 6.3e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), folhas(soma), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
+    let n = 0; const total = this.Q.cheio ? 11.1e6 : 6.5e6, soma = (b) => passo(Math.min(1, (n += b) / total)); await Promise.all([this.A.pacote('base', soma), this.A.superficies(soma), folhas(soma), ...FRENTE[innerHeight > innerWidth * 1.05 ? 0 : 1].map((i) => this.busca(HEROES[i].key, soma))]);
   }
   *build() {
     yield 'Erguendo a ilha'; SOLTO.mat = armaMat(novoEf(), false); this.pos = new Pos(this.r, T0); this.hall = this.velha = new Hall(this.scene, this.Q, this.r, this.A.W); this.nevoa = this.scene.fog; this.fx = makeFx(this.scene, this.Q, this.cam); this.proj = makeProj(this.scene, this.fx, this.cam); this.golpes = new Golpes(this); this.loot = new Loot(this.scene, this.fx);
@@ -63,7 +63,7 @@ export class View {
   /* ---------- quem está a caminho ----------
      Cada modelo desce uma vez, um depois do outro, na ordem em que o jogador vai precisar dele. Quem ainda não chegou é um vulto. */
   tem(id) { return id === 'opera' ? !!this.salao : !!this.C[id]; }
-  corpo(id) { return this.tem(id) ? campeao(this.C[id], this.Q.cheio) : vulto(id); }
+  corpo(id) { return this.tem(id) ? campeao(this.C[id]) : vulto(id); }
   /* põe estes na frente da fila */
   quer(ids) { this.espera = [...new Set([...ids, ...this.espera])].filter((id) => !this.tem(id) && id !== this.vindo); this.anda(); }
   /* o resto da ilha, enquanto se escolhe: quem falta no menu, os outros campeões, as criaturas e a Ópera */
@@ -74,7 +74,7 @@ export class View {
   }
   async busca(id, soma) {
     if (id === 'opera') { await this.A.pacote('opera', soma); await this.calmo(); this.salao = new Salao(this.scene, this.Q, this.r, this.A); const L = this.A.G.lustre; this.fx.lustre(this.Q.cheio ? L.cheia : L.leve, L.m.map((k) => this.A.M[k])); return; }
-    const i = HEROES.findIndex((h) => h.key === id); this.C[id] = await trazer(id, this.Q.cheio, this.Q.tex < 512 ? 512 : 0, this.Q.cheio ? 8 : 4, soma);
+    const i = HEROES.findIndex((h) => h.key === id); this.C[id] = await trazer(id, this.Q.cheio, soma);
     /* quem joga com este já pode ver as próprias mãos */ if (i >= 0) this.wtag = null;
     if (i < 0 || !this.mch) return; const v = this.mch[i], c = this.posto(i); await this.monta(c.g, this.cam, this.scene, this.pos.cena); await this.calmo(); c.g.position.copy(v.g.position); c.g.rotation.copy(v.g.rotation); c.home = v.home; c.gira = v.gira; c.near = v.near; c.nasce = 0; this.menu.remove(v.g); v.free(); this.menu.add(c.g); this.mch[i] = c;
   }
@@ -177,7 +177,7 @@ export class View {
   who() { return this.sim.U(this.watch); }
   snapCam(u) { const [x, z] = posOf(u); this.p.set(x, EYE, z); this.yaw = YAW[u.dir]; this.look(); }
   look() { const u = this.who(), c = at(u.x, u.y), a = at(clamp(Math.round(this.p.x / CELL), 0, GS - 1), clamp(Math.round(this.p.z / CELL), 0, GS - 1)); this.hall.look(a === c ? [c] : [c, a]); }
-  rec(u) { let r = this.units.get(u.id); if (r && r.ch.vulto && this.tem(r.ch.id) && !this.queue.length && r.swingT > 1 && u.alive) { this.scene.remove(r.ch.g); r.ch.free(); this.units.delete(u.id); r = null; } if (r) return r; const mon = u.kind === 'm', ch = this.corpo(mon ? u.mon : HEROES[u.hero].key); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.95 * ch.scale) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
+  rec(u) { let r = this.units.get(u.id); if (r && r.ch.vulto && this.tem(r.ch.id) && !this.queue.length && r.swingT > 1 && u.alive) { this.scene.remove(r.ch.g); r.ch.free(); this.units.delete(u.id); r = null; } if (r) return r; const mon = u.kind === 'm', ch = this.corpo(mon ? u.mon : HEROES[u.hero].key); if (u.elite) { ch.inner.scale.multiplyScalar(1.15); ch.u.uTint.value.setHex(0x3a0c10); } if (u.mon === 'wyrm') ch.inner.scale.multiplyScalar(0.82); this.scene.add(ch.g); const [x, z] = posOf(u); r = { ch, u, x, z, dir: YAW[u.dir], a: 0, sp: 0, flash: 0, swingT: 9, castT: 9, hitT: 9, h: (mon ? TM[u.mon].h * (u.elite ? 1.15 : 1) : 1.9) + 0.3, hp: u.hp }; this.units.set(u.id, r); return r; }
 
   /* espalha os eventos de um turno no tempo; devolve quanto dura */
   play(list) {
@@ -191,7 +191,7 @@ export class View {
   }
   /* aproveita os momentos parados para montar o que vem a seguir */
   /* a região atrás da porta mais perto do jogador é montada primeiro */
-  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) { const K = this.C[m]; if (!K || this.ready.has(m)) continue; this.ready.add(m); this.r.initTexture(K.c); this.r.initTexture(K.n); return; } if (this.Q.keep !== 3) this.hall.warm(nb.filter((r) => r !== OPERA)); }
+  prepare(me) { if ((this.time - (this.prep || 0)) < (this.hall.job || this.hall.fj ? 0.09 : 0.25)) return; this.prep = this.time; this.ready = this.ready || new Set(); const perto = (d) => Math.abs(GATE[d][0] - me.x) + Math.abs(GATE[d][1] - me.y), nb = [0, 1, 2, 3].sort((a, b) => perto(a) - perto(b)).map((d) => beside(me.reg, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); for (const r of [me.reg, ...nb]) for (const m of AREAS[r].mons) { const K = this.C[m]; if (!K || !K.T || this.ready.has(m)) continue; this.ready.add(m); this.r.initTexture(K.T.c); this.r.initTexture(K.T.n); return; } if (this.Q.keep !== 3) this.hall.warm(nb.filter((r) => r !== OPERA)); }
   near(u) { const m = this.who(); return u && u.reg === m.reg && Math.max(Math.abs(u.x - m.x), Math.abs(u.y - m.y)) <= 7 && this.hall.vis.has(at(u.x, u.y)); }
   fire(e, u) {
     const S = this.sim.S, F = this.fx, me = this.who(), r = u && this.units.get(u.id), mine = u && u.id === this.watch, vis = u ? u.reg === me.reg && (mine || !!r) : true; this.onEvent(e, u, vis); if (e.t === 'loot' || e.t === 'box' || e.t === 'toll') this.hall.syncBoxes(S); if (e.t === 'craft' || e.t === 'equip' || e.t === 'loot') if (mine) this.equip(u); if (!vis || !u) return; if (mine) this.passa(e, u);

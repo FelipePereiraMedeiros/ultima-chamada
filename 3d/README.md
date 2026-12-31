@@ -61,25 +61,13 @@ Nada é baixado sem ser desenhado, e nenhum modelo provisório aparece.
 
 ## Campeões
 
-Neste ramo os dez campeões são bonecos de stop-motion: `fontes3d/bonecos/quem.py` (um bloco por personagem) e `oficina.py` (formas, pesos, mão). Refazer: `cd fontes3d/bonecos && python3 quem.py dracula`, depois `node fontes3d/assar/assar.mjs caras,vultos` e `node tests/maos.mjs`. O que segue descreve os campeões realistas do ramo `versao-realista` e as criaturas, que continuam como estavam.
+Os dez campeões e as nove criaturas são bonecos de stop-motion. As regras visuais estão em `ESTILO.md`.
 
-Nove campeões vêm de `fontes3d/gente/` (Blender sem tela, corpo base MakeHuman CC0); o Fantasma tem gerador próprio, e o cabelo dele sai de `cabelo_fantasma.py`. Cada um é uma malha com um material: `real3d/c/<id>.bin` (malha cheia, leve e de sombra, com pesos), `<id>_c.webp` (cor) e `<id>_n.webp` (relevo, aspereza e metal). O relevo miúdo de lã, couro, escama e pena é comum a todos (`det.webp`).
-
-- `gente.py`: corpo, rosto, tintas, pano simulado, fios, pesos dos ossos e gravação. `roupas.py` e `camadas.py`: peças e relevos.
-- `faz.sh dracula` refaz um campeão; `fila.sh a b c` refaz vários em sequência (2 a 7 minutos cada, não rodar junto com o navegador).
-- `pelos.py`: pelo, subpelo assado na textura, cabelo em mechas, sobrancelha e cílio fio a fio. `rostos.py`: ossos do rosto das quatro mulheres; `python3 rostos.py saida.png` mostra em barro, sem assar.
-- `gente.py` grava em `SAIDA` (padrão `/home/claude/gente_saida`); depois `python3 fontes3d/assar/pacotes.py $SAIDA real3d noiva` recorta só quem mudou. `parte(..., leve=.72)` protege a peça na malha do celular.
-- `est.py id` lista triângulos que o golpe estica; `tests/campeao.html?k=id&v=3cf&pose=anda` é a vitrine (`q=media` mostra a versão do celular).
-
-## Criaturas realistas
-
-As criaturas usam o mesmo formato e o mesmo material dos campeões (`FERAS` em `campeoes.js`).
-
-- `fontes3d/gente/bicho.py`: corpo esculpido por campo de distância (uniões suaves), crânio humano, pelos, pesos pelos ossos de `rigs_.py`. O ladrão de túmulos e a gárgula partem do corpo MakeHuman, como os campeões.
-- `cranio_parede.py` gera `js/render/cranio.js`, o crânio leve dos nichos e ossadas.
-- `filab.sh` assa a fila escrita em `/tmp/filab` ("nome resolução" por linha), 1 a 3 minutos cada.
-- `tests/campeao.html?k=lobo&v=3333&poses=anda,prepara,bate,cai` mostra as poses.
-- As texturas só sobem à placa de vídeo quando a região da criatura está perto (`prepare` em view.js).
+- `fontes3d/bonecos/oficina.py`: formas, pesos, mão, paleta e gravação. `quem.py`: um bloco por campeão. `feras.py`: um bloco por criatura. `juntas.json`: esqueletos.
+- Refazer: `cd fontes3d/bonecos && python3 quem.py dracula` ou `python3 feras.py troll` (5 a 20 s cada), depois `node fontes3d/assar/assar.mjs caras,vultos` e `node tests/maos.mjs`.
+- Saem `real3d/b/<id>.bin` (computador) e `real3d/m/b/<id>.bin` (celular), mais `_c.webp` e `_n.webp` com cor e relevo só do rosto. No resto do corpo o material sai de contas em `js/real/bonecos.js`.
+- Vitrine: `tests/campeao.html?k=troll&v=3C&q=media`; `&tocha` usa a luz do corredor, `&fera` afasta a câmera.
+- A versão realista (corpo MakeHuman, pele e fio) está no ramo `versao-realista`.
 
 ## Golpes, projéteis e partículas
 

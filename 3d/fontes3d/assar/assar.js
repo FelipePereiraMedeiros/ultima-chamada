@@ -9,7 +9,7 @@ import { retrata, usaLuz } from '../../js/real/luz.js';
 import { V3, C, SH, VP } from '../../js/real/mat.js';
 import { novoEf } from '../../js/real/assets.js';
 import { armaMat } from '../../js/real/vivos.js';
-import { FERAS } from '../../js/real/campeoes.js';
+import { FERAS } from '../../js/real/bonecos.js';
 
 /* estúdio neutro */
 let EST = null; export function estudio(r) {
@@ -49,12 +49,12 @@ export function icones(view, size = 144, cols = 12) {
 }
 /* ---------- retratos ---------- */
 /* de que distância fotografar: quem tem coroa, galhada ou serpentes pede mais espaço */
-const FOCO = { criatura: 1.62, mumia: 1.72, dracula: 1.66, lobisomem: 1.85, sereia: 1.72, helsing: 1.72, fantasma: 1.5, medusa: 1.85, morgana: 1.95, noiva: 1.85 };
+const FOCO = { criatura: 2.0, mumia: 2.25, dracula: 2.0, lobisomem: 2.15, sereia: 2.25, helsing: 2.35, fantasma: 1.95, medusa: 2.5, morgana: 2.45, noiva: 2.1 };
 export function caras(view, S = 256) {
   const f = document.createElement('canvas'), x = f.getContext('2d'); f.width = S * 5; f.height = S * 2;
   HEROES.forEach(({ key }, i) => {
     const sc = new THREE.Scene(), c = view.corpo(key), cam = new THREE.PerspectiveCamera(22, 1, 0.1, 20); sc.add(c.g); c.g.rotation.y = -0.3; animate(c, 1, { v: 0, time: 1 }); c.somb.visible = false; luzEstudio(view.r, sc, 0.8);
-    const a = new THREE.DirectionalLight(0xffcf9c, 4.4), b = new THREE.DirectionalLight(0x86a8ff, 3.4); a.position.set(-3, 2.2, 2.2); b.position.set(3, 1.6, -2.4); sc.add(a, b); c.g.updateMatrixWorld(true); const lg = FOCO[key], yy = new V3().setFromMatrixPosition(c.bones.head.matrixWorld).y + 0.075 + (lg - 1.5) * 0.09; cam.position.set(0, yy + 0.12, lg); cam.lookAt(0, yy - 0.02, 0);
+    const a = new THREE.DirectionalLight(0xc8d8ff, 4.2), b = new THREE.DirectionalLight(0x86a8ff, 3.4); a.position.set(-3.4, 2.0, 1.5); b.position.set(3, 1.6, -2.4); sc.add(a, b); c.g.updateMatrixWorld(true); const lg = FOCO[key], yy = new V3().setFromMatrixPosition(c.bones.head.matrixWorld).y + 0.23 + (lg - 2) * 0.12; cam.position.set(0, yy + 0.12, lg); cam.lookAt(0, yy - 0.02, 0);
     x.drawImage(tira(view.r, sc, cam, S, S), (i % 5) * S, ((i / 5) | 0) * S); c.free();
   }); return { png: f.toDataURL('image/png') };
 }

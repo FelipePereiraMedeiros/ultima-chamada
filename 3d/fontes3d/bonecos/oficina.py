@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 import fast_simplification as fs
 S,C,pi=np.sin,np.cos,np.pi; A=np.array; I=np.interp
 AQUI=os.path.dirname(os.path.abspath(__file__)); R3=os.path.join(AQUI,'..','..','real3d')
-ARG,FEL,GAZ,COU,MAD,MET,CAB,GEM,CON,PEL,POR,ESC,SED,BRA,PEN=range(15)
+ARG,FEL,GAZ,COU,MAD,MET,CAB,GEM,CON,PEL,POR,ESC,SED,BRA,PEN,LIS=range(16)
 def sm(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1); return t*t*(3-2*t)
 def n1(v): v=np.asarray(v,float); return v/(np.linalg.norm(v)+1e-12)
 hexa=lambda h:A([int(h[i:i+2],16) for i in (0,2,4)])/255. if isinstance(h,str) else np.asarray(h,float)
@@ -27,9 +27,30 @@ def cap(P,a,b,r0,r1=None):
 def eli(P,c,r): r=np.asarray(r,float); q=(P-np.asarray(c))/r; k=np.linalg.norm(q,axis=-1); return (k-1)*k/(np.linalg.norm(q/r,axis=-1)+1e-6)
 BASE=json.load(open(os.path.join(AQUI,'juntas.json')))
 
+# ---- guia de estilo: o que vale para todos ----
+CABECA={'golem':1.30,'troll':1.25,'ogro':1.50,'lobisomem':1.42,'criatura':1.50}; FINO={'lobisomem':.95,'criatura':.93,'helsing':.90}
+FOCO={'troll':('e09a34',),'fantasma':('c49647','ffd27a'),'dracula':('ff2a1c','c49647'),'lobisomem':('e8b020','ffb020','f0b428','d89a1a','e2b13c'),'mumia':('c49647',),'criatura':('b8841e',),'sereia':('d0604e',),'helsing':('9c2a22',),'medusa':('d8d03a',),'morgana':('c49647',),'noiva':('7c2c1a','8e3820','64241a')}
+# para onde a cor de cada um escorre: ardosia, vinho-roxo, musgo, petroleo, bege velho
+TINTA={'esqueleto':(1.06,1.0,.92),'goblin':(.92,1.02,.92),'lobo':(1.02,.96,1.10),'aranha':(1.10,.88,1.24),'ogro':(.95,.99,1.06),'golem':(.98,1.0,.98),'wyrm':(.88,1.02,1.06),'espectro':(.76,1.0,1.26),'troll':(.98,1.05,.78),'fantasma':(.80,.94,1.38),'dracula':(1.36,.80,1.22),'lobisomem':(1.12,.99,.84),'mumia':(1.10,1.0,.86),'criatura':(.98,1.04,.86),'sereia':(.74,1.06,1.10),'helsing':(1.22,.99,.70),'medusa':(.98,1.05,.80),'morgana':(1.05,.88,1.28),'noiva':(.98,.96,1.14)}
+def tom(K,foco,tinta=(.86,.97,1.22)):
+    """paleta fria e apagada; so a cor de foco de cada um fica quente, puxada para ambar e laranja queimado"""
+    K=np.clip(K,0,1); l=(K@A([.30,.55,.15]))[:,None]; mx=K.max(1); mn=K.min(1); sat=((mx-mn)/(mx+1e-6))[:,None]; q=(K[:,:1]-np.maximum(K[:,1:2]*.55+K[:,2:3]*.45,0))/(mx[:,None]+1e-6); quente=sm(.12,.45,q)
+    if foco: alvo=l*A([1.66,.95,.44]); return np.clip(K*.45+alvo*.55,0,1)*.96
+    f=.74-.50*quente-.10*sm(.5,.9,sat); fria=l*A(tinta); m=.26+.30*quente*sm(.75,.35,l); return np.clip((l+(K-l)*f)*(1-m)+fria*m,0,1)
+def torto(V,sem,amp):
+    """assimetria: um campo suave empurra a peca inteira, entao nada fica espelhado e nada se solta"""
+    f=np.random.default_rng(sem).uniform(0,6.28,(3,3)); return V+amp*np.stack([S(V[:,1]*5.1+f[i,0])*.6+S(V[:,0]*7.3+V[:,2]*4+f[i,1])*.5+S(V[:,1]*11.+V[:,0]*6+f[i,2])*.35 for i in range(3)],-1)*A([1,.7,.7])
+
 class Boneco:
     def __init__(s,id,cab=.46):
-        s.id=id; s.ossos=BASE[id]['ossos']; s.J={o[0]:A(o[1:],float) for o in s.ossos}; s.nomes=[o[0] for o in s.ossos]; s.alt=BASE[id]['alt']; s.U=cab; s.p=[]; s.meta={}; s.fp=None
+        s.id=id; s.J={o[0]:A(o[1:],float) for o in BASE[id]['ossos']}; s.gui=BASE[id].get('tipo','human')=='human'; s.fin=FINO.get(id,.84) if s.gui else 1.
+        if s.gui:                                                                # ombro caido e para a frente, braco comprido, pescoco esticado, cabeca de boneco
+            y0=s.J['head'][1]-.015+cab; cab*=CABECA.get(id,1.60); s.J['head'][1]+=.045
+            for l in 'RL':
+                for k,m,y,z in (('ua',.92,-.032,.020),('fa',.92,-.050,.022),('ha',.93,-.085,.022)): s.J[k+l]=s.J[k+l]*[m,1,1]+[0,y,z]
+            s.reduz=y0/(s.J['head'][1]-.015+cab)*1.03
+        else: s.reduz=1.
+        s.ossos=[[k,*np.round(v,4).tolist()] for k,v in s.J.items()]; s.nomes=[o[0] for o in s.ossos]; s.alt=BASE[id]['alt']; s.U=cab; s.p=[]; s.meta={}; s.fp=None
         s.yn=s.J['head'][1]-.015; s.zc=s.J['head'][2]
     # ---- pesos ----
     def peso(s,q,V):
@@ -59,7 +80,7 @@ class Boneco:
     # ---- malhas ----
     def add(s,k,w,V,F,uv=None,dec=1.,N=None,cor=None,fixo=False):
         V=np.asarray(V,float); F=np.asarray(F,int); c=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); o=(c*N[F[:,0]]).sum() if N is not None else (c*(V[F[:,0]]-V.mean(0))).sum(); F=F[:,::-1] if o<0 else F
-        K=np.tile(hexa(k[0]),(len(V),1)); K=K if cor is None else np.clip(cor(V,K),0,1); s.p.append(dict(V=V,F=F,K=K,m=k[1],w=w,uv=np.zeros((len(V),2)) if uv is None else np.asarray(uv,float),dec=dec,fixo=fixo or (uv is not None and k[1]==ESC))); return s.p[-1]
+        K=np.tile(hexa(k[0]),(len(V),1)); K=K if cor is None else np.clip(cor(V,K),0,1); s.p.append(dict(V=V,F=F,K=K,m=k[1],w=w,foco=len(k)>2 or isinstance(k[0],str) and k[0] in FOCO.get(s.id,()),uv=np.zeros((len(V),2)) if uv is None else np.asarray(uv,float),dec=dec,fixo=fixo or (uv is not None and k[1]==ESC))); return s.p[-1]
     def grade(s,k,w,X,fecha=False,rep=(1,1),**q):
         nv,nu=X.shape[:2]; i=np.arange(nv*nu).reshape(nv,nu); a,b=i[:-1],i[1:]; r=lambda t:np.roll(t,-1,1) if fecha else t[:,1:]; l=lambda t:t if fecha else t[:,:-1]; F=np.concatenate([np.stack([l(a),r(a),r(b)],-1).reshape(-1,3),np.stack([l(a),r(b),l(b)],-1).reshape(-1,3)])
         uu,vv=np.meshgrid(np.linspace(0,rep[0],nu),np.linspace(0,rep[1],nv)); return s.add(k,w,X.reshape(-1,3),F,np.stack([uu,vv],-1).reshape(-1,2),**q)
@@ -126,32 +147,42 @@ class Boneco:
         if tipo=='pega' and l=='R': s.meta['cabo']=pt((Dc,Pc,0)).tolist(); s.meta['eixo']=T.tolist()
         s.centro=pt((Dc,Pc,0)); return pt
     # ---- cabeca ----
-    def cabeca(s,k,larg=1.,quei=1.,comp=0.,olho=(.128,.020),oy=.02,inc=.10,nariz=1.,nl=1.,adunco=0.,boca=1.,by=-.235,lab=None,cova=1.,maca=1.,arcada=1.,orelha=1.,ponta=0.,dentro=None,pintas=(),cor=None,couro=None,canto=0.,h=.0110,extra=None,tri=6500,w='head',nuca=1.):
-        """comp alonga o queixo; tudo em alturas de cabeca (U)"""
-        U=s.U; s.cx=A([0,s.yn+U*.5,s.zc+.010*U/.24]); s.hl=larg; c=s.c=lambda x,y,z:A([x,y,z])*U+s.cx; loc=s.loc=lambda G:(G-s.cx)/U
-        def cran(P): d=su(eli(P,[0,.12,-.05],[.335*larg,.37,.39*nuca]),eli(P,[0,-.16-comp*.5,.06],[.255*larg*quei,.30+comp*.5,.27]),.10); return su(d,eli(P,[0,-.36-comp,.17],[.10*quei,.09,.10]),.12)
+    def cabeca(s,k,larg=1.,quei=1.,comp=0.,olho=(.128,.020),oy=.02,inc=.10,nariz=1.,nl=1.,adunco=0.,boca=1.,by=-.235,lab=None,cova=1.,maca=1.,arcada=1.,orelha=1.,ponta=0.,dentro=None,pintas=(),cor=None,couro=None,canto=0.,testa=1.,lua=0.,labio=1.,orb=1.,gume=0.,h=.0085,extra=None,tri=6500,w='head',nuca=1.):
+        """comp alonga o queixo (negativo encurta); testa alarga so o cranio; lua joga o queixo para a frente; gume afina a mandibula ate a ponta; labio e orb: grossura da boca e tamanho da orbita; tudo em alturas de cabeca (U)"""
+        if s.gui: nariz*=.80; nl=nl*1.08+.22; cova=cova*1.1+.1
+        U=s.U; s.cx=A([s.J['head'][0],s.yn+U*.5,s.zc+.010*U/.24]); s.hl=larg; c=s.c=lambda x,y,z:A([x,y,z])*U+s.cx; loc=s.loc=lambda G:(G-s.cx)/U
+        def cran(P):
+            if gume: P=np.stack([P[...,0]/(1-gume*sm(-.12,-.46-comp,P[...,1])),P[...,1],P[...,2]],-1)
+            d=su(eli(P,[0,.12,-.05],[.335*larg*testa,.37,.39*nuca]),eli(P,[0,-.16-comp*.5,.06],[.255*larg*quei,.30+comp*.5,.27]),.10); return su(d,eli(P,[0,-.36-comp,.17],[.10*quei,.09,.10]),.12)
         s.cran=cran; ex,er=olho
-        nu=[1]; zb=0.
+        nu=[1]; zb=zk=0.; g_=lambda y:lua*np.maximum(0,-y-.10)**1.3; loc0=loc; loc=s.loc=lambda G:(lambda P:np.stack([P[...,0],P[...,1],P[...,2]-g_(P[...,1])],-1))(loc0(G))
         def f(G):
             P=loc(G); Q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1); d=cran(P); d=su(d,cap(Q,[.02,oy+.085,.318],[.20*larg,oy+.115+.25*inc,.235],.040*arcada,.028*arcada),.06)
-            nz=.335+.115*nl; d=su(d,su(cap(Q,[0,oy+.055,.330],[0,oy-.135*nl**.5,nz-.03*adunco],.024*nariz,.036*nariz),eli(Q,[.032*nariz,oy-.150*nl**.5,nz-.050],[.036*nariz,.029,.042]),.025),.045)
+            nz=.335+.115*nl; d=su(d,su(cap(Q,[0,oy+.055,.330],[0,oy-.135*max(nl,0)**.5,nz-.03*adunco],.024*nariz,.036*nariz),eli(Q,[.032*nariz,oy-.150*max(nl,0)**.5,nz-.050],[.036*nariz,.029,.042]),.025),.045)
             if adunco: d=su(d,cap(Q,[0,oy+.0,.375+.03*adunco],[0,oy-.075,.405+.035*adunco],.022*nariz,.024*nariz),.03)
             d=su(d,cap(Q,[.165*larg,oy-.085,.255],[.240*larg,oy-.03,.13],.045*maca,.038*maca),.08); d=sx(d,-eli(Q,[.185*larg,by+.02,.36],[.060,.10,.085*cova]),.09)
-            d=sx(d,-eli(Q,[ex*larg,oy,.355],[.082,.060,.075]),.05)                                       # orbita
-            if boca and not nu[0]: z=zb; d=su(d,cap(Q,[0,by+.024,z-.004],[.072*boca,by+.010,z-.030],.022,.012),.020); d=su(d,cap(Q,[0,by-.028,z-.006],[.056*boca,by-.022,z-.022],.027,.014),.020); d=sx(d,-cap(Q,[0,by-.002,z+.022],[.092*boca,by+.004+canto,z-.022],.0100,.0060),.008)
+            d=sx(d,-eli(Q,[ex*larg,oy,.355],[.082*orb,.060*orb,.075]),.05)                                       # orbita
+            if boca and not nu[0]: z=zb; d=su(d,cap(Q,[0,by+.024,z-.004],[.072*boca,by+.010+canto*.5,zk-.002],.022*labio,.012*labio),.020); d=su(d,cap(Q,[0,by-.028,z-.006],[.056*boca,by-.022+canto*.35,zk+.002],.027*labio,.014*labio),.020); d=sx(d,-cap(Q,[0,by-.002,z+.022],[.080*boca,by+.002+canto*.7,zk+.016],.0100,.0045),.008)
             d=su(d,eli(Q,[0,-.375-comp,.24],[.065*quei,.050,.060]),.06)
             if orelha: d=su(d,sx(eli(Q,[.338*larg,oy-.02,-.04],[.034,.090*orelha,.060*orelha]),-eli(Q,[.375*larg,oy-.01,-.015],[.030,.055*orelha,.036*orelha]),.02),.02)
             if ponta: d=su(d,cap(Q,[.335*larg,oy+.03,-.05],[.395*larg+.05*ponta,oy+.10+.11*ponta,-.12],.034,.006),.03)
             if extra is not None: d=extra(P,Q,d)
             return d*U
-        s.ex,s.oy=ex*larg,oy; zb=s.supf(0,by,f); s.zb=zb; nu[0]=0; s.face=f
+        s.ex,s.oy=ex*larg,oy; s.zb=s.supf(0,by,f); zb=s.zb-g_(by); zk=s.supf(.070*boca,by,f)-g_(by); nu[0]=0; s.face=f
         def cf(V,K):
             P=loc(V); Q=np.stack([np.abs(P[:,0]),P[:,1],P[:,2]],-1)
             for ce,ra,hx,fo in ((lab and [((0,by-.002,zb),(.085*boca,.042,.09),lab,.9)] or [])+[((ex*larg,oy-.005,.30),(.095,.075,.12),cor or '3a2a30',.55*cova)]+[((0,by-.001,zb),(.090*boca,.011,.07),'140a0c',1.)] if boca else [((ex*larg,oy-.005,.30),(.095,.075,.12),cor or '3a2a30',.55*cova)])+list(pintas):
                 q=P if len(ce)==4 else Q; e=np.exp(-(((q-A(ce[:3]))/A(ra))**2).sum(1)*1.4)[:,None]*fo; K=K*(1-e)+hexa(hx)*e
             if couro: m=np.maximum(sm(.13,.05,P[:,2]-.25*np.maximum(P[:,1]-.05,0))*sm(-.34,-.26,P[:,1])*sm(.345*larg,.325*larg,np.abs(P[:,0])*(np.abs(P[:,2]+.03)<.10)*(P[:,1]<.13)),sm(.30,.35,P[:,1]))[:,None]; K=K*(1-m)+hexa(couro)*m
             return K
-        s.sdf(k,w,f,s.cx-U*A([.62,.62+comp,.56]),s.cx+U*A([.62,.60,.66]),h*U,cor=cf,tri=tri); s.ex,s.er,s.oy,s.by=ex*larg,er,oy,by; return c
+        s.sdf(k,w,f,s.cx-U*A([.62,.62+comp,.56]),s.cx+U*A([.62,.60,.66]),h*U,cor=cf,tri=tri); s.rosto(f); s.ex,s.er,s.oy,s.by=ex*larg,er,oy,by; return c
+    def rosto(s,f,eixo='y',c=None):
+        """marca a ultima peca como rosto: cor e relevo dela vao para uma textura, tirados da propria formula"""
+        s.p[-1].update(rosto=f,eixo=eixo,centro=s.cx if c is None else A(c)); return s.p[-1]
+    def cilios(s,k,n=5,L=.07,R=.06,z=.262,abre=(.1,1.15),alt=1.02,gr=.0060):
+        """cilios de arame colados na palpebra de cima, abrindo para fora"""
+        for e in (1,-1):
+            for i in range(n): a=abre[0]+(abre[1]-abre[0])*i/max(1,n-1); d=A([e*S(a),.55+.25*C(a),C(a)*.8]); d=n1(d); o=A([e*s.ex,s.oy,z])+A([e*S(a)*R,R*.50,C(a)*R*.86])*alt; s.tubo(k,'head',[s.c(*o),s.c(*(o+d*L*.5+[0,.004,0])),s.c(*(o+d*L+[e*.008,.022,0]))],[gr*s.U,gr*.8*s.U,.0008],n=6,nu=5)
     def raio(s,dr,o=(0,.06,-.04),f=None):
         dr=n1(dr); t=np.linspace(.10,.95,220)[:,None]; P=A(o)+t*dr; D=s.cran(P) if f is None else f(P*s.U+s.cx)/s.U; i=np.argmax(D>0); return P[i]
     def supf(s,x,y,f=None):
@@ -159,23 +190,29 @@ class Boneco:
         z=np.linspace(.62,-.1,240); P=np.stack([np.full(240,x),np.full(240,y),z],-1); D=(f or s.face)(P*s.U+s.cx); i=np.argmax(D<0); return z[i]
     def olhos(s,iris,branco='e9dfc8',pup='120a0c',R=.058,z=.262,palp=None,abre=.45,baixo=.0,brilho=False,ri=.62,rp=.28,fenda=False,lado=(1,1),vira=(0,0)):
         U=s.U
+        pi_=lambda h:tom(hexa(h)[None],h in FOCO.get(s.id,()),TINTA.get(s.id,(.86,.97,1.22)))[0] if s.gui else hexa(h); ia=iris in FOCO.get(s.id,()); branco,iris,pup=(hexa(branco)*[.86,.90,.92] if s.gui else branco),pi_(iris),hexa(pup); iris=iris if ia or not s.gui else np.clip(iris*1.15,0,1); n0=len(s.p)
+        abre+=.07 if s.gui and palp else 0
         for i,e in enumerate((1,-1)):
             if not lado[i]: continue
             c=s.c(e*s.ex,s.oy,z); f=n1([e*.10+vira[0],vira[1],1.]); cf=lambda v,K:np.where((v<rp)[:,None],hexa(pup),np.where((v<ri)[:,None],hexa(iris)*(.55+.75*sm(rp,ri,v))[:,None],np.where((v<ri+.12)[:,None],hexa(iris)*.35,K)))
-            s.bola((branco,BRA if brilho else CON),'head',c,R*U,14,frente=f,cor=cf)
+            R=R*(1.+.045*e) if s.gui else R; s.bola((branco,BRA if brilho else CON),'head',c,R*U,14,frente=f,cor=cf)
             if fenda: s.bola((pup,CON),'head',c+f*R*U*.965,(R*U*.10,R*U*.52,R*U*.07),6,frente=f)
             if palp:
                 for sg,ab in ((1,abre),(-1,baixo)):
                     if ab<=0: continue
                     # palpebra: calota que gira por cima da conta
                     a=np.linspace(-pi*.5,pi*.5,13); b=np.linspace(0,1,6); th=pi*.5-(pi*.5-.0)*ab*2*b[:,None] if sg>0 else -pi*.5+(pi*.5)*ab*2*b[:,None]; X=np.stack([S(a)[None]*np.ones_like(th),C(a)[None]*S(th),C(a)[None]*C(th)],-1)*R*1.10*U; s.folha(palp,'head',s.fora(c+X,c),.008*U)
+        for p in s.p[n0:]:
+            if p['m'] in(CON,BRA): p['tom']=1
     def bone_dir(s,a,b): return n1(s.J[b]-s.J[a])
     # ---- roupa ----
     def tronco(s,ombro,cint,quad,peito=None,prof=.62,barr=0.,pesc=.055,pot=2.3,ys=None,ztras=0.,yc=None):
-        J=s.J; yq=J['ulR'][1]; s.yq=yq; s.ys=ys or J['uaR'][1]+.045; s.yc=yc or yq+(s.ys-yq)*.36; s.yp=yq+(s.ys-yq)*.74; Y=A([yq-.10,yq,s.yc,s.yp,s.ys-.035,s.ys+.015,s.yn+.03]); RX=A([quad*.93,quad,cint,peito or ombro*.86,ombro*.88,pesc*1.7,pesc]); RZ=A([quad*.80,quad*.80,cint*.80+barr,(peito or ombro*.86)*prof,ombro*prof*.80,pesc*1.35,pesc]); Z=A([0,0,.008+barr*.5,.012,-.004-ztras,-.006,s.zc-.004]); q=cat(np.c_[Y,RX,RZ,Z],200); s.cv=q; s.pot=pot; s.ombro=ombro; s.pescr=pesc
+        if s.gui: ombro*=.90; peito=(peito or ombro)*.90; cint*=s.fin; quad*=s.fin; pesc*=s.fin*.92
+        J=s.J; yq=J['ulR'][1]; s.yq=yq; s.ys=ys or J['uaR'][1]+.045; s.yc=yc or yq+(s.ys-yq)*.36; s.yp=yq+(s.ys-yq)*.74; Y=A([yq-.10,yq,s.yc,s.yp,s.ys-.045,s.ys-.008,s.ys+.022,s.yn+.03]); RX=A([quad*.93,quad,cint,peito or ombro*.86,ombro*.86,ombro*.60,pesc*1.5,pesc]); RZ=A([quad*.80,quad*.80,cint*.80+barr,(peito or ombro*.86)*prof,ombro*prof*.82,ombro*prof*.66,pesc*1.3,pesc]); Z=A([0,0,.008+barr*.5,.012,-.002-ztras,-.005-ztras*.5,-.006,s.zc-.004]); q=cat(np.c_[Y,RX,RZ,Z],200); s.cv=q; s.pot=pot; s.ombro=ombro; s.pescr=pesc
     def corpo(s,y,th,of=0.):
         q=s.cv; a=I(y,q[:,0],q[:,1])+of; b=I(y,q[:,0],q[:,2])+of; k=2/s.pot; return np.stack([np.sign(S(th))*np.abs(S(th))**k*a,y*np.ones_like(th),I(y,q[:,0],q[:,3])+np.sign(C(th))*np.abs(C(th))**k*b],-1)
     def casca(s,k,y0,y1,th0=0.,of=.004,nv=26,nu=44,esp=.007,w='tronco',des=None,k2=None,**q):
+        if y1>=s.yn+.005: y1=s.yn+.40*s.U; nv+=4
         v=np.linspace(0,1,nv)[:,None]; y=y1+(y0-y1)*v; f=(th0(y) if callable(th0) else th0+0*y); u=np.linspace(0,1,nu)[None]; th=f+u*(2*pi-2*f); X=s.corpo(y*np.ones_like(th),th,of+(0 if des is None else des(th,y))); X=s.fora(X,(0,(y0+y1)/2,0))
         if not callable(th0) and th0==0:
             N=np.cross(np.gradient(X,axis=1),np.gradient(X,axis=0)); N/=np.linalg.norm(N,axis=2)[...,None]+1e-9; Y=np.concatenate([X,X[-1:]-N[-1:]*esp,X[-2:-1]-N[-2:-1]*esp*2]); s.grade(k,w,Y[:,:-1],True,**q)
@@ -188,22 +225,23 @@ class Boneco:
     def capa(s,k,k2,yb,larg,tm=(2.5,2.0,1.7,1.65,1.9),preg=7.,fundo=.045,z=(.075,.12,.17,.24,.33),x=(.09,.9,1.12,1.25,1.5),esp=.012,rasgo=.05,vento=.0,nv=44,nu=88,quina=.7,yt=None,w='capa'):
         v=np.linspace(0,1,nv)[:,None]; u=np.linspace(-1,1,nu)[None]; vv=[0,.07,.16,.5,1]; th=u*I(v,vv,tm); xx=A(x)*larg; xx[0]=x[0]; a=I(v,vv,xx); b=I(v,vv,z); yt=yt or s.ys+.035; f=sm(.10,.8,v); fo=(np.abs(S(th*preg*.5+.5*S(th*2+v*2)+.3))**quina-.55)*2*fundo*f; y=yt-(yt-yb)*v-rasgo*np.abs(S(th*5.3+1))*sm(.75,1,v); X=np.stack([-S(th)*(a+fo)+vento*v**1.8,np.maximum(y,.012),-C(th)*(b+fo)-.015-.05*v],-1); X=s.fora(X,(0,yt-.4,.25)); s.folha(k,w,X,esp,k2); return X
     def gola(s,k,k2,alt,abre=.10,r=.082,tm=2.25,pico=.5,w='chest',nu=60,fio=None):
+        if s.gui: alt*=1.35; abre*=1.55; pico*=1.35
         v=np.linspace(0,1,14)[:,None]; u=np.linspace(-1,1,nu)[None]; th=u*tm; q=np.abs(u); hg=alt*(1+pico*sm(.42,.88,q)-.80*sm(.90,1,q)); ra=r+v*.02+v**1.8*(abre+.8*abre*sm(.3,.85,q)); X=np.stack([-S(th)*ra*1.12,s.ys-.005-.03*sm(.6,1,q)+hg*v,-C(th)*ra*.95+s.zc-.022-.02*v],-1); X=s.fora(X,(0,s.ys,0)); s.folha(k,w,X,.009,k2)
         if fio: s.tubo(fio,w,X[-1,::3],.0052,n=70,nu=6)
         return X
     def manga(s,k,l,r,ate=1.,des=.05,n=46,nu=18,pot=2.,ini=0.,rug=30,**q):
         """tubo do ombro ate o pulso; ate<1 para antes"""
-        a,b,c=(s.J[x+l] for x in ('ua','fa','ha')); e=1 if l=='L' else -1; d=n1(b-a); P=[a+A([-e*.030,.004,0]),a+A([e*.004,-.004,0]),(a+b)/2,b,(b+c)/2,c]
+        a,b,c=(s.J[x+l] for x in ('ua','fa','ha')); e=1 if l=='L' else -1; d=n1(b-a); P=[a+A([-e*.080,.030,-.004]),a+A([-e*.026,.014,-.002]),a+(b-a)*.16+A([e*.002,0,0]),(a+b)/2,b,(b+c)/2,c]; r=[max(r[0],r[1]*.55),r[1]*.88,r[1]*1.02,r[1]*.55+r[2]*.45,*r[2:]] if np.ndim(r) else r; r=A(r)*(s.fin if s.gui else 1)
         if ate<1: P=cat(P,60)[:max(6,int(60*ate))][::4]
         if s.fp: P=[a,(a+b)/2,b,(b+c)/2,c] if ate>=1 else P
         f=lambda t,th:des*(np.abs(S(t*rug+th))*np.exp(-((t-.55)/.14)**2)*1.3+.5*S(t*rug*1.7+2*th)*np.exp(-((t-.15)/.12)**2)); s.tubo(k,'braco:'+l,P,r,n=n,nu=nu,pot=pot,desl=f if des else None,ref=(0,.2,1),redondo=1,dec=1.7,**q)
     def no_braco(s,l,t):
         """ponto e direcao no antebraco: t=0 cotovelo, 1 pulso"""
         b,c=s.J['fa'+l],s.J['ha'+l]; return b+(c-b)*t,n1(c-b)
-    def aro(s,k,l,t,r,g=.007,n=20): p,d=s.no_braco(l,t); s.anel(k,'fa'+l,p,d,r,g,n)
+    def aro(s,k,l,t,r,g=.007,n=20): p,d=s.no_braco(l,t); s.anel(k,'fa'+l,p,d,r*(.5+.5*s.fin),g,n)
     def tornozelo(s,l): k=s.J['ll'+l]; e=1 if l=='L' else -1; return A([k[0]*1.10,.095,k[2]*.2-.012])
     def perna(s,k,l,r,de=0.,ate=1.,des=.04,n=34,nu=16,pot=2.,**q):
-        h,m,t=s.J['ul'+l]+A([0,-.0,0]),s.J['ll'+l],s.tornozelo(l); P=cat([h,(h+m)/2+A([0,0,.012]),m,(m+t)/2+A([0,0,-.014]),t],60)[int(60*de):max(6,int(60*ate))]; s.tubo(k,'perna:'+l,P[::3],r,n=n,nu=nu,pot=pot,desl=(lambda u,th:des*S(u*34+2*S(th))*np.exp(-((u-.5)/.16)**2)) if des else None,redondo=1 if de==0 else 0,**q)
+        h,m,t=s.J['ul'+l]+A([0,-.0,0]),s.J['ll'+l],s.tornozelo(l); P=cat([h,(h+m)/2+A([0,0,.012]),m,(m+t)/2+A([0,0,-.014]),t],60)[int(60*de):max(6,int(60*ate))]; s.tubo(k,'perna:'+l,P[::3],A(r)*(s.fin if s.gui else 1),n=n,nu=nu,pot=pot,desl=(lambda u,th:des*S(u*34+2*S(th))*np.exp(-((u-.5)/.16)**2)) if des else None,redondo=1 if de==0 else 0,**q)
     def quadril(s,k,rc,alto=.055):
         """bacia inteira, com o comeco das coxas: fecha a passagem do tronco para as pernas"""
         a=I(s.yq,s.cv[:,0],s.cv[:,1]); b=I(s.yq,s.cv[:,0],s.cv[:,2]); U_=[s.J['ulR'],s.J['ulL']]; M=[s.J['llR'],s.J['llL']]; c=A([0,s.yq+.01,0])
@@ -225,7 +263,10 @@ class Boneco:
         if garra:
             for t,L in ((.030,.050),(.010,.046),(-.006,.040),(-.021,.033),(-.034,.024)): p=lambda x,y,z:base+(x_*x+d*z)*K+A([0,y*K,0]); s.tubo(garra,'ll'+l,[p(med*t,.016,.130+L),p(med*t,.020,.150+L),p(med*t,.006,.172+L)],[.0085*K,.007*K,.001],n=6,nu=6)
     def mecha(s,k,w,P,larg,alt,sul=4,n=16,m=14,cen=None,cor=None,perfil=([0,.12,.6,1],[.55,1,.85,.05])):
-        P=cat(P,n); cen=s.cx if cen is None else cen; T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]+1e-9; N=P-cen; N-=T*(N*T).sum(1)[:,None]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-9; L=np.cross(T,N); t=np.linspace(0,1,n); W=larg*I(t,*perfil); H=alt*I(t,[0,.15,.7,1],[.35,1,.75,.05]); a=np.linspace(0,2*pi,m+1)[:-1]; g=1-.34*(1-np.abs(S(a*sul*.5+P[0,0]*50)))**1.5*(S(a)>0); s.grade(k,w,P[:,None]+L[:,None]*(C(a)[None]*W[:,None])[...,None]+N[:,None]*(S(a)[None]*g*H[:,None])[...,None],True,cor=cor)
+        P=cat(P,n)
+        if s.gui and w in('head','cabelo') and larg>.02*s.U and len(P)>9 and np.linalg.norm(P[-1]-P[0])>.62*s.U:            # ponta em caracol
+            t=np.linspace(0,1,n); T_=n1(P[-1]-P[0]); a_=n1(np.cross(T_,(0,0,1.) if abs(T_[2])<.9 else (0,1.,0))); b_=np.cross(T_,a_); q=sm(.55,1,t)[:,None]; g_=(t-.55)*13*(1 if P[-1,0]>0 else -1); P=P+q*larg*.95*(a_*(C(g_)-1)[:,None]+b_*S(g_)[:,None])
+        cen=s.cx if cen is None else cen; T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]+1e-9; N=P-cen; N-=T*(N*T).sum(1)[:,None]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-9; L=np.cross(T,N); t=np.linspace(0,1,n); W=larg*I(t,*perfil); H=alt*I(t,[0,.15,.7,1],[.35,1,.75,.05]); a=np.linspace(0,2*pi,m+1)[:-1]; g=1-.34*(1-np.abs(S(a*sul*.5+P[0,0]*50)))**1.5*(S(a)>0); s.grade(k,w,P[:,None]+L[:,None]*(C(a)[None]*W[:,None])[...,None]+N[:,None]*(S(a)[None]*g*H[:,None])[...,None],True,cor=cor)
     def penteado(s,k,filas,w='head',larg=.078,alt=.060,vol=.03,sem=4,abre=2.15,lat0=.70,fim=0.,var=.12):
         """mechas da testa para a nuca. filas: (avanco, quantas, comprimento)"""
         rg=np.random.default_rng(sem); U=s.U
@@ -258,13 +299,18 @@ class Boneco:
     # ---- grava ----
     def fecha(s,alvo=42000):
         out=[]
-        P=s.p; tot=sum(len(p['F']) for p in P)
+        for p in s.p:
+            if p['m']==BRA and 'br' not in p and (p['foco'] or p['K'][:,0].mean()>p['K'][:,2].mean()*1.25): p['br']=1; p['K']=np.clip(p['K']*A([.95,.46,.13]),0,1); p['tom']=1
+            if 'tom' not in p: p['tom']=1; p['K']=tom(p['K'],p['foco'],TINTA.get(s.id,(.86,.97,1.22)))
+        P=s.p; tot=sum(len(p['F'])*(.55 if 'rosto' in p else 1) for p in P)
         for p in P:
             V,F,K,uv=p['V'],p['F'],p['K'],p['uv']; q=int(max(14,alvo*len(F)/tot*p['dec']))
-            N0=solda(V,F); q=max(q,min(len(F),110 if alvo>30000 else 44)) if p['fixo'] or alvo>9500 else q
+            N0=solda(V,F); ro=p.get('rosto') if alvo>9500 else None; q=max(q,min(len(F),110 if alvo>30000 else 44)) if p['fixo'] or alvo>9500 else q
             if q<len(F)*.93 and not (p['fixo'] and (alvo>30000 or p['fixo']==2 and alvo>4000)):
                 t=trimesh.Trimesh(V,F,process=False); t.merge_vertices(merge_tex=True,merge_norm=True); v2,f2=fs.simplify(np.asarray(t.vertices,np.float32),np.asarray(t.faces,np.int32),target_count=q); v2=v2.astype(float); f2=f2.astype(int); g=solda(v2,f2); d,i=cKDTree(V).query(v2,k=6); i=i[np.arange(len(v2)),np.argmax((N0[i]*g[:,None]).sum(-1)-d/(d.max(1)[:,None]+1e-9)*.35,1)]; ok=(N0[i]*g).sum(1)>.35; V,F,K,uv,N0=v2,f2,K[i],uv[i],np.where(ok[:,None],N0[i],g)
-            out.append((V,F,K,uv,p['m'],p['w'],N0))
+            if ro is not None: V,F,uv,N0=desdobra(V,F,N0,p); K=p['K'][cKDTree(p['V']).query(V)[1]]; s.tex,dob=assa_rosto(p,V,F,N0,uv,1024 if alvo>30000 else 512); f2=F[dob]; F=F[~dob]
+            out.append((V,F,K if ro is None else np.ones((len(V),3)),uv,p['m']+(20 if ro is not None else 0),p['w'],N0))
+            if ro is not None and len(f2): j,i=np.unique(f2,return_inverse=True); L_=len(s.tex); q_=np.c_[np.round(uv[j,0]*L_-.5).astype(int)%L_,np.clip(np.round(uv[j,1]*L_-.5).astype(int),0,L_-1)]; out.append((V[j],i.reshape(-1,3),s.tex[q_[:,1],q_[:,0],:3]/255.,uv[j]*0,p['m']+40,p['w'],N0[j]))
         k=np.cumsum([0]+[len(o[0]) for o in out]); V=np.concatenate([o[0] for o in out]); F=np.concatenate([o[1]+k[i] for i,o in enumerate(out)]); K=np.concatenate([o[2] for o in out]); UV=np.concatenate([o[3] for o in out]); M=np.concatenate([np.full(len(o[0]),o[4]) for o in out]); W=np.concatenate([s.peso(o[5],o[0]) for o in out]) if s.fp is None else None
         a=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1); F=F[a>1e-10]; fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); pid=np.concatenate([np.full(len(o[0]),i) for i,o in enumerate(out)]); _,inv=np.unique(np.c_[np.round(V/4e-5).astype(np.int64),pid],axis=0,return_inverse=True); inv=inv.ravel(); N=np.concatenate([o[6] for o in out])
         ruim=np.linalg.norm(N,axis=1)<.5
@@ -278,13 +324,54 @@ class Boneco:
         cu/=np.maximum(ct,1)
         for _ in range(2): z=np.zeros(nk); np.add.at(z,E[:,0],cu[E[:,1]]); np.add.at(z,E[:,1],cu[E[:,0]]); cu=.5*cu+.5*z/np.maximum(ct,1)
         c=cu[inv]; K=K*(1+.42*sm(.03,.22,c)-.38*sm(.02,.20,-c))[:,None]*(.74+.30*sm(.0,.9,V[:,1]) if s.fp is None else 1.)[:,None] if s.fp is None else K*(1+.42*sm(.03,.22,c)-.38*sm(.02,.20,-c))[:,None]
+        K[(M>=20)&(M<40)]=1; K=np.where((M>=40)[:,None],np.concatenate([o[2] for o in out]),K); M=np.where(M>=40,M-40,M)
+        if s.fp is None and s.gui: g=np.ones(len(V))[:,None]; g[:,0]=np.minimum(1,np.min([np.linalg.norm(V-s.J['ha'+l],axis=1) for l in 'RL'],0)/.22-.4).clip(0); V=torto(V,sum(map(ord,s.id)),1.)*g*.0095+V*(1-g*.0095) if 0 else V+(torto(V,sum(map(ord,s.id)),.0095)-V)*g*sm(.0,.12,V[:,1])[:,None]
         return dict(V=V,F=F,N=N,K=np.clip(K,0,1),UV=UV,M=M,W=W,AO=AO)
+def desdobra(V,F,N,p):
+    """abre a cabeca em volta do eixo (y: cranio; z: focinho), com mais espaco para a frente; a emenda fica atras"""
+    q=V-p['centro']; U_=np.abs(q).max()
+    if p['eixo']=='y': th=np.arctan2(q[:,0],q[:,2]); v=np.arccos(np.clip(q[:,1]/(np.linalg.norm(q,axis=1)+1e-9),-1,1))/pi; u=.5+.5*np.sign(th)*np.abs(th/pi)**.68
+    else: th=np.arctan2(q[:,0],q[:,1]); v=1-(q[:,2]-q[:,2].min())/np.ptp(q[:,2]); u=.5+.5*th/pi
+    v=.02+.96*v; ro=(u[F].max(1)-u[F].min(1))>.5; G=F.copy(); nv=len(V); novo={}; V,N,u,v=map(list,(V,N,u,v))
+    for t in np.where(ro)[0]:
+        for j in range(3):
+            i=F[t,j]
+            if u[i]<.5:
+                if i not in novo: novo[i]=len(V); V.append(V[i]); N.append(N[i]); u.append(u[i]+1); v.append(v[i])
+                G[t,j]=novo[i]
+    return A(V),G,np.stack([A(u),A(v)],-1),A(N)
+def assa_rosto(p,V,F,N,uv,L):
+    """para cada ponto da textura: acha a superficie verdadeira pela formula, guarda a cor, o vao e a normal no referencial da malha leve"""
+    from scipy.ndimage import distance_transform_edt; f=p['rosto']; E=np.full((L,2*L),-1); prof=np.full((L,2*L),-1.); area=np.zeros(len(F)); di=np.linalg.norm((V-p['centro'])[F]*(1 if p['eixo']=='y' else A([1,1,0])),axis=2); sinal=np.zeros(len(F)); B=np.zeros((L,2*L,3)); X=uv*A([L,L])-.5
+    for t,(a,b,c) in enumerate(F):
+        P=X[[a,b,c]]; lo=np.floor(P.min(0)).astype(int)-1; hi=np.ceil(P.max(0)).astype(int)+2; lo=np.maximum(lo,0); hi=np.minimum(hi,[2*L,L]); gx,gy=np.meshgrid(np.arange(lo[0],hi[0]),np.arange(lo[1],hi[1])); M_=np.stack([P[1]-P[0],P[2]-P[0]],-1); de=np.linalg.det(M_)
+        sinal[t]=de
+        if abs(de)<1e-9 or gx.size==0: continue
+        w=np.stack([gx-P[0,0],gy-P[0,1]],-1)@np.linalg.inv(M_).T; k=np.stack([1-w.sum(-1),w[...,0],w[...,1]],-1); d=k.min(-1)>-.02; area[t]=d.sum(); d&=(k@di[t])>prof[gy,gx]; prof[gy[d],gx[d]]=(k@di[t])[d]; E[gy[d],gx[d]]=t; B[gy[d],gx[d]]=k[d]
+    certo=np.sign(np.median(np.sign(sinal))); dob=(np.sign(sinal)!=certo)|(np.bincount(E[E>=0],minlength=len(F))<.45*area); E[(E>=0)&dob[E]]=-1; y,x=np.where(E>=0); t=E[y,x]; b=B[y,x][...,None]; T=F[t]; P=(V[T]*b).sum(1); n=(N[T]*b).sum(1); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; H=P.copy(); U_=np.ptp(V[:,1])
+    for _ in range(5): H-=n*np.clip(f(H),-.012,.012)[:,None]
+    e=.0022*U_; g=np.stack([f(H+A(o)*e)-f(H-A(o)*e) for o in np.eye(3)],-1); g/=np.linalg.norm(g,axis=1)[:,None]+1e-9; ruim=(g*n).sum(1)<.1; g[ruim]=n[ruim]
+    ao=np.mean([np.clip(f(H+g*r)/r,0,1) for r in (.02*U_,.05*U_,.11*U_)],0); d,i=cKDTree(p['V']).query(H,k=4); w=1/(d+1e-4); K=(p['K'][i]*w[...,None]).sum(1)/w.sum(1)[:,None]; K=K*(.42+.62*ao**1.25)[:,None]
+    q0,q1=V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]; a_,b_=uv[T[:,1]]-uv[T[:,0]],uv[T[:,2]]-uv[T[:,0]]; tr=np.cross(q1,n)*a_[:,:1]+np.cross(n,q0)*b_[:,:1]; bt=np.cross(q1,n)*a_[:,1:]+np.cross(n,q0)*b_[:,1:]; k=1/np.sqrt(np.maximum((tr**2).sum(1),(bt**2).sum(1))+1e-18); M_=np.stack([tr*k[:,None],bt*k[:,None],n],-1)+np.eye(3)*1e-7; z=np.linalg.solve(M_,g[...,None])[...,0]; z/=np.linalg.norm(z,axis=1)[:,None]+1e-9; z[z[:,2]<.2]=[0,0,1]
+    Q=np.zeros((L,2*L,6)); Q[...,3:5]=.5; Q[...,5]=1; Q[y,x]=np.c_[K,(1+z[:,0])/2,(1-z[:,1])/2,np.ones(len(z))]; ch=E>=0; m=np.concatenate([ch[:,:L],],1); Q[:,:L][~ch[:,:L]]=Q[:,L:][~ch[:,:L]]; ch=ch[:,:L]|ch[:,L:]; j=distance_transform_edt(~ch,return_distances=False,return_indices=True); Q=Q[:,:L][j[0],j[1]]; return (np.clip(Q,0,1)*255).round().astype(np.uint8),dob
 def solda(V,F):
     fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); _,inv=np.unique(np.round(V/4e-5).astype(np.int64),axis=0,return_inverse=True); inv=inv.ravel(); G=np.zeros((inv.max()+1,3)); [np.add.at(G,inv[F[:,j]],fn) for j in range(3)]; N=G[inv]; return N/(np.linalg.norm(N,axis=1)[:,None]+1e-12)
 def empacota(m):
     V,F=m['V'],m['F']; lo,hi=V.min(0),V.max(0)+1e-6; n=len(V); u0,u1=m['UV'].min(0),m['UV'].max(0)+1e-6; b=np.c_[np.round((V-lo)/(hi-lo)*65535),np.round(m['AO']*65535)].astype('<u2').tobytes()+np.c_[np.round(m['N']*127),m['M']].astype(np.int8).tobytes()+np.c_[np.round(m['K']*255),np.zeros(n)].astype(np.uint8).tobytes()+np.round((m['UV']-u0)/(u1-u0)*65535).astype('<u2').tobytes()
     if m['W'] is not None: ix=np.argsort(-m['W'],1)[:,:4]; w=np.take_along_axis(m['W'],ix,1); w/=w.sum(1)[:,None]; w=np.round(w*255); w[:,0]+=255-w.sum(1); b+=ix.astype(np.uint8).tobytes()+w.astype(np.uint8).tobytes()
     big=n>65535; f=F.astype('<u4' if big else '<u2').tobytes(); b+=f; b+=b'\0'*(-len(b)%4); return dict(nv=n,ni=int(F.size),big=big,lo=lo.tolist(),hi=hi.tolist(),dl=u0.tolist(),dh=u1.tolist(),osso=m['W'] is not None),b
+def grava_fera(id,faz):
+    b=Boneco(id,faz.cab); faz(b); B=BASE[id]; h=max(p['V'][:,1].max() for p in b.p); esc=round(B['escala']*b.reduz,4)
+    for sub,alvo,so in (('b',46000,5000),('m/b',17000,3200)):
+        b.tex=None; ms=[('corpo',b.fecha(alvo)),('somb',b.fecha(so))]; J={'id':id,'ossos':b.ossos,'alt':B['alt'],'escala':esc,'tipo':B['tipo'],'malhas':{},**({'pai':B['pai']} if B['tipo']!='human' else {}),**({'tex':1} if b.tex is not None else {})}; solta(id,sub,b,ms,J); print(id,sub,{n:len(m['F']) for n,m in ms},'altura',round(h*esc,2))
+def solta(id,sub,b,ms,J):
+    dados=b''
+    for n,m in ms: i,d=empacota(m); i['o']=len(dados); J['malhas'][n]=i; dados+=d
+    t=json.dumps(J,separators=(',',':')).encode(); t+=b' '*(-len(t)%4); os.makedirs(os.path.join(R3,sub),exist_ok=True); open(os.path.join(R3,sub,id+'.bin'),'wb').write(struct.pack('<I',len(t))+t+dados)
+    if b.tex is not None:
+        from PIL import Image
+        for n,c,q in (('c',slice(0,3),84),('n',slice(3,6),86)): Image.fromarray(b.tex[...,c]).save(os.path.join(R3,sub,id+'_'+n+'.webp'),quality=q,method=6)
+    return len(t)+len(dados)
 def grava(id,faz,escala):
     """faz(b,parte): monta o corpo; faz.braco(b,l,pega) desenha braco e mao, tambem para a primeira pessoa"""
     b=Boneco(id,faz.cab); faz(b); [faz.braco(b,l,l=='R') for l in 'RL']
@@ -293,7 +380,6 @@ def grava(id,faz,escala):
         q=Boneco(id,faz.cab); q.fp=l; D,P,T=q.eixos(l,(0,-1,0),(1 if l=='R' else -1,0,0)); assert T[2]>.99; K=faz.K; W=-(D*.074+P*.0305)*K; q.J['ha'+l]=W; q.J['fa'+l]=W-D*.27; q.J['ua'+l]=W-D*.56; q.eix=(D,P,T); faz.braco(q,l,True); fps[l]=q
     h=b.p and max(p['V'][:,1].max() for p in b.p)
     for sub,alvo,am,so in (('b',62000,11000,6000),('m/b',22000,4600,3500)):
-        ms=[('corpo',b.fecha(alvo)),('somb',b.fecha(so)),('maoR',fps['R'].fecha(am)),('maoL',fps['L'].fecha(am))]; J={'id':id,'ossos':b.ossos,'alt':b.alt,'escala':escala,'cabo':b.meta['cabo'],'eixo':b.meta['eixo'],'maos':b.meta['maos'],'maosfp':{l:fps[l].meta['maos'][l] for l in 'RL'},'malhas':{}}; dados=b''
-        for n,m in ms: i,d=empacota(m); i['o']=len(dados); J['malhas'][n]=i; dados+=d
-        t=json.dumps(J,separators=(',',':')).encode(); t+=b' '*(-len(t)%4); os.makedirs(os.path.join(R3,sub),exist_ok=True); open(os.path.join(R3,sub,id+'.bin'),'wb').write(struct.pack('<I',len(t))+t+dados)
-        print(id,sub,{n:len(m['F']) for n,m in ms},round((len(t)+len(dados))/1e3),'kB altura',round(h*escala,2))
+        b.tex=None; ms=[('corpo',b.fecha(alvo)),('somb',b.fecha(so)),('maoR',fps['R'].fecha(am)),('maoL',fps['L'].fecha(am))]; J={'id':id,'ossos':b.ossos,'alt':b.alt,'escala':round(escala*b.reduz,4),'cabo':b.meta['cabo'],'eixo':b.meta['eixo'],'maos':b.meta['maos'],'maosfp':{l:fps[l].meta['maos'][l] for l in 'RL'},'malhas':{},**({'tex':1} if b.tex is not None else {}),**getattr(b,'extra',{})}
+        kb=solta(id,sub,b,ms,J)
+        print(id,sub,{n:len(m['F']) for n,m in ms},round(kb/1e3),'kB altura',round(h*escala*b.reduz,2),'cabeca',round(b.U/(b.yn+b.U),3),'com cabelo',round((h-b.yn)/h,3))
