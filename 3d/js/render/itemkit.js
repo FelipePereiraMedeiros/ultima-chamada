@@ -23,7 +23,7 @@ const fn = (f) => (typeof f === 'function' ? f : () => f);
 export function blade(k, c, up, dn, th, cor, gume, o = {}) {
   up = fn(up); dn = fn(dn); th = fn(th); const n = o.n || 20, Q = SEC[o.sec || 'chanfro'], G = [[[], []], [[], []]], back = Q[0][0] > 0;
   const at = (t) => { const a = c(Math.max(0, t - 0.004)), b = c(Math.min(1, t + 0.004)), p = c(t); let z = b[0] - a[0], y = b[1] - a[1]; const l = Math.hypot(z, y) || 1; z /= l; y /= l; return [p, [-y, z]]; };
-  const R = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, [p, N] = at(t), U = up(t), D = dn(t), T = th(t); return (e, s) => { const h = e[1] > 0 ? e[1] * U : e[1] * D; return [s * e[0] * T, p[1] + N[1] * h, p[0] + N[0] * h]; }; });
+  const R = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, [p, N] = at(t), U = up(t), D = dn(t), T = th(t) * 1.3; return (e, s) => { const h = e[1] > 0 ? e[1] * U : e[1] * D; return [s * e[0] * T, p[1] + N[1] * h, p[0] + N[0] * h]; }; });
   const strip = (g, f0, f1, flip) => { const b = g[0].length / 3; for (let i = 0; i <= n; i++) g[0].push(...f0(R[i]), ...f1(R[i])); for (let i = 0; i < n; i++) { const a = b + i * 2, q = a + 1, r = a + 2, d = a + 3; flip ? g[1].push(a, q, r, q, d, r) : g[1].push(a, r, q, q, r, d); } };
   for (const s of [1, -1]) for (let j = 0; j < Q.length - 1; j++) strip(G[Math.abs(Q[j][1]) === 1 && Q[j][0] === 0 || Q[j + 1][1] === -1 ? 1 : 0], (r) => r(Q[j], s), (r) => r(Q[j + 1], s), s < 0);
   if (back) strip(G[0], (r) => r(Q[0], 1), (r) => r(Q[0], -1), true);

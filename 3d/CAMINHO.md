@@ -144,3 +144,11 @@ O que o guia pede e onde fica: ESTILO.md. Aprendido no caminho:
 - Cor emissiva clara estoura em branco; brasa pede laranja escuro no gerador.
 - Criatura nova: esqueleto antigo + `elo()` (peso ao longo de uma corrente) para rabo, pescoço, pata e asa.
 - Contas: arquivos do celular 22,7 para 18,1 MB, do computador 56,0 para 45,4 MB. Quadro por programa, um inimigo encostado: criaturas 3 a 13% mais rápidas, campeão igual.
+
+## Refinamento de malha (31/12, noite)
+- Borda arredondada multiplica triângulo de tira: faixa `fixo=2` nunca simplifica, e a Múmia foi a 65 mil no celular. Meia-cana de 3 linhas, menos trechos e `tfix=1` trouxeram para 35 mil.
+- Escama real em malha: serra na altura (cada fileira cobre a de baixo), 17 x 21 escamas, grade 68 x 170. Mais fina que isso some na simplificação.
+- Jarrete em Z sem osso novo: o caminho da canela dobra para trás e volta, com peso todo na canela.
+- Juba: telhas curtas em cinco fileiras. Mecha longa demais vira caracol e solta fio no ar.
+- Cabelo atrás de véu: o véu cresce na mesma altura em que o cabelo abre.
+- Contas: celular 18,1 para 19,5 MB; computador 45,4 para 50,7 MB; quadro 0 a 4% mais lento.

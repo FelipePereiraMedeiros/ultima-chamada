@@ -20,3 +20,12 @@ Onde mora cada regra: `fontes3d/bonecos/oficina.py` (forma e cor) e `js/real/bon
 | Luz lateral fria e recorte | retratos e vitrine; no jogo a tocha é do cenário, então só o recorte frio é do boneco | `uRec` |
 
 Quatro crânios para quatro mulheres: Sereia de peixe (olhos afastados, boca larga para baixo), Medusa em cunha de víbora, Morgana em lâmina com queixo em lua, Noiva em lâmpada com olhos enormes.
+
+## Malha (segunda passada)
+
+- Todo pano tem as duas faces e borda em meia-cana de espessura irregular, mínimo de 8,5 mm (`folha`). Lâminas 30% mais grossas (`blade` em itemkit.js).
+- Nenhum cilindro é perfeito: `tubo` recebe uma deformação lenta própria, e `torto` entorta o boneco inteiro.
+- Cotovelo, pulso, joelho, panturrilha e tornozelo saem de `manga` e `perna`; nó dos dedos, de `mao`. Amplitude maior na pele que na roupa.
+- Detalhe que muda a silhueta é peça: escama da cauda, faixa, costura, grampo, aro e voluta da máscara, barras do avental.
+- Assimetria por personagem: `TORTO` (juntas) e `ass` em `gola`.
+

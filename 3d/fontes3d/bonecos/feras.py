@@ -91,11 +91,11 @@ def goblin(b):
 
 @fera(.46)
 def ogro(b):
-    PE=('66707c',POR); ES=('4a525e',ARG); PN=('6a6456',GAZ); CH=('8a8474',MAD); J=b.J; U=b.U; m=musgo('55624a'); b.tronco(.300,.135,.130,peito=.270,prof=.70,pesc=.105,ztras=.05); b.casca(PE,b.yq-.05,b.yn+.02,0,.0,nv=34,nu=48,cor=m)
-    b.sdf(PE,'tronco',lambda G:(lambda Q:su(su(eli(Q,(.085,b.yp+.065,.085),(.120,.062,.050)),cap(Q,(.0,b.yp+.02,.085),(.0,b.yc-.02,.055),.030),.06),cap(Q,(.10,b.ys+.0,-.10),(.20,b.ys-.03,-.06),.075,.06),.04))(np.stack([np.abs(G[...,0]),G[...,1],G[...,2]],-1)),(-.34,b.yc-.16,-.22),(.34,b.ys+.12,.20),.014,cor=m)
-    b.quadril(PE,.085)
+    PE=('66707c',POR); ES=('4a525e',ARG); PN=('6a6456',GAZ); CH=('8a8474',MAD); J=b.J; U=b.U; m=musgo('55624a'); b.tronco(.390,.200,.165,peito=.365,prof=.78,pesc=.150,ztras=.07,barr=.05); b.casca(PE,b.yq-.05,b.yn+.02,0,.0,nv=34,nu=48,cor=m)
+    b.sdf(PE,'tronco',lambda G:(lambda Q:su(su(eli(Q,(.085,b.yp+.065,.085),(.120,.062,.050)),cap(Q,(.0,b.yp+.02,.085),(.0,b.yc-.02,.055),.030),.06),cap(Q,(.05,b.ys+.035,-.12),(.25,b.ys-.03,-.05),.135,.10),.10))(np.stack([np.abs(G[...,0]),G[...,1],G[...,2]],-1)),(-.42,b.yc-.16,-.32),(.42,b.ys+.24,.24),.014,cor=m)
+    b.quadril(PE,.125)
     for l,s in (('L',1),('R',-1)):
-        b.manga(PE,l,[.070,.096,.064,.060,.074,.058],des=0,cor=m); f,h=J['fa'+l],J['ha'+l]; dente(b,'fa'+l,f+[s*.02,0,-.045],(s*.3,.2,-1),.10,.022,('4a525e',MAD)); b.mao(ES,l,'solta',2.05,1.10,gr=1.0,osso=.24,garra=('2f3238',MAD),curva=(.35,.5,.65,.8)); b.perna(PE,l,[.110,.098,.064,.066],des=0,cor=m); k=J['ll'+l]; dente(b,'ll'+l,k+[0,.02,.045],(0,.3,1),.075,.024,('4a525e',MAD)); b.pe(ES,l,1.75,bota=False,dedos=True,garra=('2f3238',MAD))
+        b.manga(PE,l,[.105,.135,.088,.084,.100,.074],des=0,cor=m); f,h=J['fa'+l],J['ha'+l]; dente(b,'fa'+l,f+[s*.02,0,-.045],(s*.3,.2,-1),.10,.022,('4a525e',MAD)); b.mao(ES,l,'solta',2.05,1.10,gr=1.0,osso=.24,garra=('2f3238',MAD),curva=(.35,.5,.65,.8)); b.perna(PE,l,[.145,.128,.086,.084],des=0,cor=m); k=J['ll'+l]; dente(b,'ll'+l,k+[0,.02,.045],(0,.3,1),.075,.024,('4a525e',MAD)); b.pe(ES,l,1.75,bota=False,dedos=True,garra=('2f3238',MAD))
         # asas curtas e tortas
         g=.86 if s>0 else 1.; o=(s*.11,b.ys-.03,-.17); asa(b,'chest',o,[(s*.30,b.ys+.60*g,-.34),(s*.66,b.ys+.52*g,-.46),(s*.78,b.ys+.14*g,-.48),(s*.66,b.ys-.22,-.42),(s*.34,b.ys-.38,-.32)],('454a58',COU),ES,.026,.30,.05)
         b.tubo(CH,'head',[(0,0,0)]*0+[A([s*x,b.yn+y*U,b.zc+z*U]) for x,y,z in ((.17*U,.80,.02),(.27*U,.95,-.02),(.42*U,1.00,-.10),(.52*U,.88,-.12),(.50*U,.74,-.02),(.41*U,.72,.05),(.38*U,.80,.07))],A([.075,.070,.060,.050,.038,.026,.010])*U,n=30,nu=10,desl=lambda t,th:.07*S(t*95))
