@@ -1,5 +1,6 @@
 /* Partida, telas e laço principal. Um turno só acontece depois que o jogador age;
    entre um turno e outro, a tela tem o tempo de mostrar o que cada um fez. */
+import { REFINO } from './real/bonecos.js';
 import { createMatch, resumeMatch } from './core/turn.js';
 import { HEROES } from './core/moves.js';
 import { ITEMS, RECIPES } from './core/data.js';
@@ -90,7 +91,7 @@ function advance(dt) {
 async function boot() {
   const bar = $('bar'), msg = $('msg'), nx = () => new Promise((r) => setTimeout(r, 0)); await nx(); await nx(); layout();
   const falha = (m, denovo) => { msg.textContent = m; if (denovo) { const b = document.createElement('button'); b.className = 'btn go'; b.textContent = 'Tentar de novo'; b.onclick = () => location.reload(); $('load').append(b); } };
-  try { view = new View($('gl'), $('ov'), cfg.qual); } catch (e) { falha('Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'); return; }
+  REFINO.fantasma = q.has('refino') || !!cfg.refino; try { view = new View($('gl'), $('ov'), cfg.qual); } catch (e) { falha('Este navegador não conseguiu iniciar o 3D (WebGL 2). Tente pelo Chrome, Edge ou Safari atualizados.'); return; }
   try { await view.base((p) => { bar.style.width = `${4 + p * 76}%`; }); } catch (e) { console.warn(e); falha('A conexão caiu antes de a ilha chegar.', true); return; }
   let k = 0; const it = view.build(); for (;;) { const s = it.next(); if (s.done) break; k++; msg.textContent = s.value; bar.style.width = `${80 + k * 6}%`; await nx(); }
   try { await Promise.race([Promise.all(['500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '600 40px "Grenze Gotisch"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* usa a fonte do sistema */ }

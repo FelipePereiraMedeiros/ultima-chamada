@@ -3,7 +3,7 @@
    e a mesma mão serve ao corpo e à primeira pessoa. */
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, C, V3 } from './mat.js';
-import { ler, abre, novoEf } from './assets.js';
+import { ler, imagem, abre, novoEf } from './assets.js';
 import { armaMat } from './vivos.js';
 import { PAIH } from './campeoes.js';
 /* 0 massa, 1 feltro, 2 gaze, 3 couro, 4 madeira, 5 metal, 6 lã de cabelo, 7 gema, 8 conta de vidro, 9 pelo de feltro, 10 porcelana, 11 escama, 12 seda, 13 brasa, 14 pena */
@@ -24,7 +24,10 @@ const COR = `{ int id = int(vS+0.5); vec3 p = vOb; float he = 0.0, g = n3(p*38.0
   else if (id == 14) { float v = sin(vDet.x*60.0+vDet.y*70.0)*0.5+0.5; he = v*0.0006+f*0.0003; k *= 0.55+0.45*v+0.2*f; ru = 0.6; }
   diffuseColor.rgb = k; roughnessFactor = clamp(ru,0.05,1.0); gHe = he; }`;
 const RELEVO = `if (gHe != 0.0) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py,normal), r2 = cross(normal,px); float de = dot(px,r1), ab_ = max(abs(de),1e-9); vec3 gr = sign(de)*(dFdx(gHe)*r1+dFdy(gHe)*r2)*0.85; /* no contorno, onde a face quase some, o relevo não pode virar a normal */ gr *= min(1.0,0.8*ab_/(length(gr)+1e-12)); normal = normalize(ab_*normal-gr); }`;
-export const massa = (ef, perto) => mat({ color: C(1, 1, 1), vertexColors: true, roughness: 0.8, metalness: 0 }, { srf: 1, ef, perto: perto || 0, cabeca: `float gHe = 0.0; const float uBrasa = ${perto ? '1.2' : '1.8'};`, cor: COR, extra: RELEVO });
+/* teste (Ajustes): Fantasma refeito no Blender, com cor e relevo gravados em textura; a trama miúda continua nas contas */
+export const REFINO = { fantasma: false };
+const TEX = { cabeca: 'uniform sampler2D tC,tNo;', cor: 'diffuseColor.rgb = texture2D(tC,vDet).rgb; vec3 kB = diffuseColor.rgb;', fim: ' diffuseColor.rgb = mix(kB,diffuseColor.rgb,0.4)*1.3;', extra: '{ vec2 g_ = texture2D(tNo,vDet).rg; g_ = vec2(g_.x*2.0-1.0,1.0-g_.y*2.0); normal = normalize(tf(-vViewPosition,normal,vDet)*vec3(g_,sqrt(max(0.05,1.0-dot(g_,g_))))); } gHe *= 0.6;' };
+export const massa = (ef, perto, T) => mat({ color: C(1, 1, 1), vertexColors: true, roughness: 0.8, metalness: 0 }, { srf: 1, ef, perto: perto || 0, un: T ? { tC: { value: T.c }, tNo: { value: T.n } } : null, cabeca: (T ? TEX.cabeca : '') + `float gHe = 0.0; const float uBrasa = ${perto ? '1.2' : '1.8'};`, cor: T ? TEX.cor + COR + TEX.fim : COR, extra: T ? TEX.extra + RELEVO : RELEVO });
 const LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 function geo(j, a, z) {
   const v = j.nv; let o = z + j.o; const P = new Uint16Array(a, o, v * 4); o += v * 8; const N = new Int8Array(a, o, v * 4); o += v * 4; const K = new Uint8Array(a, o, v * 4); o += v * 4; const D = new Uint16Array(a, o, v * 2); o += v * 4; const g = new THREE.BufferGeometry(), A = (k, x, n, u) => g.setAttribute(k, new THREE.BufferAttribute(x, n, u));
@@ -33,11 +36,15 @@ function geo(j, a, z) {
   for (let i = 0; i < v; i++) { for (let k = 0; k < 3; k++) { p[i * 3 + k] = j.lo[k] + (P[i * 4 + k] / 65535) * (j.hi[k] - j.lo[k]); n[i * 3 + k] = N[i * 4 + k]; c[i * 3 + k] = LIN[K[i * 4 + k]] * 65535; } ao[i] = P[i * 4 + 3] >> 8; s[i] = N[i * 4 + 3]; for (let k = 0; k < 2; k++) d[i * 2 + k] = j.dl[k] + (D[i * 2 + k] / 65535) * (j.dh[k] - j.dl[k]); }
   A('position', p, 3); A('normal', n, 3, true); A('uv1', d, 2); A('aoV', ao, 1, true); A('srf', s, 1); A('color', c, 3, true); g.setIndex(new THREE.BufferAttribute(new (j.big ? Uint32Array : Uint16Array)(a, o, j.ni), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, j.osso ? 1 : 0, 0), 2.2); return g;
 }
-export async function trazerBoneco(id, cheio, soma) { const a = await ler((cheio ? 'b/' : 'm/b/') + id + '.bin', soma), [j, z] = abre(a), G = {}; for (const k in j.malhas) G[k] = geo(j.malhas[k], a, z); return { id, j, G, boneco: true }; }
+export async function trazerBoneco(id, cheio, soma) {
+  const arq = (cheio ? 'b/' : 'm/b/') + id + (REFINO[id] ? '_r' : ''), a = await ler(arq + '.bin', soma), [j, z] = abre(a), G = {}; for (const k in j.malhas) G[k] = geo(j.malhas[k], a, z); let T = null;
+  if (j.tex) { const [c, n] = await Promise.all(['c', 'n'].map(async (k) => { const t = new THREE.Texture(await imagem(`${arq}_${k}.webp`, { premultiplyAlpha: 'none' }, soma)); t.flipY = false; t.anisotropy = cheio ? 8 : 4; if (k === 'c') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; })); T = { c, n }; }
+  return { id, j, G, T, boneco: true };
+}
 /* cópia pronta para animar, com os nomes de osso do jogo; a arma encosta no centro do punho e aponta para onde o polegar aponta */
 export function boneco(K) {
   const j = K.j, def = j.ossos, pos = Object.fromEntries(def.map((b) => [b[0], b])), bones = {}, list = []; for (const [n, x, y, z] of def) { const b = new THREE.Bone(), q = pos[PAIH[n]]; b.name = n; b.position.set(x - (q ? q[1] : 0), y - (q ? q[2] : 0), z - (q ? q[3] : 0)); b.userData.rest = b.position.clone(); bones[n] = b; list.push(b); } for (const n in bones) if (PAIH[n]) bones[PAIH[n]].add(bones[n]);
-  const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), u = novoEf(), M = massa(u), sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(K.G.corpo, M), somb = mk(K.G.somb, sm); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; inner.scale.setScalar(j.escala); g.add(inner);
+  const g = new THREE.Group(), inner = new THREE.Group(); inner.add(bones.root); inner.updateMatrixWorld(true); const sk = new THREE.Skeleton(list), I = new THREE.Matrix4(), u = novoEf(), M = massa(u, 0, K.T), sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), mk = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(sk, I); o.frustumCulled = false; inner.add(o); return o; }, mesh = mk(K.G.corpo, M), somb = mk(K.G.somb, sm); mesh.receiveShadow = true; somb.castShadow = true; somb.renderOrder = 9; inner.scale.setScalar(j.escala); g.add(inner);
   const h = pos.haR, pega = new THREE.Group(), add = bones.haR.add.bind(bones.haR); pega.position.set(j.cabo[0] - h[1], j.cabo[1] - h[2], j.cabo[2] - h[3]); pega.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(...j.eixo)); add(pega); bones.haR.add = (o) => (o === pega ? add(o) : pega.add(o)); bones.haR.remove = (o) => pega.remove(o);
   return { g, inner, bones, u, scale: j.escala, kind: 'human', id: K.id, pose: {}, somb, boneco: true, arma: armaMat(u, false), free() { this.arma.dispose(); M.dispose(); sm.dispose(); sk.dispose(); } };
 }

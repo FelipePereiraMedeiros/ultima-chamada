@@ -86,6 +86,14 @@ Refazer: `cd fontes3d/bonecos && python3 quem.py [ids]` (5 s por boneco), depois
 Defeitos que voltam: pontos brancos na tela = normal zero em vértice sem face boa; pontos pretos no contorno = relevo maior que a face (limitar a 0,8 de `de`); emenda na frente do pescoço = fechar a casca em anel e subir até a cabeça; perna solta do tronco = `quadril()`; cabelo de trás furando o véu = encurtar ou afastar o véu.
 Movimento quadro a quadro (12 poses por segundo): opção em Ajustes, desligada, porque o pedido anterior foi movimento fluido.
 
+## Fantasma refeito no Blender (teste, 31/12, fontes3d/bonecos/blender)
+`exporta.py jogo` separa as peças, `refino_personagem.py` refina (fusão por voxel, materiais, pano), `assa_jogo.py` reduz a malha, grava cor e relevo em textura e religa os ossos. Entra por Ajustes ou `?refino`.
+1. O maior ganho é no celular: a máscara com relevo gravado não entorta, que era o defeito da malha simplificada. No corpo o ganho são ombro contínuo e dobras de pano.
+2. Assar peça por peça. Distância de raio curta (1,2 mm e 3,5 mm) em pano fino e franzido; com a distância comum saem riscos escuros.
+3. Capa sobre casaca: duas folhas abertas se prendem. Usar manequim fechado e invisível, que só a de fora enxerga.
+4. Custo, com ele encostado no jogador, por software: 8 a 14% no tempo do quadro; 1,5 MB no celular contra 0,7 MB.
+Decidir por um dos dois e apagar o outro.
+
 ## Escultura de rosto (fontes3d/gente/rostos.py)
 1. Ver em barro antes de assar (1 min). Alvos do MakeHuman entre 0,2 e 0,5 em mandíbula, nariz e cabeça; só o olho aguenta mais (Sereia 2,1; Noiva 1,4). `chin-width`, `head-square` e `nose-depth` masculinizam: até 0,2. Assimetria `asym/*` 0,25 a 0,45.
 2. Olho maior: `olhos(raio=)` (.0149 Sereia, .0142 Noiva, .0137 Medusa, .0136 Morgana), centro no lugar, senão o sombreador não acha o par.
