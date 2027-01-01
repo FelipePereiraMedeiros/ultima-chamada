@@ -53,7 +53,7 @@ def ato1():
     L=ponto('rosto',(.02,1.47,Z-.42),0,(1.,.62,.28),.16)
     for f,v in ((1,0),(112,0),(126,9),(140,17),(150,11),(178,7),(240,6)): L.data.energy=v; L.data.keyframe_insert('energy',frame=f)
     for f,v in ((1,11),(112,11),(126,0),(127,0)): ch.luz.data.energy=v; ch.luz.data.keyframe_insert('energy',frame=f)
-    mk=d.part['rosto:mascara']; [(mk.__setitem__('calor',v),mk.keyframe_insert('["calor"]',frame=f)) for f,v in ((1,0.),(112,0.),(128,1.4),(141,2.4))]; m['calor']=2.0; m.keyframe_insert('["calor"]',frame=TR); m['calor']=0.; m.keyframe_insert('["calor"]',frame=170)
+    mk=d.part['rosto:mascara']; [(mk.__setitem__('calor',v),mk.keyframe_insert('["calor"]',frame=f)) for f,v in ((1,0.),(112,0.),(128,2.5),(141,5.))]; m['calor']=5.0; m.keyframe_insert('["calor"]',frame=TR); m['calor']=0.; m.keyframe_insert('["calor"]',frame=170)
     some(esp,1,108)
     # a mascara fica
     m2=m.copy(); m2.animation_data_clear(); bpy.context.scene.collection.objects.link(m2); m2.parent=None; m2['calor']=0.; m2.location=J(.20,1.06,-1.50); m2.rotation_quaternion=Q((0,0,1),.30)@Q((1,0,0),-.42); some([m2],241,FIM); d.poe(0,Z,pi,f=240); d.poe(0,-60,0,f=241)

@@ -11,7 +11,8 @@ export function tocaCena(k, texto, volume, fim) {
   el.firstChild.append(v); el.children[1].textContent = texto; document.body.append(el); let falou = false, t = 0, andou = -1; v.volume = Math.min(1, volume); v.muted = volume <= 0;
   const sai = () => { if (viva !== el) return; viva = null; clearInterval(t); audio.cala(); audio.silencio(false); v.pause(); el.classList.add('sai'); setTimeout(() => { el.remove(); v.removeAttribute('src'); v.load(); }, 700); fim(); };
   viva = el; audio.cala(); audio.silencio(true); requestAnimationFrame(() => el.classList.add('on'));
-  v.ontimeupdate = () => { if (!falou && v.currentTime >= CENAS[k].voz) { falou = true; audio.fala(k, 'vitoria', 0, true); } }; v.onended = v.onerror = sai; el.querySelector('button').onclick = sai;
+  /* o texto do desejo só aparece no último ato, para não contar o final antes */
+  v.ontimeupdate = () => { if (v.currentTime > v.duration * 0.66) el.classList.add('texto'); if (!falou && v.currentTime >= CENAS[k].voz) { falou = true; audio.fala(k, 'vitoria', 0, true); } }; v.onended = v.onerror = sai; el.querySelector('button').onclick = sai;
   /* sem rede a cena não prende ninguém: 12 s parada e ela sai */
   t = setInterval(() => { if (document.hidden) { andou = -1; return; } if (v.currentTime === andou) sai(); andou = v.currentTime; }, 12000);
   document.addEventListener('visibilitychange', function h() { if (viva !== el) return document.removeEventListener('visibilitychange', h); document.hidden ? v.pause() : v.play().catch(() => {}); });

@@ -61,7 +61,7 @@ def boneco_mat(ator,i):
     if cob: E['Coat Weight'].default_value=cob; E['Coat Roughness'].default_value=.08 if i!=0 else .45
     if alt: n.liga(n('ShaderNodeBump',Strength=.9,Distance=1.,Height=alt),E['Normal'])
     if i==13: n.liga(K,E['Emission Color']); E['Emission Strength'].default_value=6.
-    else: n.liga(n.mist(.5,K,(1.,.30,.04,1)),E['Emission Color']); n.liga(n.conta('ADD',n.conta('MULTIPLY',ca,.35),n.conta('MULTIPLY',n.conta('MULTIPLY',onda,ca),.55)),E['Emission Strength'])
+    else: n.liga(n.mist(.5,K,(1.,.30,.04,1)),E['Emission Color']); n.liga(n.conta('ADD',n.conta('MULTIPLY',ca,.06),n.conta('MULTIPLY',n.conta('MULTIPLY',onda,ca),.75)),E['Emission Strength'])
     fecha(n,b.outputs[0]); return m
 # ---------------------------------------------------------------- atores
 class Ator:
@@ -92,7 +92,7 @@ class Ator:
         for t,o in s.part.items():
             if t.startswith(pre):
                 h=t!=pre+q; o.hide_render=h; o.hide_viewport=h
-                if f is not None: o.keyframe_insert('hide_render',frame=f); [setattr(k,'interpolation','CONSTANT') for k in curvas(o) for k in k.keyframe_points]
+                if f is not None: o.keyframe_insert('hide_render',frame=f); [setattr(k,'interpolation','CONSTANT') for c in curvas(o) if 'hide' in c.data_path for k in c.keyframe_points]
     def rosto(s,q,f=1): s.troca('rosto:',q,f)
     def palp(s,q,f=1):
         s.troca('palp:',q,f); a={'aberta':0,'meia':.45,'fechada':.95}.get(q,0)

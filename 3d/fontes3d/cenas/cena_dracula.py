@@ -38,16 +38,16 @@ def ato1():
     conde(108,1.285,.27,.7); conde(126,1.27,.30,.7); conde(150,1.23,.38,.8); conde(172,1.17,.46,.8); conde(188,1.15,.48,.8); conde(204,1.19,.46,.8); conde(216,1.24,.40,.8,-.10)
     fc=e.onde('head')+J(-.22,.10,0)
     for f in range(232,344,16): conde(f,1.16,.36+rs(f,.01),.8,-.22,fc)
-    for f,h,k,w_ in ((1,1.335,.62,16),(96,1.335,.62,16),(108,1.325,.62,16),(126,1.31,.62,16),(150,1.27,.60,16),(172,1.20,.54,15),(188,1.13,.44,13),(200,1.06,.24,10),(210,.99,.05,5),(214,.97,.04,0)): ch.em((px,h+.006*math.sin(f),.045),f,k,w_)
+    for f,h,k,w_ in ((1,1.335,.62,16),(96,1.335,.62,16),(108,1.325,.62,16),(126,1.31,.62,16),(150,1.27,.60,16),(172,1.20,.54,15),(188,1.13,.44,9),(200,1.06,.24,4),(210,.99,.05,2),(214,.97,.04,0)): ch.em((px,h+.006*math.sin(f),.045),f,k,w_)
     for i in range(1,9): 
         for c in curvas(ch.e): pass
     some([m_ for m_ in bpy.data.objects if m_.parent==ch.e and m_.type=='MESH'],1,213)
     tr=ponto('dentro',(px,1.12,.05),0,(1.,.45,.12),.10)
     for f,v in ((1,0),(196,0),(212,5),(240,4),(300,2),(340,0)): tr.data.energy=v; tr.data.keyframe_insert('energy',frame=f)
-    for f,v,c in ((1,0,0),(200,0,0),(202,.02,1.),(262,.48,1.),(292,1.0,.6),(312,1.15,0.)): e.valor('vida',v,f); e.valor('calor',c,f)
+    for f,v,c in ((1,0,0),(198,0,0),(208,.02,1.),(262,.48,1.),(292,1.0,.6),(312,1.15,0.)): e.valor('vida',v,f); e.valor('calor',c,f)
     faiscas((px,1.05,.03),196,350,46,3,.8,.5)
     # desperta
-    e.palp('fechada',2); e.palp('meia',282); e.palp('fechada',287); e.palp('meia',296); e.palp('aberta',303); e.pisca(326); e.rosto('terno',322)
+    e.palp('fechada',2); e.palp('meia',282); e.palp('fechada',287); e.palp('meia',296); e.palp('aberta',303); e.pisca(326); e.rosto('terno',307)
     for f,x,y in ((296,.0,-.1),(303,-.12,-.30),(330,-.10,-.42)): e.gira('oj0',(x,y,0),f); e.gira('oj1',(x,y,0),f)
     for f,a,b in ((296,.10,0),(318,.02,-.16),(344,0,-.20)): e.gira('head',(a,b,0),f); e.gira('nk',(a,b*.5,0),f)
     # senta; os dois se olham
