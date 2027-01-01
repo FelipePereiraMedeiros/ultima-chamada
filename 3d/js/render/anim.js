@@ -27,6 +27,16 @@ function juntas(ch, pose) {
   for (const n of ['faR', 'faL']) if (B[n] && ch.kind === 'human' && pose[n][0] > 0.04) B[n].rotation.x = 0.04; /* cotovelo não dobra para trás */
 }
 
+/* cobras da Medusa: cada uma no seu ritmo, a ponta atrás e mais larga que a raiz; o giro da cabeça as deixa para trás e o golpe as atira para a frente */
+function cobras(ch, st, h) {
+  const B = ch.bones, hv = ch.vel.head || [0, 0, 0], morta = st.dead != null, c = ch.cob || (ch.cob = { t: ch.g.id * 1.7, x: 0, y: 0, vx: 0, vy: 0, b: [] }), sw = st.swing ? S(Math.PI * clamp(st.swing.p, 0, 1)) : 0;
+  if (!c.b.length) for (let i = 0; B[`v${i}a`]; i++) c.b.push([B[`v${i}a`], B[`v${i}b`], 1.05 + ((i * 0.37) % 1) * 0.95, i * 2.4]);
+  c.t += h * (morta ? 0.35 : 1 + sw * 1.1 + Math.min(0.6, Math.abs(ch.turn) * 0.12));
+  if (st.corta) c.x = c.y = c.vx = c.vy = 0; else { const ax = clamp(-hv[0] * 0.05 + sw * 0.16, -0.24, 0.24), ay = clamp(-(ch.turn + hv[1]) * 0.05, -0.24, 0.24); c.vx += ((ax - c.x) * 70 - c.vx * 8) * h; c.vy += ((ay - c.y) * 70 - c.vy * 8) * h; c.x += c.vx * h; c.y += c.vy * h; }
+  const g = morta ? 0.5 : 1;
+  for (const [a, b, w, f] of c.b) { const t = c.t * w + f; a.rotation.set(S(t) * 0.1 * g + c.x * 0.4, S(t * 0.7 + f) * 0.08 * g + c.y * 0.4, C(t * 0.83) * 0.1 * g); b.rotation.set((S(t - 1.1) * 0.27 + S(t * 2.3) * 0.07) * g + c.x, S(t * 0.7 + f - 1) * 0.2 * g + c.y, (C(t * 0.83 - 1.1) * 0.27 + S(t * 1.9 + f) * 0.06) * g); }
+}
+
 /* empurrão: ang é a direção do golpe no mundo, f a força (0 a 1) */
 export function kick(ch, ang, f) { const r = ang - ch.g.rotation.y, z = C(r) * f, x = S(r) * f, V = ch.vel || (ch.vel = {}), add = (b, a, k, w) => { const v = V[b] || (V[b] = [0, 0, 0]); v[0] += a; v[1] += k; v[2] += w; }; add('chest', z * 9, x * 5, -x * 7); add('head', z * 14, x * 6, -x * 9); add('hips', -z * 3, 0, -x * 2); add('uaL', -z * 5, 0, 5 * f); add('uaR', -z * 3, 0, -3 * f); ch.push = [(ch.push?.[0] || 0) + x * 0.22, (ch.push?.[1] || 0) + z * 0.22]; }
 
@@ -134,7 +144,7 @@ export function animate(ch, dt, st) {
   if (st.corta) { const V = ch.vel || (ch.vel = {}); for (const n in ch.bones) { const T = P[n] || [0, 0, 0]; ch.pose[n] = [T[0], T[1], T[2]]; V[n] = [0, 0, 0]; } ch.k = k; ch.rootY = ch.yv = 0; }
   const pose = ch.pose, vel = ch.vel || (ch.vel = {}), h = Math.min(dt, 0.05), a = 1 - Math.exp(-k * dt);
   for (const n in ch.bones) { const b = ch.bones[n], T = P[n], [q, z] = SPR[n] || SD, w = k * q * 1.25, c = pose[n] || (pose[n] = [0, 0, 0]), v = vel[n] || (vel[n] = [0, 0, 0]), den = 1 / (1 + 2 * z * w * h + w * w * h * h); for (let i = 0; i < 3; i++) { v[i] = (v[i] + w * w * h * ((T ? T[i] : 0) - c[i])) * den; c[i] += v[i] * h; } b.rotation.set(c[0], c[1], c[2]); }
-  juntas(ch, pose);
+  juntas(ch, pose); if (ch.bones.v0a) cobras(ch, st, h);
   /* pé no chão: a altura do quadril sai do ângulo real das duas pernas; a mais esticada é a que apoia.
      Parado, o corpo também desliza sobre os pés: quando o quadril vai para o lado, os pés ficam onde estavam */
   let ox = 0, oz = 0; const an = st.dead == null ? (ch.anc = lerp(ch.anc || 0, gz && pisa != null ? wi : 0, 1 - Math.exp(-dt * 12))) : 0;
