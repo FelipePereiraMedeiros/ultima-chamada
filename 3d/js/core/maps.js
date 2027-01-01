@@ -1,5 +1,5 @@
-/* As 16 regiões da ilha. Cada uma é um labirinto de 9 x 9 casas, sempre o mesmo: quem joga aprende o lugar.
-   O que muda a cada partida é o que está guardado, quem está lá e a ordem da névoa.
+/* As 16 regiões da ilha. Cada uma é um labirinto de 9 x 9 casas. Salas e marcos são sempre os mesmos, para o lugar
+   ser reconhecido; corredores e recipientes são sorteados a cada partida, pela semente dela.
    Direções: 0 norte (-z), 1 leste (+x), 2 sul (+z), 3 oeste (-x). */
 import { rngOf, shuffled } from './util.js';
 
@@ -36,29 +36,46 @@ for (const p of PLAN) { p.rooms = p.rooms.map(([x, y, w, h]) => [aperta(x), aper
 
 /* recipientes de cada região */
 const CT = [['caixote','barril','bau'],['barril','caixote','bau'],['saco','caixote','bau'],['bau','caixote','barril'],['caixote','barril','bau'],['saco','toco','bau'],['saco','bau','urna'],['caixote','barril','bau'],['saco','toco','bau'],['urna','bau','urna'],['caixote','urna','bau'],['saco','urna','bau'],['urna','tumba','bau'],['bau','caixote','urna'],['urna','tumba','bau'],['toco','bau','urna']];
-const cache = [];
-export function regionMap(r) {
-  if (cache[r]) return cache[r];
-  const o = { rs: 7001 + r * 97 }, R = rngOf(o), n = GS * GS, E = new Uint8Array(n).fill(1), S = new Uint8Array(n).fill(1), solid = new Uint8Array(n), room = new Uint8Array(n), plan = PLAN[r];
+let semente = 0, cache = [];
+/* troca os corredores da ilha inteira: uma semente por partida, guardada com ela */
+export const usaMapas = (n) => { if (n !== semente) { semente = n; cache = []; } };
+export const mapas = () => semente;
+const GATES = new Set(GATE.map(([x, y]) => at(x, y)));
+/* Um sorteio. O que ele garante por construção, sem depender de sorte:
+     1. nenhuma casa isolada: a busca em profundidade (o "recursive backtracker") passa por todas as casas livres, e só por elas;
+     2. nenhuma saída fechada: a parede de uma passagem nunca existe, e a casa dela está entre as que a busca visita;
+     3. nenhum gargalo entre saídas: se uma casa só, ocupada, separasse duas passagens, abre-se outro caminho. */
+function sorteia(r, sem) {
+  const R = rngOf({ rs: sem | 0 }), n = GS * GS, E = new Uint8Array(n).fill(1), S = new Uint8Array(n).fill(1), solid = new Uint8Array(n), room = new Uint8Array(n), plan = PLAN[r], DIRS = [0, 1, 2, 3];
   const set = (x, y, d, v) => { if (d === 1) E[at(x, y)] = v; else if (d === 2) S[at(x, y)] = v; else if (d === 0 && y > 0) S[at(x, y - 1)] = v; else if (d === 3 && x > 0) E[at(x - 1, y)] = v; };
   const wall = (x, y, d) => { const nx = x + DX[d], ny = y + DY[d]; if (!inside(nx, ny)) return 1; return d === 1 ? E[at(x, y)] : d === 2 ? S[at(x, y)] : d === 0 ? S[at(x, y - 1)] : E[at(x - 1, y)]; };
-  /* labirinto por busca em profundidade */
-  const seen = new Uint8Array(n), st = [[MID, MID]]; seen[at(MID, MID)] = 1;
-  while (st.length) { const [x, y] = st[st.length - 1], q = shuffled([0, 1, 2, 3], R).find((d) => inside(x + DX[d], y + DY[d]) && !seen[at(x + DX[d], y + DY[d])]); if (q == null) { st.pop(); continue; } set(x, y, q, 0); seen[at(x + DX[q], y + DY[q])] = 1; st.push([x + DX[q], y + DY[q]]); }
+  const livre = (x, y, d) => inside(x + DX[d], y + DY[d]) && !solid[at(x + DX[d], y + DY[d])];
+  /* marcos primeiro: o labirinto nasce em volta deles */
+  const marks = plan.marks.map(([k, x, y, w, h, rot, s]) => { const cs = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cs.push(at(x + i, y + j)); cs.forEach((c) => (solid[c] = 1)); return { k, x: (x + (w - 1) / 2) * CELL, z: (y + (h - 1) / 2) * CELL, rot, s, cells: cs }; });
+  const cells = []; for (let c = 0; c < n; c++) if (!solid[c]) cells.push(c);
+  const ini = cells[Math.floor(R() * cells.length)], seen = new Uint8Array(n), st = [[ini % GS, (ini / GS) | 0]]; seen[ini] = 1;
+  while (st.length) { const [x, y] = st[st.length - 1], q = shuffled(DIRS, R).find((d) => livre(x, y, d) && !seen[at(x + DX[d], y + DY[d])]); if (q == null) { st.pop(); continue; } set(x, y, q, 0); seen[at(x + DX[q], y + DY[q])] = 1; st.push([x + DX[q], y + DY[q]]); }
   for (const [x0, y0, w, h] of plan.rooms) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { room[at(x, y)] = 1; if (x < x0 + w - 1) set(x, y, 1, 0); if (y < y0 + h - 1) set(x, y, 2, 0); }
-  const deg = (x, y) => [0, 1, 2, 3].filter((d) => !wall(x, y, d)).length;
+  const deg = (x, y) => DIRS.filter((d) => !wall(x, y, d)).length, xy = (c) => [c % GS, (c / GS) | 0];
   /* becos: metade ganha uma segunda saída, para haver rotas de fuga */
-  for (let y = 0; y < GS; y++) for (let x = 0; x < GS; x++) if (deg(x, y) === 1 && R() < 0.55) { const c = shuffled([0, 1, 2, 3], R).find((d) => wall(x, y, d) && inside(x + DX[d], y + DY[d])); if (c != null) set(x, y, c, 0); }
-  for (let y = 0; y < GS - 1; y++) for (let x = 0; x < GS - 1; x++) if (R() < 0.07) set(x, y, R() < 0.5 ? 1 : 2, 0);
-  const gates = [0, 1, 2, 3].map((d) => beside(r, d));
-  const reach = () => { const v = new Uint8Array(n), q = [at(MID, MID)]; if (solid[q[0]]) { const f = [0, 1, 2, 3].map((d) => at(MID + DX[d], MID + DY[d])).find((c) => !solid[c]); q[0] = f; } v[q[0]] = 1; let k = 1; for (let i = 0; i < q.length; i++) { const x = q[i] % GS, y = (q[i] / GS) | 0; for (let d = 0; d < 4; d++) { if (wall(x, y, d)) continue; const c = at(x + DX[d], y + DY[d]); if (!v[c] && !solid[c]) { v[c] = 1; k++; q.push(c); } } } return k; };
-  /* marcos: só ficam se ninguém perder a passagem */
-  const marks = []; let ns = 0;
-  for (const [k, x, y, w, h, rot, s] of plan.marks) { const cs = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cs.push(at(x + i, y + j)); cs.forEach((c) => (solid[c] = 1)); ns += cs.length; if (reach() < n - ns) { cs.forEach((c) => (solid[c] = 0)); ns -= cs.length; continue; } marks.push({ k, x: (x + (w - 1) / 2) * CELL, z: (y + (h - 1) / 2) * CELL, rot, s, cells: cs }); }
-  /* recipientes: becos primeiro, depois cantos de sala */
-  const cells = []; for (let c = 0; c < n; c++) if (!solid[c]) cells.push(c); const gc = new Set(GATE.map(([x, y]) => at(x, y))), D = (c) => deg(c % GS, (c / GS) | 0);
-  const order = [...shuffled(cells.filter((c) => D(c) === 1 && !gc.has(c)), R), ...shuffled(cells.filter((c) => D(c) === 2 && !gc.has(c)), R)], boxes = []; for (const c of order) { if (boxes.length >= 9) break; const x = c % GS, y = (c / GS) | 0; if (boxes.some((b) => Math.abs((b.c % GS) - x) + Math.abs(((b.c / GS) | 0) - y) < 3)) continue; const ws = [0, 1, 2, 3].filter((d) => wall(x, y, d)); if (!ws.length) continue; const back = ws.find((d) => !wall(x, y, (d + 2) % 4)) ?? ws[0]; boxes.push({ c, d: back, k: CT[r][boxes.length % 3] }); }
-  return (cache[r] = { r, E, S, solid, room, wall, gates, marks, boxes, cells, deg });
+  for (const c of cells) { const [x, y] = xy(c); if (deg(x, y) === 1 && R() < 0.55) { const d = shuffled(DIRS, R).find((q) => wall(x, y, q) && livre(x, y, q)); if (d != null) set(x, y, d, 0); } }
+  for (const c of cells) if (R() < 0.07) { const [x, y] = xy(c), d = R() < 0.5 ? 1 : 2; if (livre(x, y, d)) set(x, y, d, 0); }
+  const gates = DIRS.map((d) => beside(r, d)), portas = DIRS.filter((d) => gates[d] >= 0).map((d) => at(...GATE[d]));
+  /* a que pedaço pertence cada casa, com a casa 'fora' ocupada */
+  const pedacos = (fora) => { const P = new Int8Array(n).fill(-1); let k = 0; for (const c0 of cells) { if (P[c0] >= 0 || c0 === fora) continue; const q = [c0]; P[c0] = k; while (q.length) { const [x, y] = xy(q.pop()); for (const d of DIRS) { if (wall(x, y, d)) continue; const e = at(x + DX[d], y + DY[d]); if (e !== fora && !solid[e] && P[e] < 0) { P[e] = k; q.push(e); } } } k++; } return P; };
+  const separa = (c) => { const P = pedacos(c), q = portas.filter((p) => p !== c).map((p) => P[p]); return q.some((v) => v !== q[0]) ? P : null; };
+  for (const c of cells) for (let P; (P = separa(c)); ) { const abre = []; for (const a of cells) { const [x, y] = xy(a); for (const d of [1, 2]) if (a !== c && wall(x, y, d) && livre(x, y, d)) { const e = at(x + DX[d], y + DY[d]); if (e !== c && P[a] !== P[e]) abre.push([x, y, d]); } } if (!abre.length) break; set(...abre[Math.floor(R() * abre.length)], 0); }
+  /* recipientes: becos primeiro, depois cantos e corredores, sempre de costas para uma parede e nunca numa passagem */
+  const D = (c) => deg(...xy(c)), boxes = []; for (const c of [1, 2, 3].flatMap((k) => shuffled(cells.filter((q) => D(q) === k && !GATES.has(q)), R))) { if (boxes.length >= 9) break; const [x, y] = xy(c); if (boxes.some((b) => Math.abs((b.c % GS) - x) + Math.abs(((b.c / GS) | 0) - y) < 3)) continue; const ws = DIRS.filter((d) => wall(x, y, d)), back = ws.find((d) => !wall(x, y, (d + 2) % 4)) ?? ws[0]; boxes.push({ c, d: back, k: CT[r][boxes.length % 3] }); }
+  return { r, E, S, solid, room, wall, gates, marks, boxes, cells, deg, separa, portas };
+}
+/* confere o que foi sorteado; devolve a lista de defeitos (vazia = serve) */
+export function defeitos(m) {
+  const q = [], D = m.portas.map((p) => flood(m, p % GS, (p / GS) | 0)); if (m.cells.some((c) => D[0][c] < 0)) q.push('casa isolada'); if (m.portas.some((p) => m.solid[p])) q.push('saída tapada'); if (m.cells.some((c) => m.separa(c))) q.push('gargalo entre saídas');
+  if (m.boxes.length < 9) q.push('faltam recipientes'); if (D.some((d) => m.portas.some((p) => d[p] > 18))) q.push('saídas longe demais'); const b = m.cells.filter((c) => m.deg(c % GS, (c / GS) | 0) === 1).length; if (b > 7) q.push('becos demais'); return q;
+}
+export function regionMap(r) {
+  if (cache[r]) return cache[r]; let m; for (let t = 0; t < 80; t++) { m = sorteia(r, 7001 + r * 97 + Math.imul(semente, 48271) + t * 1000003); m.tentativas = t + 1; if (!defeitos(m).length) break; } return (cache[r] = m);
 }
 /* pode ir da casa (x,y) na direção d? devolve casa, 'porta' ou null */
 export const pass = (m, x, y, d) => { if (GATE[d][0] === x && GATE[d][1] === y && m.gates[d] >= 0) return 'porta'; if (m.wall(x, y, d)) return null; const nx = x + DX[d], ny = y + DY[d]; return m.solid[at(nx, ny)] ? null : [nx, ny]; };

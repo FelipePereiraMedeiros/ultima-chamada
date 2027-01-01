@@ -54,6 +54,15 @@ export class Hall {
       }
     } finally { alvo.dispose(); }
   }
+  descarta(k, h) {
+    this.cache.delete(k); this.scene.remove(h.g); if (this.fj && this.fj.h === h) { this.fj.it.return(); this.fj = null; }
+    if (h.foto) { if (h.foto.env !== this.scene.environment) h.foto.env.dispose(); else this.luzVelha = h.foto.env; } h.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+  }
+  /* outra partida, outros corredores: o que estava montado não serve mais. A luz em uso só é solta na troca seguinte */
+  esquece() {
+    if (this.job) { this.job.it.return(); this.job = null; } if (this.fj) { this.fj.it.return(); this.fj = null; } if (this.luzVelha && this.luzVelha !== this.scene.environment) { this.luzVelha.dispose(); this.luzVelha = null; }
+    for (const [k, h] of [...this.cache]) this.descarta(k, h); this.cur = null; this.reg = -1; this.lit = null; this.vis = new Set();
+  }
   *make(r) {
     const m = regionMap(r), T = THEME[r], Q = this.Q, R = rngOf({ rs: 311 + r * 53 }), g = new THREE.Group(), out = { g, mods: [], walls: [], fires: [], lights: [], parts: [], T }, opt = { mat: matOf, musgo: T.musgo }, span = GS * CELL, x0 = -HALF;
     /* paredes: quais existem e em que casas encostam */
@@ -95,7 +104,7 @@ export class Hall {
     const tk = []; { const cand = []; for (const c of m.cells) for (let d = 0; d < 4; d++) { const x = c % GS, y = (c / GS) | 0; if (m.wall(x, y, d) && !isGate(x, y, d) && bset.get(c) !== d) cand.push([c, d]); } for (const [c, d] of cand.sort(() => R() - 0.5)) { const x = c % GS, y = (c / GS) | 0; if (tk.some((t) => Math.abs(t.x - x) + Math.abs(t.y - y) < 3)) continue; tk.push({ x, y, d }); if (tk.length >= 17) break; } }
     { const k = new EnvKit(opt); k.add(cyl(0.045, 0.03, 0.62, 7), 0x533a28, { p: [0, 0, 0.12], r: [0.42, 0, 0], ao: 0 }); k.add(cyl(0.13, 0.07, 0.22, 8), 0x4a505c, { p: [0, 0.33, 0.26], ao: 0 }); k.add(box(0.12, 0.34, 0.06, 0.02), 0x4a505c, { p: [0, -0.12, 0], ao: 0 }); const im = new THREE.InstancedMesh(k.build(), envMat, Math.max(1, tk.length)), off = [7, 15, 5, 8].includes(r) ? 0.62 : [2, 6].includes(r) ? 0.46 : 0.36; tk.forEach((t, i) => { const X = t.x * CELL + DX[t.d] * (HALF - off), Z = t.y * CELL + DY[t.d] * (HALF - off); im.setMatrixAt(i, new M4().compose(new V3(X, 1.95, Z), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-DX[t.d], -DY[t.d])), new V3(1, 1, 1))); const fx = X - DX[t.d] * 0.26, fz = Z - DY[t.d] * 0.26, c = at(t.x, t.y); out.fires.push({ x: fx, y: 2.36, z: fz, s: 0.44, color: T.fire }); out.lights.push({ x: fx, y: 2.5, z: fz, color: T.fire, power: 1, dist: 8.5, c }); }); im.frustumCulled = false; g.add(im); }
     g.visible = false; this.scene.add(g); this.cache.set(r, out);
-    while (this.cache.size > (this.Q.keep || 6)) { const [k, h] = [...this.cache.entries()].find(([q]) => q !== this.reg && q !== r) || []; if (k == null) break; this.cache.delete(k); this.scene.remove(h.g); if (this.fj && this.fj.h === h) { this.fj.it.return(); this.fj = null; } if (h.foto && h.foto.env !== this.scene.environment) h.foto.env.dispose(); h.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+    while (this.cache.size > (this.Q.keep || 6)) { const [k, h] = [...this.cache.entries()].find(([q]) => q !== this.reg && q !== r) || []; if (k == null) break; this.descarta(k, h); }
     return out;
   }
   enter(r) { this.lit = null; const h = this.build(r); if (this.cur) this.cur.g.visible = false; this.cur = h; this.reg = r; h.g.visible = true; h.last = null; const T = h.T; this.setFires(h.fires); this.scene.fog.near = 4; this.scene.fog.far = T.fog[1]; this.sky.visible = !T.roof; this.torch.color.setHex(T.fire).lerp(new THREE.Color(0xffc890), 0.8); this.shade(this.night, true); this.acende(h, T, r); }

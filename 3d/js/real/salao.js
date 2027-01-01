@@ -35,7 +35,7 @@ export class Salao {
   }
   preenche(o, casa) { let i = 0, j = 0, k = 0; for (const e of o.list) { if (!e.cells.some((c) => this.lit.has(c))) continue; const d = Math.min(...e.cells.map((c) => Math.hypot((c % GS) - casa[0], ((c / GS) | 0) - casa[1]))); if (d < LONGE) o.a.setMatrixAt(i++, e.m); else o.b.setMatrixAt(j++, e.m); if (o.s && d < 4.2) o.s.setMatrixAt(k++, e.m); } o.a.count = i; o.b.count = j; o.a.instanceMatrix.needsUpdate = o.b.instanceMatrix.needsUpdate = true; if (o.s) { o.s.count = k; o.s.instanceMatrix.needsUpdate = true; } }
   monta(r) {
-    if (this.reg === r) return; this.reg = r; const m = regionMap(r), R = rngOf({ rs: 1311 + r * 53 }), L = { parede: [], janela: [], pilar: [], coluna: [], viga: [], teto: [], arandela: [], quadro: [], tapete: [], franja: [], portal: [], poltronas: [], lustre: [], caixote0: [], urna0: [] };
+    if (this.reg === r) return; this.reg = r; const antes = new Set(this.g.children), m = regionMap(r), R = rngOf({ rs: 1311 + r * 53 }), L = { parede: [], janela: [], pilar: [], coluna: [], viga: [], teto: [], arandela: [], quadro: [], tapete: [], franja: [], portal: [], poltronas: [], lustre: [], caixote0: [], urna0: [] };
     const gate = (x, y, d) => GATE[d][0] === x && GATE[d][1] === y && m.gates[d] >= 0, bset = new Map(m.boxes.map((b) => [b.c, b.d])), ocup = new Set(), dentro = (x, y) => x >= 0 && y >= 0 && x < GS && y < GS;
     /* encosta um módulo na parede do lado d da casa: frente para dentro, x correndo por 4 m */
     const face = (x, y, d, rec = ESP) => { const nx = -DX[d], nz = -DY[d], ry = Math.atan2(nx, nz), px = x * CELL + DX[d] * (HALF - rec) - Math.cos(ry) * 2, pz = y * CELL + DY[d] * (HALF - rec) + Math.sin(ry) * 2; return [px, pz, ry]; }, noMeio = (x, y, d, alt, u = 0, rec = ESP) => { const [px, pz, ry] = face(x, y, d, rec); return [px + Math.cos(ry) * (2 + u), alt, pz - Math.sin(ry) * (2 + u), ry]; };
@@ -60,7 +60,12 @@ export class Salao {
     /* piso único de mármore */
     const lado = GS * CELL, n = 22, pl = new THREE.PlaneGeometry(lado, lado, n, n).rotateX(-PI / 2), p = pl.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { u[i * 2] = p.getX(i) + 0.4; u[i * 2 + 1] = p.getZ(i) + 0.4; } pl.setAttribute('uv', new THREE.BufferAttribute(u, 2)); pl.setAttribute('uv1', new THREE.BufferAttribute(u, 2)); pl.setAttribute('aoV', new THREE.BufferAttribute(new Float32Array(p.count).fill(1), 1)); const ch = new THREE.Mesh(pl, this.A.M.marmore); ch.position.set((GS - 1) * 2, 0, (GS - 1) * 2); ch.receiveShadow = true; ch.renderOrder = 0.5; this.g.add(ch);
     for (let d = 0; d < 4; d++) { if (m.gates[d] < 0) continue; const [gx, gy] = GATE[d], T2 = THEME[m.gates[d]], c = new THREE.Color(T2.fog[0]).lerp(new THREE.Color(T2.fire), 0.18), v = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.1), new THREE.ShaderMaterial({ side: 2, uniforms: { uT: T0, tRu: { value: RU }, c: { value: c } }, ...VEU })); v.position.set(gx * CELL + DX[d] * (HALF + 0.24), 1.55, gy * CELL + DY[d] * (HALF + 0.24)); v.rotation.y = d % 2 ? PI / 2 : 0; this.g.add(v); }
-    this.fogos();
+    this.fogos(); this.feito = this.g.children.filter((o) => !antes.has(o));
+  }
+  /* outra partida, outros corredores: sai o que foi montado, ficam os modelos e a luz fotografada */
+  esquece() {
+    if (this.reg < 0) return; const meus = new Set(Object.values(this.A.G).flatMap((q) => [q.cheia, q.leve, q.somb])); for (const o of this.feito) { this.g.remove(o); if (o.isInstancedMesh) o.dispose(); if (o.geometry && o.geometry !== plano && !meus.has(o.geometry) && !o.isSprite) o.geometry.dispose(); }
+    this.mods = this.mods.filter((q) => q.solto); this.somb = this.mods.map((q) => q.s).filter(Boolean); this.velas = []; this.reg = -1; this.lit = this.last = null; this.vis = new Set();
   }
   /* todas as chamas das velas num desenho só, com o brilho em volta */
   fogos() {
@@ -75,7 +80,7 @@ export class Salao {
   *preparo(r, cam) {
     this.monta(r); yield;
     const S = this.scene, m = regionMap(r), c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL;
-    const veste = () => { const fog = S.fog, bg = S.background, vc = VC.value.clone(); this.last = null; this.look([c]); this.g.visible = true; S.fog = this.fog; S.background = this.fundo; VC.value.set(7.5, 3.75, 1.5); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 46; VP.value.forEach((v) => v.set(0, -1e4, 0)); this.sombra(true); return () => { this.sombra(false); this.g.visible = false; S.fog = fog; S.background = bg; VC.value.copy(vc); }; };
+    const veste = () => { this.monta(r); const fog = S.fog, bg = S.background, vc = VC.value.clone(); this.last = null; this.look([c]); this.g.visible = true; S.fog = this.fog; S.background = this.fundo; VC.value.set(7.5, 3.75, 1.5); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 46; VP.value.forEach((v) => v.set(0, -1e4, 0)); this.sombra(true); return () => { this.sombra(false); this.g.visible = false; S.fog = fog; S.background = bg; VC.value.copy(vc); }; };
     /* fora da cena por um instante, para só contarem as luzes dele */
     const compila = (luz) => { const volta = veste(), viz = S.children.filter((o) => o !== this.g && o.visible), env = S.environment, a = this.r.getRenderTarget(); viz.forEach((o) => (o.visible = false)); S.environment = luz; S.remove(this.g); this.r.setRenderTarget(alvo); const p = this.r.compileAsync(this.g, cam, S).catch(() => {}); this.r.setRenderTarget(a); S.add(this.g); S.environment = env; viz.forEach((o) => (o.visible = true)); volta(); return p; };
     const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); yield compila(null); if (S.environment) yield compila(S.environment); alvo.dispose(); const it = aosPoucos(this.r, S, new Set([this.g]), new V3(x + 0.6, 1.75, z + 0.3), 2, veste, () => true); let s; while (!(s = it.next()).done) yield;

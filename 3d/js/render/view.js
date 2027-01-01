@@ -168,7 +168,7 @@ export class View {
 
   /* ---------- partida ---------- */
   clearMatch() { for (const r of this.units.values()) { this.scene.remove(r.ch.g); r.ch.free(); } this.units.clear(); this.queue = []; this.proj.limpa(); this.golpes.ult.clear(); this.tremor = null; this.nums = []; this.fx.clear(); this.loot.clear(); this.hall.S = null; this.sim = null; this.reg = -1; }
-  setMatch(sim) { this.clearMatch(); this.sim = sim; this.watch = sim.S.me; const u = sim.me(); this.wtag = null; this.hall.night = clamp((sim.S.t - 30) / 330, 0, 1); this.chegou = this.time; this.adianta(u.reg); if (!this.esperando) this.region(u.reg); this.fade = 1; this.pt = null; }
+  setMatch(sim) { this.clearMatch(); if (this.mapa !== sim.S.mapa) { this.mapa = sim.S.mapa; this.palco(-1); this.velha.esquece(); if (this.salao) this.salao.esquece(); } this.sim = sim; this.watch = sim.S.me; const u = sim.me(); this.wtag = null; this.hall.night = clamp((sim.S.t - 30) / 330, 0, 1); this.chegou = this.time; this.adianta(u.reg); if (!this.esperando) this.region(u.reg); this.fade = 1; this.pt = null; }
   /* troca o salão: o das regiões ou o da Ópera, cada um com a sua luz e a sua névoa */
   palco(r) {
     const novo = r === OPERA; if (novo === !!this.sal) return; this.sal = novo; const v = this.velha, on = !novo; for (const o of [v.hemi, v.sun, v.torch, v.sky, v.fm1, v.fm2]) o.visible = on; for (const k in v.kinds) v.kinds[k].count = 0; if (v.cur) v.cur.g.visible = on;

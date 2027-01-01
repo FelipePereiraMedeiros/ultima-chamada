@@ -1,0 +1,13 @@
+/* node tests/mapas.mjs [ilhas] — sorteia ilhas inteiras e confere cada labirinto por fora, sem confiar no gerador */
+import { regionMap, usaMapas, pass, GS, GATE, at, beside } from '../js/core/maps.js';
+const N = +(process.argv[2] || 2000), ruim = {}, falha = (k, s, r) => { (ruim[k] ||= []).push(`${s}/${r}`); }; let tent = 0, maxT = 0, becos = 0, cruz = 0, dist = 0, nd = 0, t0 = performance.now(); const plantas = new Set(), marcos = [];
+/* casas alcançadas andando como o jogador anda, com uma delas ocupada */
+const anda = (m, c0, fora = -1) => { const v = new Map([[c0, 0]]), q = [c0]; for (const c of q) for (let d = 0; d < 4; d++) { const n = pass(m, c % GS, (c / GS) | 0, d); if (!Array.isArray(n)) continue; const e = at(...n); if (e !== fora && !v.has(e)) { v.set(e, v.get(c) + 1); q.push(e); } } return v; };
+for (let s = 1; s <= N; s++) { usaMapas(s * 7919); for (let r = 0; r < 16; r++) {
+  const m = regionMap(r), livres = [...Array(81).keys()].filter((c) => !m.solid[c]), g = [0, 1, 2, 3].filter((d) => beside(r, d) >= 0), P = g.map((d) => at(...GATE[d])); tent += m.tentativas; maxT = Math.max(maxT, m.tentativas);
+  for (const d of g) { if (pass(m, ...GATE[d], d) !== 'porta') falha('saída não abre', s, r); const v = anda(m, at(...GATE[d])); if (v.size !== livres.length) falha('casa fora de alcance', s, r); for (const p of P) if (p !== at(...GATE[d])) { const k = v.get(p); dist += k; nd++; if (!(k <= 18)) falha('saídas longe', s, r); } }
+  for (const c of livres) { const o = P.filter((p) => p !== c); if (o.length > 1) { const v = anda(m, o[0], c); if (o.some((p) => !v.has(p))) falha('gargalo entre saídas', s, r); } }
+  if (m.boxes.length !== 9) falha('recipientes', s, r); for (const b of m.boxes) { const x = b.c % GS, y = (b.c / GS) | 0; if (m.solid[b.c] || P.includes(b.c) || !m.wall(x, y, b.d)) falha('recipiente mal posto', s, r); } const k = m.marks.map((q) => q.k).join(); if ((marcos[r] ||= k) !== k) falha('marco sumiu', s, r);
+  for (const c of livres) { const k = m.deg(c % GS, (c / GS) | 0); if (k === 1) becos++; if (k > 2) cruz++; } if (r === 5) plantas.add(m.E.join('') + m.S.join('')); } }
+const T = N * 16; console.log(`${T} labirintos, ${((performance.now() - t0) / T).toFixed(2)} ms cada; sorteios por labirinto ${(tent / T).toFixed(2)}, pior ${maxT}; becos ${(becos / T).toFixed(1)}, cruzamentos ${(cruz / T).toFixed(1)}, passos entre saídas ${(dist / nd).toFixed(1)}; Floresta com ${plantas.size} plantas diferentes em ${N}`);
+for (const k in ruim) console.log('FALHOU', k, ruim[k].length, ruim[k].slice(0, 4).join(' ')); console.log(Object.keys(ruim).length ? 'há falhas' : 'tudo certo'); process.exit(Object.keys(ruim).length ? 1 : 0);

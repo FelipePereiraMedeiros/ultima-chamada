@@ -5,7 +5,7 @@
    que se fecham a cada sino. Quem age é o turno: enquanto o jogador pensa, ninguém se move. */
 import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS, TIPOS, ALFA } from './data.js';
 import { HEROES, TW, WS, HPX, FORCA, MIRA, SOBE, RECARGA_S, rankDe, pontos } from './moves.js';
-import { GS, DX, DY, GATE, at, regionMap, beside, neighbors, pass, sight, flood } from './maps.js';
+import { GS, DX, DY, GATE, at, regionMap, beside, neighbors, pass, sight, flood, usaMapas } from './maps.js';
 import { rngOf, shuffled, clamp } from './util.js';
 import { goals, owned, canCraft, slotOf, valor } from './planner.js';
 import { think, creature } from './foes.js';
@@ -22,7 +22,7 @@ import { abilityOf, meus, pendente } from './dons.js'; export { abilityOf };
 
 export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() * 2 ** 31) | 0, allBots = false } = {}) {
   const S = { ver: 5, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
-  const R = rngOf(S);
+  S.mapa = seed | 0; usaMapas(S.mapa); const R = rngOf(S);
   /* ordem da névoa: nunca parte em duas a parte habitável */
   let left = AREAS.map((_, i) => i);
   while (left.length > 1) { const ok = left.filter((i) => { const rest = left.filter((j) => j !== i), seen = new Set([rest[0]]), st = [rest[0]]; while (st.length) for (const n of neighbors(st.pop())) if (rest.includes(n) && !seen.has(n)) { seen.add(n); st.push(n); } return seen.size === rest.length; }), i = ok[Math.floor(R() * ok.length)]; S.order.push(i); left = left.filter((j) => j !== i); }
@@ -36,7 +36,10 @@ export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() 
   const comuns = Object.values(TIPOS).map((q) => q[0]); for (const u of sim.champs()) { const m = regionMap(u.reg), D = flood(m, u.x, u.y), b = S.boxes.filter((q) => q.reg === u.reg && D[q.c] >= 0).sort((p, q) => D[p.c] - D[q.c])[0]; if (b) b.items.unshift(comuns[Math.floor(R() * comuns.length)]); }
   sim.condemn(); if (!allBots) sim.explore(sim.me()); return sim;
 }
-export const resumeMatch = (S) => { if (S.ver < 5) { for (const id of S.champs) Object.assign(S.units[id], { mastery: {}, mxp: {} }); S.ver = 5; } /* partidas de antes dos dons */ for (const id of S.champs) S.units[id].dons ||= []; return makeSim(S); };
+export const resumeMatch = (S) => { if (S.ver < 5) { for (const id of S.champs) Object.assign(S.units[id], { mastery: {}, mxp: {} }); S.ver = 5; } /* partidas de antes dos dons */ for (const id of S.champs) S.units[id].dons ||= [];
+  /* e de quando os corredores eram fixos: os recipientes vão para os lugares do labirinto novo */
+  if (S.mapa == null) { S.mapa = S.seed | 0; usaMapas(S.mapa); AREAS.forEach((_, i) => { const m = regionMap(i); S.boxes.filter((b) => b.reg === i && b.k !== 'espolio' && b.k !== 'reliquia').forEach((b, k) => { const q = m.boxes[k]; if (q) { b.c = q.c; b.d = q.d; } }); }); }
+  usaMapas(S.mapa); return makeSim(S); };
 
 function makeSim(S) {
   const R = rngOf(S), rnd = (a, b) => a + R() * (b - a), lv = LEVELS[S.level] || LEVELS.normal; let ev = [];

@@ -22,7 +22,6 @@ export function* aosPoucos(r, S, fica, pos, voltas = 2, monta = () => () => {}, 
     rt.texture.generateMipmaps = f === 5; r.setRenderTarget(rt, f); r.render(S, cc.children[f]); r.setRenderTarget(alvo);
     S.environment = env; S.environmentIntensity = forca; sh.forEach((v, i) => SH.value[i].copy(v)); r.shadowMap.autoUpdate = au; viz.forEach((o) => (o.visible = true)); volta();
   };
-  try { for (let i = 0; i < voltas; i++) { for (let f = 0; f < 6; f++) { face(f); yield; } const velha = foto.env; foto.env = pm.fromCubemap(rt.texture).texture; foto.sh = harmonicos(r, rt); if (velha) velha.dispose(); if (i < voltas - 1) yield; } } finally { rt.dispose(); }
+  try { for (let i = 0; i < voltas; i++) { for (let f = 0; f < 6; f++) { face(f); yield; } const velha = foto.env; { const a = pm.fromCubemap(rt.texture); foto.env = a.texture; /* soltar só a textura deixava o alvo dela na placa */ foto.env.dispose = () => a.dispose(); } foto.sh = harmonicos(r, rt); if (velha) velha.dispose(); if (i < voltas - 1) yield; } } finally { rt.dispose(); }
   return foto;
 }
-export function retrata(r, S, fica, pos, voltas = 2) { const it = aosPoucos(r, S, fica, pos, voltas); let s; while (!(s = it.next()).done); usaLuz(S, s.value, 1); return s.value; }
