@@ -10,7 +10,7 @@ export const HEROES = [
     wish: 'A areia volta a cobrir a entrada. Os selos se refazem, um a um, e nenhum mapa jamais tornará a apontar para ali. Ankhesar deita, cruza as mãos sobre o peito e, pela primeira vez em três mil anos, dorme.' },
   { n: 'Conde Drácula', s: 'Drácula', de: 'de Drácula', race: 'Vampiro · senhor de um castelo vazio', wt: 'espada', start: 'espada_curta',
     hp: 100, atk: 12, def: 3, spd: 6, passive: 'vampirismo',
-    lore: 'Venceu a morte para não perdê-la — e a perdeu assim mesmo. Desde então atravessa os séculos com a mesa posta para dois.',
+    lore: 'Os aldeões descobriram o que ele era, chamaram-no de demônio e mataram-lhe a esposa. Desde então o conde atravessa os séculos com a mesa posta para dois.',
     wish: 'Ela desperta como se tivesse apenas cochilado, e a eternidade deixa de ser castigo para ser tempo. Anos depois, pelos corredores onde só havia eco, corre o som mais improvável daquele castelo: risada de criança.' },
   { n: 'Bastien, o Lobisomem', s: 'Lobisomem', de: 'do Lobisomem', race: 'Homem amaldiçoado · refém da lua', wt: 'adaga', start: 'faca',
     hp: 110, atk: 10, def: 3, spd: 5, passive: 'furia',

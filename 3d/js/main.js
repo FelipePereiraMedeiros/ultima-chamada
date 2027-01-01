@@ -63,7 +63,7 @@ function stepWalk() {
   let go = toward(m, u.x, u.y, x, y, sim.blocks(u.reg, u)); if (go < 0) go = toward(m, u.x, u.y, x, y); if (go < 0) return para('O caminho está bloqueado.'); if (u.dir !== go) { sim.cmd('virar', { d: go }); flush(); wait = 0.14; return; } if (!doit('passo', { d: 0 })) para();
 }
 function stepSerie() { const u = G.me(), p = solve(owned(u), serie); if (ferido || ameacas(u).length || p.step == null || p.raws.length) { serie = null; return; } const fim = RECIPES[p.step].out === serie; if (!doit('forjar', { ri: p.step }) || fim) serie = null; }
-function begin(s) { finale = false; document.body.classList.remove('fallen', 'win'); $('hud').style.visibility = ''; sceneReg = -1; sim = s; screen = 'hud'; endT = -1; counted = false; wait = 0.4; fila = []; segura = []; trip = -1; walk = null; serie = null; layout(); view.setMenu(false); view.setMatch(sim); ui.close(); ui.screen('hud'); audio.unlock(); audio.preparaVoz([HEROES[G.me().hero].key]); flush(); ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
+function begin(s) { finale = false; conhece = new Set(); fraco = new Set(); avisou = -1; document.body.classList.remove('fallen', 'win'); $('hud').style.visibility = ''; sceneReg = -1; sim = s; screen = 'hud'; endT = -1; counted = false; wait = 0.4; fila = []; segura = []; trip = -1; walk = null; serie = null; layout(); view.setMenu(false); view.setMatch(sim); ui.close(); ui.screen('hud'); audio.unlock(); audio.preparaVoz([HEROES[G.me().hero].key]); flush(); ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
 function persist() { if (screen === 'hud' && sim && G.me().alive && !sim.S.over) { saved = JSON.parse(JSON.stringify(sim.S)); store.set(SAVE, saved); } }
 function endIntro() { intro = 0; audio.fala(HEROES[G.me().hero].key, 'inicio', 0, true); ui.intro(null); view.fade = 1; ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
 function finish() { const u = G.me(); if (!counted) { counted = true; saved = null; store.del(SAVE); const r = cfg.rec; r.games = (r.games || 0) + 1; if (u.rank === 1) r.wins = (r.wins || 0) + 1; r.best = Math.min(r.best || 99, u.rank); r.h = r.h || {}; const q = (r.h[u.hero] = r.h[u.hero] || { g: 0, w: 0, b: 99 }); q.g++; if (u.rank === 1) q.w++; q.b = Math.min(q.b, u.rank); G.saveCfg(); audio.play(u.rank === 1 ? 'win' : 'lose'); if (u.rank === 1) setTimeout(() => audio.fala(HEROES[u.hero].key, 'vitoria', 0, true), 900); }
@@ -72,11 +72,26 @@ function finish() { const u = G.me(); if (!counted) { counted = true; saved = nu
 const S_me = () => sim.S.me, FLOOR_ = ['areia', 'pedra', 'grama', 'pedra', 'terra', 'grama', 'grama', 'terra', 'terra', 'pedra', 'pedra', 'grama', 'terra', 'madeira', 'areia', 'pedra'];
 let sceneReg = -1;
 const SW = { punho: 'swing', espada: 'swing', adaga: 'swing', lanca: 'swing', machado: 'heavy', martelo: 'heavy', arco: 'shoot', cajado: 'magic' }, BM = { raio: 'zap', pedra: 'boom', fogo: 'boom', lustre: 'boom', eclipse: 'mist', aranha: 'magic', espectro: 'magic' };
+/* quem fala o quê, e quando. Roteiro em VOZES.md; sem gravação, audio.fala ignora */
+const GRANDES = new Set(['ogro', 'golem', 'troll', 'wyrm']); let conhece = new Set(), fraco = new Set(), avisou = -1;
+const longe = (a, me, w) => (a === me ? 0 : a.reg === w.reg ? Math.hypot(a.x - w.x, a.y - w.y) * 3.2 : 40), chave = (u) => HEROES[u.hero].key;
+function fala(e, u, me, mine, vis, d, w) {
+  const champ = u && u.kind === 'c', eu = chave(me), ate = (ms, n) => setTimeout(() => me.alive && audio.fala(eu, n, 0, true), ms);
+  if (champ && (mine || vis)) {
+    const k = chave(u); if (e.t === 'swing') audio.fala(k, 'golpe', d); else if (e.t === 'death') audio.fala(k, 'morte', d); else if (e.t === 'miss') audio.fala(k, 'esquiva', d); else if (e.t === 'cast') audio.fala(k, e.slot === 'r' && audio.tem(k, 'supremo') ? 'supremo' : 'magia', d);
+    else if (e.t === 'hit' && u.alive) { const p = u.hp / sim.stats(u).maxHp; if (p > 0.5) fraco.delete(u.id); if (p < 0.3 && !fraco.has(u.id) && audio.tem(k, 'fraco')) { fraco.add(u.id); audio.fala(k, 'fraco', d); } else audio.fala(k, 'dano', d); }
+    /* primeiro encontro com cada rival: fala quem joga; se ele não tem voz, fala o outro. Alguns pares têm fala própria */
+    if (!mine && u.alive && me.alive && !conhece.has(u.id)) { conhece.add(u.id); const [a, b] = audio.tem(eu, 'encontro') ? [me, u] : [u, me], q = 'encontro_' + chave(b); audio.fala(chave(a), audio.tem(chave(a), q) ? q : 'encontro', a === me ? 0 : d); }
+  }
+  if (e.t === 'death' && u && e.by && e.by !== e.u) { const a = sim.U(e.by); if (champ && a?.kind === 'c') setTimeout(() => audio.fala(chave(a), 'abate', longe(a, me, w)), 1700); else if (a === me && GRANDES.has(u.mon) && !fraco.has('m')) { fraco.add('m'); ate(1700, 'monstro'); } }
+  if (e.t === 'death' && champ && !mine && me.alive && sim.champs().length === 2) ate(e.by === me.id ? 6000 : 2500, 'final');
+  if (e.t === 'craft' && mine && ITEMS[e.id].r >= 3) ate(900, 'lendario');
+  if (e.t === 'toll' && sim.S.areas[me.reg] === 1 && avisou !== me.reg) { avisou = me.reg; ate(2200, 'nevoa'); }
+}
 function sound(e, u, vis) {
   if (e.u && !u) return;
   const me = G.me(), mine = u === me, w = sim.U(view.watch), d = u && !mine ? (u.reg === w.reg ? Math.hypot(u.x - w.x, u.y - w.y) * 3.2 : 40) : 0, P = (n) => audio.play(n, d);
-  if (u && u.kind === 'c') { const k = HEROES[u.hero].key, f = { swing: 'golpe', cast: 'magia', hit: 'dano', death: 'morte' }[e.t]; if (f && (mine || vis)) audio.fala(k, f, d); }
-  if (e.t === 'death' && u && u.kind === 'c' && e.by && e.by !== e.u && sim.U(e.by)?.kind === 'c') { const a = sim.U(e.by), da = a === me ? 0 : a.reg === w.reg ? Math.hypot(a.x - w.x, a.y - w.y) * 3.2 : 40; setTimeout(() => audio.fala(HEROES[a.hero].key, 'abate', da), 1700); }
+  fala(e, u, me, mine, vis, d, w);
   switch (e.t) { case 'swing': if (e.mon) audio.play('voz', d + 4, e.mon); else P(SW[e.wt] || 'swing'); break; case 'hit': P(mine ? 'hurt' : e.crit ? 'crit' : 'hit'); if (mine && cfg.vib !== false && navigator.vibrate) { try { navigator.vibrate(20); } catch { /* sem vibração */ } } break; case 'cast': P(e.slot === 'r' ? 'ult' : BM[e.fx] || 'cast'); break; case 'aura': P('zap'); break; case 'slam': P('boom'); break; case 'stun': P('stun'); break; case 'aggro': audio.play('voz', d, u && u.mon); break; case 'wind': P('warn'); break; case 'snap': P('snap'); break; case 'enter': if (mine) audio.play('porta'); else P('dodge'); break; case 'miss': P('dodge'); break; case 'guard': P('open'); break;
     case 'act': if (mine) audio.play(e.k === 'forja' ? 'anvil' : e.k === 'busca' ? 'open' : 'tap'); break; case 'loot': if (mine) audio.play(e.items.some((i) => e.want.includes(i)) ? 'want' : 'loot'); break; case 'craft': if (mine) audio.play(ITEMS[e.id].r >= 3 ? 'legend' : 'craft'); break; case 'level': if (mine) audio.play('level'); break; case 'eat': if (mine) audio.play('eat'); break; case 'toll': audio.play('toll'); break; case 'death': if (e.by === S_me() && u && (u.kind === 'c' || u.mon === 'wyrm')) audio.play('final'); else if (u && u.kind === 'm') audio.play('voz', d, u.mon); P('death'); break; case 'step': if (mine) audio.play('passo', 0, FLOOR_[me.reg]); else if (vis) audio.play('passo', d + 5, FLOOR_[u.reg]); break; case 'log': if (e.c === 'relic') audio.play('relic'); break; }
 }
