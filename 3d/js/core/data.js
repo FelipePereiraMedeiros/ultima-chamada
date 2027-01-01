@@ -207,16 +207,18 @@ export const RECIPES = [
   ['armadilha_prata', 'armadilha_ferro', 'prata'],
 ].map(([out, ...ins]) => ({ out, ins }));
 
-/* Criaturas da noite */
+/* Criaturas da noite. As fortes deixam sempre um material de arma épica (certo) e, às vezes, o da lendária (raro, chance);
+   alfa soma ALFA à chance, e o alfa das pequenas também pode deixar um dos dois. A Serpe deixa os dois, garantidos. */
+export const ALFA = 0.35;
 export const MONS = {
   lobo: { n: 'Mastim Infernal', hp: 40, atk: 12, def: 1, spd: 6, xp: 22, drops: [['carne', 3], ['couro', 3]] },
   goblin: { n: 'Ladrão de Túmulos', hp: 36, atk: 11, def: 2, spd: 7, xp: 22, drops: [['pano', 3], ['corda', 3], ['faca', 1], ['pao', 2], ['luvas', 1], ['botas', 1]] },
   aranha: { n: 'Aranha de Cripta', hp: 46, atk: 13, def: 2, spd: 6, xp: 26, drops: [['corda', 4], ['cogumelo', 2], ['essencia', 1]] },
   esqueleto: { n: 'Esqueleto Inquieto', hp: 62, atk: 17, def: 5, spd: 4, xp: 42, drops: [['osso', 5], ['ferro', 2], ['espada_curta', 1], ['elmo_ferro', 1]] },
-  ogro: { n: 'Gárgula de Pedra', hp: 115, atk: 23, def: 5, spd: 2, xp: 65, drops: [['carne', 3], ['couro', 3], ['pedra', 2], ['prata', 1]] },
+  ogro: { n: 'Gárgula de Pedra', hp: 115, atk: 23, def: 5, spd: 2, xp: 65, drops: [['carne', 3], ['couro', 3], ['pedra', 2], ['prata', 1]], certo: 'prata', raro: ['estelar', 0.15] },
   espectro: { n: 'Alma Penada', hp: 72, atk: 21, def: 3, spd: 7, xp: 62, drops: [['essencia', 4], ['pano', 2], ['cristal', 2]] },
-  troll: { n: 'Abominação do Lodo', hp: 165, atk: 29, def: 8, spd: 3, xp: 105, drops: [['couro', 2], ['osso', 2], ['essencia', 3], ['runa', 1]] },
-  golem: { n: 'Sentinela do Sarcófago', hp: 185, atk: 31, def: 14, spd: 2, xp: 125, drops: [['runa', 5], ['ferro', 3], ['cristal', 2]] },
+  troll: { n: 'Abominação do Lodo', hp: 165, atk: 29, def: 8, spd: 3, xp: 105, drops: [['couro', 2], ['osso', 2], ['essencia', 3], ['runa', 1]], certo: 'essencia', raro: ['escama', 0.4] },
+  golem: { n: 'Sentinela do Sarcófago', hp: 185, atk: 31, def: 14, spd: 2, xp: 125, drops: [['runa', 5], ['ferro', 3], ['cristal', 2]], certo: 'runa', raro: ['estelar', 0.4] },
   wyrm: { n: 'Serpe do Abismo', hp: 420, atk: 52, def: 16, spd: 5, xp: 300, drops: [['escama', 6], ['estelar', 2]] },
 };
 

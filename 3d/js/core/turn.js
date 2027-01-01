@@ -3,7 +3,7 @@
    Regras inspiradas no Black Survival: dez campeões, a ilha dividida em regiões, cada ação custa tempo e vigor,
    vasculhar sorteia por etapas (armadilha, alguém escondido, item, experiência), posturas, ferimentos e regiões
    que se fecham a cada sino. Quem age é o turno: enquanto o jogador pensa, ninguém se move. */
-import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS, TIPOS } from './data.js';
+import { ITEMS, RECIPES, SLOTS, INV_CAP, AREAS, MONS, TIPOS, ALFA } from './data.js';
 import { HEROES, TW, WS, HPX, FORCA, MIRA, SOBE, RECARGA_S, rankDe, pontos } from './moves.js';
 import { GS, DX, DY, GATE, at, regionMap, beside, neighbors, pass, sight, flood } from './maps.js';
 import { rngOf, shuffled, clamp } from './util.js';
@@ -122,7 +122,7 @@ function makeSim(S) {
     if (u.kind === 'c') {
       u.rank = champs().length + 1; u.by = by; const items = []; for (const s of u.inv) for (let i = 0; i < s.n; i++) items.push(s.id); for (const s of SLOTS) if (u.equip[s]) items.push(u.equip[s]); drop(u, items, u.name); log(0, `${u.name} caiu diante ${by}. Restam ${champs().length}.`, 'kill');
       if (att && att.kind === 'c') { att.kills++; gainXp(att, 60 + u.level * 12); }
-    } else if (att && att.kind === 'c') { att.beasts++; gainXp(att, MONS[u.mon].xp * (u.elite ? 1.5 : 1) * (has(att, 'rastreador') ? 1.5 : 1)); const M = MONS[u.mon], n = u.mon === 'wyrm' ? 4 : u.elite ? 3 : 1 + (R() < 0.5 ? 1 : 0), it = []; for (let i = 0; i < n; i++) it.push(wpick(M.drops)); if (u.mon === 'wyrm') { it[0] = 'escama'; it[1] = 'estelar'; log(0, `${att.name} derrotou a Serpe do Abismo.`, 'relic'); } drop(u, it, u.name); }
+    } else if (att && att.kind === 'c') { att.beasts++; gainXp(att, MONS[u.mon].xp * (u.elite ? 1.5 : 1) * (has(att, 'rastreador') ? 1.5 : 1)); const M = MONS[u.mon], n = u.mon === 'wyrm' ? 4 : u.elite ? 3 : 1 + (R() < 0.5 ? 1 : 0), it = []; for (let i = 0; i < n; i++) it.push(wpick(M.drops)); if (M.certo) it[0] = M.certo; if ((M.raro || u.elite) && u.mon !== 'wyrm' && R() < (M.raro ? M.raro[1] : 0) + (u.elite ? ALFA : 0)) { const r = M.raro ? M.raro[0] : R() < 0.5 ? 'estelar' : 'escama'; it.push(r); log(att.id, `${u.name}${u.elite ? ' alfa' : ''} deixou ${ITEMS[r].n}.`, 'relic'); } if (u.mon === 'wyrm') { it[0] = 'escama'; it[1] = 'estelar'; log(0, `${att.name} derrotou a Serpe do Abismo.`, 'relic'); } drop(u, it, u.name); }
     if (att && att.kind === 'c' && att !== u) domina(att, u);
     check();
   }

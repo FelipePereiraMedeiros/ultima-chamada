@@ -385,7 +385,7 @@ def morgana(b):
     # caveira de corvo no peito
     q=A([0,b.ys-.110,I(b.ys-.11,b.cv[:,0],b.cv[:,2])+.040]); b.sdf(CH,'chest',lambda G:(lambda Q:sx(su(eli(Q,(0,.004,0),(.024,.024,.022)),cap(Q,(0,-.004,.012),(0,-.052,.020),.013,.002),.016),-eli(Q,(.013,.004,.019),(.0085,.0085,.012)),.003))((lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1))(G-q)),q-[.04,.07,.04],q+[.04,.04,.05],.0028,tri=700)
     for s in (1,-1): b.tubo(('5a4632',COU),'chest',[(s*.070,b.ys+.012,.02),(s*.060,b.ys-.030,.075),q+[s*.012,.022,-.004]],.0038,n=14,nu=5)
-    b.cabeca(PE,larg=.78,testa=1.02,quei=.86,gume=.62,comp=.115,lua=.9,olho=(.140,.050),inc=.48,nariz=.80,nl=1.30,adunco=1.15,boca=.95,labio=1.10,by=-.300,lab='5a1230',cova=1.5,maca=1.5,arcada=1.0,orelha=.8,ponta=1.,cor='2a2438',canto=.022,couro='16141a',pintas=(((0,.27,.32),(.012,.075,.06),'23685a',.9),((.045,.25,.32),(.010,.045,.06),'23685a',.8),((.15,-.12,.28),(.07,.05,.10),'b07868',.4)))
+    b.cabeca(PE,larg=.78,testa=1.02,quei=.86,gume=.62,comp=.085,lua=.52,olho=(.140,.050),inc=.48,nariz=.80,nl=1.30,adunco=1.15,boca=.95,labio=1.10,by=-.300,lab='5a1230',cova=1.5,maca=1.5,arcada=1.0,orelha=.8,ponta=1.,cor='2a2438',canto=.022,couro='16141a',pintas=(((0,.27,.32),(.012,.075,.06),'23685a',.9),((.045,.25,.32),(.010,.045,.06),'23685a',.8),((.15,-.12,.28),(.07,.05,.10),'b07868',.4)))
     b.olhos('58d08a','e8e0d0','0a0a0a',R=.062,z=.258,palp=('4a2c50',ARG),abre=.46,baixo=.08,ri=.74,rp=.28); b.cilios(('16141a',COU),4,L=.075,R=.066,z=.258,abre=(.5,1.25))
     for s in (1,-1): b.mecha(CB,'head',[b.c(s*x,y,b.supf(s*x,y)+.010) for x,y in ((.040,.125),(.105,.178),(.175,.215),(.225,.200))],.020*U,.014*U,n=9,m=7)
     # galhada
