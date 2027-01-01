@@ -19,7 +19,7 @@ const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); 
 const coarse = matchMedia('(pointer: coarse)').matches, cfg = { hero: 0, level: 'normal', vol: 0.7, qual: coarse ? 'media' : 'alta', seen: {}, rec: {}, ...(store.get(CFG) || {}) }; if (!QUALITY[cfg.qual]) cfg.qual = 'media';
 const q = new URLSearchParams(location.search); if (q.get('q')) cfg.qual = q.get('q');
 
-let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, serie = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && saved.ver !== 4) saved = null;
+let sim = null, view, ui, screen = 'load', wait = 0, segura = [], desde = 0, fila = [], trip = -1, tripHp = 0, walk = null, serie = null, fuga = false, ferido = false, prev = 0, saveT = 0, endT = -1, saved = store.get(SAVE), counted = false, finale = false, intro = 0; if (saved && !(saved.ver === 4 || saved.ver === 5)) saved = null; /* 4: antes do domínio de arma; resumeMatch converte */
 const WHY = { atacar: 'Ninguém ao alcance à sua frente.', habil: 'Ninguém ao alcance desta habilidade.', vasculhar: 'Esta casa já foi vasculhada.', descansar: 'Não dá para descansar na névoa.', usar: 'Não dá para usar isso agora.', forjar: 'Faltam materiais.' };
 const G = {
   cfg, sim: () => sim, me: () => sim && sim.me(), view: () => view, icons: () => ICONES, inMatch: () => screen === 'hud', playing: () => screen === 'hud' && intro <= 0 && !view.esperando && !ui.modal && G.me().alive && !sim.S.over, saveCfg: () => store.set(CFG, cfg), saved: () => !!saved, reload: () => { persist(); location.reload(); },
