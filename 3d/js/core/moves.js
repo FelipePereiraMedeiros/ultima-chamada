@@ -18,9 +18,16 @@ export const TW = {
   lanca: { rng: 2, line: true, m: 1.12, tip: 1.25, near: 0.92, d: 'Alcança 2 casas em linha reta: na ponta, +25%; colado, −8%.' },
   punho: { rng: 1, m: 0.5, d: 'Soco: fraco. Ache uma arma.' },
 };
-/* aptidão: o tipo do campeão rende tudo, o segundo rende 75%, os outros metade */
+/* segundo tipo de arma de cada campeão */
 export const SEGUNDA = { criatura: 'machado', mumia: 'martelo', dracula: 'cajado', lobisomem: 'machado', sereia: 'cajado', helsing: 'espada', fantasma: 'arco', medusa: 'arco', morgana: 'adaga', noiva: 'adaga' };
-export const aptidao = (hero, wt) => { const h = HEROES[hero]; return wt === 'punho' || wt === h.wt ? 1 : wt === SEGUNDA[h.key] ? 0.75 : 0.5; };
+/* domínio da arma, de D a S: começa em B na arma do campeão, C na segunda e D nas outras, e sobe com abates feitos com ela na mão.
+   SOBE: pontos para sair de D, C, B e A. Medido em 200 partidas: metade dos campeões junta até 5 pontos, os finalistas 16, o vencedor 23. */
+export const RANK = ['D', 'C', 'B', 'A', 'S'], FORCA = [0.5, 0.75, 1, 1.12, 1.25], MIRA = [0, 0, 0, 0.04, 0.08], SOBE = [3, 5, 8, 12], RECARGA_S = 0.8;
+export const rankIni = (hero, wt) => { const h = HEROES[hero]; return wt === 'punho' || wt === h.wt ? 2 : wt === SEGUNDA[h.key] ? 1 : 0; };
+export const rankDe = (u, wt) => (wt === 'punho' ? 2 : Math.min(4, rankIni(u.hero, wt) + (u.mastery[wt] || 0)));
+/* quanto vale um abate */
+const GRANDES = new Set(['ogro', 'golem', 'troll']);
+export const pontos = (v) => (v.kind === 'c' ? 3 : v.mon === 'wyrm' ? 4 : v.elite || GRANDES.has(v.mon) ? 2 : 1);
 
 const A = (o) => ({ vg: 8, ...o });
 const W = {

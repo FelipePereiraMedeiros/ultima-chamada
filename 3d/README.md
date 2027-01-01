@@ -9,7 +9,7 @@ A versão anterior (tempo real, câmera de cima) está no histórico deste ramo,
 - O mundo só avança quando o jogador age. Cada ação tem custo em turnos; todos pagam o mesmo.
 - Vigor: vasculhar 3, mudar de região 5; sem vigor, a diferença sai da vida, em dobro.
 - Vasculhar o chão passa por etapas: armadilha, alguém escondido, item, experiência. Recipientes têm item garantido.
-- Posturas (atento, ofensivo, furtivo), ferimentos em quatro partes do corpo, maestria de arma.
+- Posturas (atento, ofensivo, furtivo), ferimentos em quatro partes do corpo, domínio de arma.
 - A cada sino, regiões condenadas somem na névoa e as próximas são anunciadas, até restar uma.
 - Diferente do original: aqui se anda casa a casa dentro da região, com giros de 90°, e o alcance das armas conta em casas.
 
@@ -101,7 +101,8 @@ Os dez campeões e as nove criaturas são bonecos de stop-motion. As regras visu
 ## Armas, aptidão e movimento (29/12)
 
 - Ninguém começa armado: soco (`punho` em moves.js). O recipiente mais perto de cada campeão tem uma arma comum de tipo sorteado.
-- Aptidão (`aptidao`, `SEGUNDA` em moves.js): 100% com o tipo do campeão, 75% com o segundo, 50% com os outros.
+- Domínio da arma (`RANK`, `FORCA`, `SOBE`, `pontos` em moves.js; `domina` em turn.js): D 50%, C 75%, B 100%, A 112%, S 125% do dano. A e S dão +4% e +8% de crítico; em S a habilidade da arma recarrega 20% mais rápido. Começa em B na arma do campeão, C na segunda (`SEGUNDA`) e D nas outras. Sobe com abates com a arma na mão: criatura 1, grande ou alfa 2, campeão 3, Serpe 4; custo de D a S: 3, 5, 8, 12.
+- Medido em 300 partidas: 62% dos vencedores terminam com uma arma em S, e 8% do total de campeões.
 - Alcance: curto 1 casa, lança 2, cetro 4, besta 5; quem atira bate mais fraco e pior ainda colado.
 - 97 receitas em vez de 107, sem componentes. Metal dá dano, osso faz sangrar, cristal e ectoplasma roubam vida (`TIPOS` e `FAMILIA` em data.js). Rara em uma junção, épica em duas.
 - `node tests/armas.mjs 300` mede vitória por alcance, aptidão, forjas e peças vestidas.

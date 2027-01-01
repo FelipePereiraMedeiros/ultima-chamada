@@ -1,10 +1,10 @@
 /* Planejador de forja: o que falta para uma peça, que passo já dá para fazer e o que perseguir em seguida.
    Usado tanto pelos adversários quanto pelo painel de objetivo do jogador. */
 import { ITEMS, RECIPES, SLOTS, TIPOS } from './data.js';
-import { HEROES, TW, aptidao } from './moves.js';
+import { HEROES, TW, FORCA, rankDe } from './moves.js';
 
 /* quanto a arma rende na mão deste campeão: aptidão, dano por turno e efeito */
-export function valor(u, id) { if (!id) return 14 * TW.punho.m; const it = ITEMS[id], k = TW[it.wt]; return (14 + u.level * 2 + it.atk) * k.m * (k.hits || 1) * aptidao(u.hero, it.wt) * (1 + (it.leech || 0) + (it.sangra || 0) * 0.25) * (k.rng > 2 ? 1.25 : 1); }
+export function valor(u, id) { if (!id) return 14 * TW.punho.m; const it = ITEMS[id], k = TW[it.wt]; return (14 + u.level * 2 + it.atk) * k.m * (k.hits || 1) * FORCA[rankDe(u, it.wt)] * (1 + (it.leech || 0) + (it.sangra || 0) * 0.25) * (k.rng > 2 ? 1.25 : 1); }
 
 RECIPES.forEach((r, i) => { r.i = i; });
 export const BY_OUT = {};

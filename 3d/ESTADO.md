@@ -6,7 +6,7 @@ Ler isto primeiro. Em seguida, só o arquivo da tarefa: `README.md` (estrutura e
 Última Chama, Ilha de Vharun: masmorra em primeira pessoa com battle royale por turnos, no navegador (celular e PC). 16 regiões, 10 campeões, 9 criaturas. Ramo de trabalho: `versao-boneco`. Jogo no artefato "Última Chama Bonecos" (`b90b6d9a-2f88-4e6c-b415-e0d538fe370f`). Roteiro de gravação: documento `f43bc114-711a-42da-9e74-5a203db2d4fa`.
 
 ## Pronto
-- Regras, forja, aptidão 100/75/50, começo de mãos vazias, adversários, salvar e retomar.
+- Regras, forja, domínio de arma de D a S (substituiu a aptidão 100/75/50), começo de mãos vazias, adversários, salvar e retomar.
 - Dez campeões e nove criaturas em boneco de stop-motion, com pescoço, punho e ombro presos ao esqueleto.
 - Drácula: 24 falas com a voz do Felipe modulada. Gatilhos das 24 situações prontos para todos.
 
