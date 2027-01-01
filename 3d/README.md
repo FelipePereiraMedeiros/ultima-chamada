@@ -41,7 +41,7 @@ Até o primeiro sino, a Sentinela do Sarcófago e a Abominação do Lodo dormem 
 
 Itens: `weapons3d.js` tem as 49 armas e `goods3d.js` os outros 65, uma função por item, montados com `itemkit.js`. Cada vértice guarda o tipo de superfície (metal, madeira, couro, vidro...) e `armaMat` (vivos.js) desenha o reflexo de cada uma. `loot3d.js` mostra no mundo o que já está à vista: baú aberto, saque, relíquia e as suas armadilhas.
 
-## Estilo realista
+## Materiais e cenário
 
 - `assets.js` é o acervo: busca os pacotes de `real3d/` (base, opera) e as superfícies do mundo; `mat.js` é o material de todos: relevo, aspereza, velas e luz ambiente em nove cores; `luz.js` fotografa cada região ao entrar e tira dali reflexo e luz.
 - `salao.js` monta a Ópera com peças modeladas; `mundo.js` veste as outras 15 regiões (doze superfícies em camadas, folhagem, céu, água).
@@ -107,4 +107,4 @@ Os dez campeões e as nove criaturas são bonecos de stop-motion. As regras visu
 - `node tests/armas.mjs 300` mede vitória por alcance, aptidão, forjas e peças vestidas.
 - Movimento (anim.js e view.js): deslocamento com inércia, altura do quadril tirada da perna de apoio (`pisa`), olhar e ombros antes do corpo (`look`), postura de guarda (`alerta`). `tests/movimento.html?k=dracula&seq=passo|guarda|golpe|soco&n=9` mostra em quadros.
 
-Receitas de arte, animação, material e medição, com o que não funciona: `CAMINHO.md`.
+Por onde começar: `ESTADO.md`. Como fazer e o que já falhou: `CAMINHO.md`. Falas: `VOZES.md`. Fontes do cenário: `fontes3d/cenario/`.

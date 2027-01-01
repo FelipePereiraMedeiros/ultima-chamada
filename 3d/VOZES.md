@@ -1,6 +1,6 @@
 # Falas dos campeões
 
-Gravações em `voz/<campeão>_<fala>.mp3`; a segunda e a terceira versão levam número (`_golpe2`, `_golpe3`). Quantas existem: `VOZES` em `js/audio.js`. Disparo: `fala()` em `js/main.js`. Tratamento: `fontes3d/vozes/modula.py`, tom B = `-4.5 .88 .7 .12 .14`, tom C = `-6.5 .84 1.1 .28 .18`.
+Gravações em `voz/<campeão>_<fala>.mp3`; a segunda e a terceira versão levam número (`_golpe2`, `_golpe3`). Quantas existem: `VOZES` em `js/audio.js`. Disparo: `fala()` em `js/main.js`. Ferramentas: `fontes3d/vozes/` (ver `CAMINHO.md`).
 
 ## Drácula (voz do Felipe, modulada)
 
@@ -35,4 +35,16 @@ Conde. Os aldeões descobriram o que ele era, chamaram-no de demônio e mataram 
 
 ## Os outros nove
 
-Roteiro completo, para gravar: documento "Última Chama: roteiro de falas" (claude.ai/artifact/XADpYqjCqr4cw2ifxRSYHw). As 24 falas seguem a mesma ordem em todos: escolha, inicio, golpe 1 a 3, magia 1 e 2, dano 1 a 3, fraco, esquiva, encontro, encontro com dois rivais, abate 1 e 2, monstro, lendario, nevoa, final, vitoria, supremo, morte. Voz de mulher a partir de gravação de homem: `moca.py` (mantém a entonação, perde clareza em fala sussurrada).
+Roteiro para gravar: documento "Última Chama: roteiro de falas" (`f43bc114-711a-42da-9e74-5a203db2d4fa`). Mesma ordem em todos: escolha, inicio, golpe, golpe2, golpe3, magia, magia2, dano, dano2, dano3, fraco, esquiva, encontro, encontro_X, encontro_Y, abate, abate2, monstro, lendario, nevoa, final, vitoria, supremo, morte.
+
+| Campeão (chave) | Encontros X e Y | Voz |
+|---|---|---|
+| helsing | dracula, lobisomem | Felipe, quase sem efeito |
+| criatura | fantasma, noiva | Felipe, muito grave e lenta |
+| lobisomem | helsing, dracula | Felipe, ofegante, com rosnado |
+| fantasma | sereia, medusa | Felipe, limpa, eco de teatro |
+| mumia (Ankhotep) | dracula, helsing | Felipe, seca, menos drive que o Drácula |
+| sereia | fantasma, noiva | falta amostra: jovem, doce, com ar |
+| medusa | fantasma, morgana | falta amostra: grave e firme |
+| morgana | mumia, medusa | falta amostra: afiada, debochada |
+| noiva | dracula, fantasma | amostra `amostras/noiva.wav` no PC, atuação do Felipe |
