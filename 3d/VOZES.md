@@ -31,7 +31,10 @@ Conde. Os aldeões descobriram o que ele era, chamaram-no de demônio e mataram 
 | nevoa | a região dele vai fechar | Esta névoa... não é minha. | B |
 | final | restam dois | Só você... entre mim e ela. | B |
 | morte | morre | Perdoe-me, meu amor... A mesa fica posta. | C |
-| vitoria | vence | Desperte, meu amor. O castelo não está mais vazio. | B |
+| desperte | cena final, 2,6 s | Desperte, meu amor. | B |
+| castelo | cena final, 25,2 s, a menina dança | O castelo não está mais vazio. | B |
+
+As duas últimas são uma gravação só (`vitoria` em `cortes/dracula.json`), partida em 2,0 s. Campeão ainda sem cena usa a fala `vitoria` inteira.
 
 ## Os outros nove
 

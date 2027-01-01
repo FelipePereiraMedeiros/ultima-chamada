@@ -16,7 +16,7 @@ Ler isto primeiro. Em seguida, só o arquivo da tarefa: `README.md` (estrutura e
 1. **Vozes dos outros nove.** O Felipe grava, na ordem do roteiro.
    - Voz dele modulada: Van Helsing, Criatura, Lobisomem, Fantasma, Ankhotep.
    - Atuação dele com timbre feminino: Noiva (amostra aprovada, "Moça A"). Faltam amostras para Sereia, Medusa e Morgana.
-2. **Cena final de cada campeão** em vídeo, feita no Blender (ler `fontes3d/cenas/LEIAME.md`). **Drácula pronto e no jogo** (`cenas/dracula.mp4`). **Fantasma modelado e com provas aprovadas por mim, mas em espera a pedido do Felipe**: ele quer ver o do Drácula e definir as falas antes (`final_fantasma_em_espera.cmd` no PC). Depois, os outros oito no mesmo formato.
+2. **Cena final de cada campeão** em vídeo, feita no Blender (ler `fontes3d/cenas/LEIAME.md`). **Drácula pronto e no jogo** (`cenas/dracula.mp4`). Falas definidas pelo Felipe e fechadas: "Desperte, meu amor." em 2,6 s e "O castelo não está mais vazio." em 25,2 s, com a menina dançando. Sem outras falas. **Fantasma modelado e com provas aprovadas por mim, mas em espera a pedido do Felipe**: ele quer ver o do Drácula e definir as falas antes (`final_fantasma_em_espera.cmd` no PC). Depois, os outros oito no mesmo formato.
 3. Drácula, opcional: regravar "Queriam um demônio? Ei-lo!", "Por ela!" e "Foi gente como você que a levou".
 
 Depois do jogo pronto: VR no Meta Quest 3. Multiplayer: o estado já é JSON puro.
