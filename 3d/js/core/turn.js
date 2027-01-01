@@ -18,7 +18,7 @@ export const STANCE = { base: { n: 'Atento', d: 'Sem vantagem nem desvantagem.' 
 export const WOUND = { cabeca: 'Cabeça ferida: erra mais', braco: 'Braço ferido: −20% de ataque', tronco: 'Tronco ferido: cura pela metade', perna: 'Perna ferida: gasta mais vigor' };
 export const xpNeed = (lv) => 40 + lv * 24;
 
-export const abilityOf = (u, k) => { if (k === 'w') { const w = ITEMS[u.equip.arma]; return w ? WS[w.wt] : null; } const h = HEROES[u.hero]; return k === 'q' ? h.tq : h.tr; };
+import { abilityOf, meus, pendente } from './dons.js'; export { abilityOf };
 
 export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() * 2 ** 31) | 0, allBots = false } = {}) {
   const S = { ver: 5, seed, rs: seed, t: 0, level, nextId: 1, units: {}, champs: [], boxes: [], traps: [], zones: [], floor: [], done: {}, areas: new Array(16).fill(0), order: [], wave: 0, tollAt: R_.first, final: false, relic: null, me: 0, over: false, winner: 0 };
@@ -36,7 +36,7 @@ export function createMatch({ hero = 0, level = 'normal', seed = (Math.random() 
   const comuns = Object.values(TIPOS).map((q) => q[0]); for (const u of sim.champs()) { const m = regionMap(u.reg), D = flood(m, u.x, u.y), b = S.boxes.filter((q) => q.reg === u.reg && D[q.c] >= 0).sort((p, q) => D[p.c] - D[q.c])[0]; if (b) b.items.unshift(comuns[Math.floor(R() * comuns.length)]); }
   sim.condemn(); if (!allBots) sim.explore(sim.me()); return sim;
 }
-export const resumeMatch = (S) => { if (S.ver < 5) { for (const id of S.champs) Object.assign(S.units[id], { mastery: {}, mxp: {} }); S.ver = 5; } return makeSim(S); };
+export const resumeMatch = (S) => { if (S.ver < 5) { for (const id of S.champs) Object.assign(S.units[id], { mastery: {}, mxp: {} }); S.ver = 5; } /* partidas de antes dos dons */ for (const id of S.champs) S.units[id].dons ||= []; return makeSim(S); };
 
 function makeSim(S) {
   const R = rngOf(S), rnd = (a, b) => a + R() * (b - a), lv = LEVELS[S.level] || LEVELS.normal; let ev = [];
@@ -50,7 +50,7 @@ function makeSim(S) {
   const base = (reg, x, y) => ({ id: S.nextId++, reg, x, y, dir: Math.floor(R() * 4), alive: true, hp: 1, fx: {}, free: 0, v: 1, hurtAt: -99, fightAt: -99, seenAt: -99, act: null });
   const freeCell = (reg, far = 0) => { const m = regionMap(reg), bl = blocks(reg), c = shuffled(m.cells, R).filter((q) => !bl.has(q)); if (!far) return c[0]; const h = here(reg).filter((u) => u.kind === 'c'); return c.find((q) => h.every((u) => Math.abs(u.x - (q % GS)) + Math.abs(u.y - ((q / GS) | 0)) >= far)) ?? c[0]; };
   function addChamp(hero, human, reg) {
-    const h = HEROES[hero], c = freeCell(reg, 4), u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'c', hero, human, name: h.s, level: 1, xp: 0, vigor: 100, kills: 0, beasts: 0, mastery: {}, mxp: {}, inv: [{ id: 'pao', n: 2 }, { id: 'cantil', n: 1 }], equip: { arma: null, cabeca: null, corpo: null, maos: null, pes: null, amuleto: null }, cd: { q: 0, w: 0, r: 0 }, combo: 0, opened: {}, stance: 'base', wounds: [], pin: null, memo: {}, dealt: 0, rank: 0, seen: { [reg]: 1 }, miss: 0, ai: human ? null : { aggr: rnd(0.85, 1.25), dest: -1, tgt: 0, peace: 0, box: 0, lost: {} } };
+    const h = HEROES[hero], c = freeCell(reg, 4), u = { ...base(reg, c % GS, (c / GS) | 0), kind: 'c', hero, human, name: h.s, level: 1, xp: 0, vigor: 100, kills: 0, beasts: 0, mastery: {}, mxp: {}, dons: [], inv: [{ id: 'pao', n: 2 }, { id: 'cantil', n: 1 }], equip: { arma: null, cabeca: null, corpo: null, maos: null, pes: null, amuleto: null }, cd: { q: 0, w: 0, r: 0 }, combo: 0, opened: {}, stance: 'base', wounds: [], pin: null, memo: {}, dealt: 0, rank: 0, seen: { [reg]: 1 }, miss: 0, ai: human ? null : { aggr: rnd(0.85, 1.25), dest: -1, tgt: 0, peace: 0, box: 0, lost: {} } };
     const m = regionMap(reg), d = [0, 1, 2, 3].filter((q) => Array.isArray(pass(m, u.x, u.y, q))); if (d.length) u.dir = d[Math.floor(R() * d.length)];
     u.hp = stats(u).maxHp; S.units[u.id] = u; S.champs.push(u.id); return u;
   }
@@ -70,13 +70,15 @@ function makeSim(S) {
     let c = cache.get(u); const key = u.v + '|' + u.stance + u.wounds.length; if (c && c.key === key) return c;
     const h = HEROES[u.hero], w = u.equip.arma ? ITEMS[u.equip.arma] : null, k = w ? TW[w.wt] : TW.punho, f = { sangra: 0, vis: 0, passo: false, crit: 0, haste: 0, block: 0, stun: 0, thorns: 0, regen: 0, mist: 0, leech: 0, stride: false }; let armor = 0, hpB = 0, spd = h.spd, pieces = 0;
     for (const s of SLOTS) { if (!u.equip[s]) continue; const it = ITEMS[u.equip[s]]; if (s !== 'arma') { pieces++; armor += it.def || 0; hpB += it.hp || 0; spd += it.spd || 0; } for (const q in f) if (it[q]) f[q] = q === 'stride' || q === 'passo' ? true : f[q] + it[q]; }
+    let cdx = 1, defx = 0; for (const { st } of meus(u)) if (st) { for (const q in st) if (q in f) f[q] += st[q]; hpB += st.hp || 0; defx += st.def || 0; cdx *= st.cd || 1; }
     if (h.passive === 'ferreiro') armor = Math.round(armor * 1.25); const wt = w ? w.wt : 'punho', rk = rankDe(u, wt);
-    c = { key, ...f, armor, pieces, full: pieces === 5, wt, rk, k, spd, atk: Math.round((h.atk + u.level * 2 + (w ? w.atk : 0)) * FORCA[rk] * (wound(u, 'braco') ? 0.8 : 1)), def: h.def + u.level + armor, maxHp: Math.round((h.hp + (u.level - 1) * 10 + hpB) * HPX), crit: 0.06 + f.crit + (k.crit || 0) + MIRA[rk] + (h.passive === 'precisao' ? 0.1 : 0), skillDmg: k.skillDmg || 1, skillCd: (k.skillCd || 1) * (h.passive === 'arcano' ? 0.8 : 1), vis: R_.sight + f.vis + (h.passive === 'precisao' ? 1 : 0) };
+    c = { key, ...f, armor, pieces, full: pieces === 5, wt, rk, k, spd, atk: Math.round((h.atk + u.level * 2 + (w ? w.atk : 0)) * FORCA[rk] * (wound(u, 'braco') ? 0.8 : 1)), def: h.def + u.level + armor + defx, maxHp: Math.round((h.hp + (u.level - 1) * 10 + hpB) * HPX), crit: 0.06 + f.crit + (k.crit || 0) + MIRA[rk] + (h.passive === 'precisao' ? 0.1 : 0), skillDmg: k.skillDmg || 1, skillCd: (k.skillCd || 1) * (h.passive === 'arcano' ? 0.8 : 1) * cdx, vis: R_.sight + f.vis + (h.passive === 'precisao' ? 1 : 0) };
     cache.set(u, c); return c;
   }
   const touch = (u) => { u.v++; u.hp = Math.min(u.hp, stats(u).maxHp); };
   function heal(u, v, show = true) { if (wound(u, 'tronco')) v *= 0.5; const b = u.hp; u.hp = Math.min(stats(u).maxHp, u.hp + v); if (show && u.hp - b >= 1) emit('heal', { u: u.id, v: Math.round(u.hp - b) }); return u.hp - b; }
-  function gainXp(u, x) { if (u.kind !== 'c' || !u.alive) return; u.xp += x; while (u.xp >= xpNeed(u.level) && u.level < 15) { u.xp -= xpNeed(u.level); u.level++; u.v++; heal(u, stats(u).maxHp * 0.15, false); emit('level', { u: u.id, lv: u.level }); } }
+  function gainXp(u, x) { if (u.kind !== 'c' || !u.alive) return; u.xp += x; while (u.xp >= xpNeed(u.level) && u.level < 15) { u.xp -= xpNeed(u.level); u.level++; u.v++; heal(u, stats(u).maxHp * 0.15, false); emit('level', { u: u.id, lv: u.level }); if (!u.human && pendente(u) >= 0) escolhe(u, R() < 0.5 ? 0 : 1); } }
+  function escolhe(u, i) { if (pendente(u) < 0 || (i !== 0 && i !== 1)) return -1; const b = stats(u).maxHp; u.dons.push(i); u.v++; u.hp += Math.max(0, stats(u).maxHp - b); emit('dom', { u: u.id, n: meus(u).pop().n }); return 0; }
   /* gasta vigor; o que falta sai da vida, em dobro */
   function spend(u, v) { if (u.kind !== 'c') return; if (wound(u, 'perna')) v = Math.round(v * 1.5); const lack = Math.max(0, v - u.vigor); u.vigor = Math.max(0, u.vigor - v); if (lack > 0) { const d = Math.min(u.hp - 1, lack * 2); if (d > 0) { u.hp -= d; emit('hit', { u: u.id, by: 0, d: Math.round(d), src: 'exausto' }); } } }
 
@@ -269,11 +271,11 @@ function makeSim(S) {
   function explore(u) { if (!u.human) return; const m = regionMap(u.reg), o = (u.map = u.map || {}), g = (o[u.reg] = o[u.reg] || new Array(GS * GS).fill(0)); for (let c = 0; c < GS * GS; c++) if (!g[c] && sight(m, u.x, u.y, c % GS, (c / GS) | 0, 5)) g[c] = 1; }
   /* ações do jogador: devolvem custo em turnos, 0 se de graça, -1 se impossível */
   function cmd(c, a = {}) {
-    const u = me(); if (!u.alive || S.over || u.free > S.t) return -1; let k = -1;
+    const u = me(); if (c === 'dom' && u.alive && !S.over) return escolhe(u, a.i); if (!u.alive || S.over || u.free > S.t) return -1; let k = -1;
     if (c === 'girar') { u.dir = (u.dir + a.d + 4) % 4; emit('turn', { u: u.id }); return 0; } if (c === 'virar') { u.dir = a.d; emit('turn', { u: u.id }); return 0; } if (c === 'postura') { u.stance = a.s; u.v++; emit('stance', { u: u.id }); return 0; } if (c === 'fixar') { u.pin = u.pin === a.id ? null : a.id; u.v++; return 0; } if (c === 'trocar') { const b = boxAt(u), id = b && b.items[a.k]; if (!id) return -1; if (fits(u, id)) { b.items.splice(a.k, 1); give(u, id); } else { const s = u.inv[a.i]; if (!s) return -1; b.items.splice(a.k, 1); u.inv.splice(a.i, 1); for (let i = 0; i < s.n; i++) b.items.push(s.id); u.v++; give(u, id); } if (b.k === 'espolio' && !b.items.length) S.boxes.splice(S.boxes.indexOf(b), 1); emit('box', { reg: u.reg }); return 0; } if (c === 'largar') { const s = u.inv[a.i]; if (!s) return -1; u.inv.splice(a.i, 1); u.v++; drop(u, new Array(s.n).fill(s.id), 'Largado'); return 0; }
     if (c === 'passo') { k = step(u, (u.dir + a.d) % 4); if (k === 1 && u.solto === S.t) { u.solto = -1; k = 0; } } else if (c === 'atacar') { const v = aim(u); k = v ? attack(u, v) : -1; } else if (c === 'habil') k = cast(u, a.k); else if (c === 'defender') k = guard(u); else if (c === 'vasculhar') k = search(u); else if (c === 'usar') k = use(u, a.i); else if (c === 'forjar') k = craft(u, a.ri); else if (c === 'descansar') k = rest(u); else if (c === 'esperar') k = 1;
     if (c !== 'descansar') u.aid = c === 'descansar' ? u.aid : 0; if (k > 0) act(u, k); explore(u); return k;
   }
-  const A = { S, R, U, on, has, stats, sees, foes, front, gap, reach, nearest, attack, strike, cast, castable, shape, target, needs, landing, step, travel, search, craft, use, rest, guard, boxAt, blocks, dirTo, here, unitAt, lv, count, sought, abilityW: (u) => abilityOf(u, 'w'), emit, danger, wound };
+  const A = { S, R, U, on, has, stats, sees, foes, front, gap, reach, nearest, attack, strike, cast, castable, shape, target, needs, landing, step, travel, search, craft, use, rest, guard, boxAt, blocks, dirTo, here, unitAt, lv, count, sought, abilityOf, emit, danger, wound };
   return { ...A, forecast, fits, explore, addChamp, addMon, condemn, champs, tick, cmd, me, aim, abilityOf, drain: () => { const e = ev; ev = []; return e; }, busy: () => { const u = me(); return u.alive && !S.over && u.free > S.t; } };
 }

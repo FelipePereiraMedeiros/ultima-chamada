@@ -7,6 +7,7 @@ Ler isto primeiro. Em seguida, só o arquivo da tarefa: `README.md` (estrutura e
 
 ## Pronto
 - Regras, forja, domínio de arma de D a S (substituiu a aptidão 100/75/50), começo de mãos vazias, adversários, salvar e retomar.
+- **Dons** (níveis 6 e 9): uma de duas melhorias por campeão, em `js/core/dons.js`; teste `node tests/dons.mjs 600`.
 - Dez campeões e nove criaturas em boneco de stop-motion, com pescoço, punho e ombro presos ao esqueleto.
 - Drácula: 24 falas com a voz do Felipe modulada. Gatilhos das 24 situações prontos para todos.
 
