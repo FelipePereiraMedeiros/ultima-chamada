@@ -2,16 +2,16 @@
 let ac = null, out, fxBus, musBus, rev, noiseBuf, vol = 0.7, musT = 0, tense = 0, chord = 0, lastAt = {}, amb = null, reg = -1, oneT = 5;
 /* quem já tem voz: quantas gravações há de cada fala (voz/dracula_golpe.mp3, _golpe2, _golpe3…). Fala sem gravação não toca. Roteiro em VOZES.md */
 export const VOZES = { dracula: { escolha: 1, inicio: 1, golpe: 3, magia: 2, supremo: 1, dano: 3, fraco: 1, esquiva: 1, encontro: 1, encontro_helsing: 1, encontro_noiva: 1, abate: 2, monstro: 1, lendario: 1, nevoa: 1, final: 1, morte: 1, vitoria: 1 } };
-const SORTE = { golpe: 0.22, dano: 0.18, magia: 0.7, esquiva: 0.3 }, FORTE = new Set(['morte', 'vitoria', 'escolha', 'supremo', 'final']), ultima = {}, falas = {}; let falando = 0, volVoz = 1, pendente = null;
+const SORTE = { golpe: 0.22, dano: 0.18, magia: 0.7, esquiva: 0.3 }, FORTE = new Set(['morte', 'vitoria', 'escolha', 'supremo', 'final']), ultima = {}, falas = {}; let falando = 0, volVoz = 1, pendente = null, quieto = false;
 const buscaFala = (k, n) => (falas[k + n] ??= fetch(new URL(`../voz/${k}_${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { delete falas[k + n]; return null; }));
 export const audio = {
   /* uma fala por vez; morte e vitória passam na frente. d: distância, como em play() */
   async fala(k, n, d = 0, certo) {
     const q = VOZES[k]?.[n]; if (!q || !volVoz || !ac || ac.state !== 'running') return; const g = Math.max(0, 1 - d / 26) ** 1.6, forte = FORTE.has(n); if (g < 0.08) return;
     if (!certo && Math.random() > (SORTE[n] ?? 1)) return; if (ac.currentTime < falando && !forte && !certo) return; const vez = (pendente = {}), pedido = ac.currentTime, i = q < 2 ? 1 : 1 + ((ultima[k + n] ?? 0) + Math.floor(Math.random() * (q - 1))) % q, b = await buscaFala(k, n + (i > 1 ? i : '')); if (!b || vez !== pendente || ac.currentTime - pedido > 2.5) return; ultima[k + n] = i;
-    audio.cala(); const s = ac.createBufferSource(), v = ac.createGain(), r = ac.createGain(); s.buffer = b; v.gain.value = 1.15 * g * volVoz; r.gain.value = 0.22; s.connect(v); v.connect(out); v.connect(r); r.connect(rev); musBus.gain.setTargetAtTime(0.22, ac.currentTime, 0.12); s.onended = () => { if (audio.voz === s) { audio.voz = null; musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } }; s.start(); audio.voz = s; falando = ac.currentTime + b.duration + (forte ? 0.3 : 4);
+    audio.cala(); const s = ac.createBufferSource(), v = ac.createGain(), r = ac.createGain(); s.buffer = b; v.gain.value = 1.15 * g * volVoz; r.gain.value = 0.22; s.connect(v); v.connect(out); v.connect(r); r.connect(rev); musBus.gain.setTargetAtTime(quieto ? 0 : 0.22, ac.currentTime, 0.12); s.onended = () => { if (audio.voz === s) { audio.voz = null; musBus.gain.setTargetAtTime(quieto ? 0 : 0.5, ac.currentTime, 0.4); } }; s.start(); audio.voz = s; falando = ac.currentTime + b.duration + (forte ? 0.3 : 4);
   },
-  cala() { if (audio.voz) { const s = audio.voz; audio.voz = null; try { s.stop(); } catch { /* já parou */ } musBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); } },
+  cala() { if (audio.voz) { const s = audio.voz; audio.voz = null; try { s.stop(); } catch { /* já parou */ } musBus.gain.setTargetAtTime(quieto ? 0 : 0.5, ac.currentTime, 0.4); } },
   preparaVoz(ks) { if (ac && volVoz) for (const k of ks) for (const n in VOZES[k] || {}) for (let i = 1; i <= VOZES[k][n]; i++) buscaFala(k, n + (i > 1 ? i : '')); },
   tem: (k, n) => !!VOZES[k]?.[n],
   vozes(on) { volVoz = on ? 1 : 0; if (!on) audio.cala(); },
@@ -24,6 +24,8 @@ export const audio = {
     const w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 0.6; const g = ac.createGain(); g.gain.value = 0.035; const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 0.09; lg.gain.value = 180; l.connect(lg); lg.connect(f.frequency); l.start(); w.connect(f); f.connect(g); g.connect(musBus); w.start();
     { const w2 = ac.createBufferSource(); w2.buffer = noiseBuf; w2.loop = true; const f2 = ac.createBiquadFilter(), g2 = ac.createGain(), l2 = ac.createOscillator(), d2 = ac.createGain(); f2.type = 'bandpass'; f2.Q.value = 0.7; g2.gain.value = 0; l2.frequency.value = 0.1; d2.gain.value = 0; l2.connect(d2); d2.connect(g2.gain); l2.start(); w2.connect(f2); f2.connect(g2); g2.connect(out); w2.start(); amb = { f: f2, g: g2, l: l2, d: d2 }; if (reg >= 0) audio.scene(reg); }
   },
+  /* na cena final só ficam a trilha do vídeo e a fala */
+  silencio(on) { if (!ac) return; const t = ac.currentTime; quieto = on; musBus.gain.setTargetAtTime(on ? 0 : 0.5, t, 0.3); if (amb) on ? (amb.g.gain.setTargetAtTime(0, t, 0.3), amb.d.gain.setTargetAtTime(0, t, 0.3)) : reg >= 0 && audio.scene(reg); },
   volume(v) { vol = v; if (out) out.gain.value = v; },
   suspend(on) { if (ac) on ? ac.suspend() : ac.resume(); },
   tick(dt, danger) {

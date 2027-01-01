@@ -13,6 +13,7 @@ import { owned, solve } from './core/planner.js';
 import { ic } from './ui/icons.js';
 import { makeInput } from './input.js';
 import { audio } from './audio.js';
+import { temCena, emCena, preparaCena, tocaCena } from './cena.js';
 
 const $ = (i) => document.getElementById(i), CFG = 'ultima-chama-3d', SAVE = 'ultima-chama-turnos';
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento: o jogo segue */ } }, del: (k) => { try { localStorage.removeItem(k); } catch { /* idem */ } } };
@@ -32,6 +33,8 @@ const G = {
   corre: () => { if (!G.playing()) return; if (G.correndo()) { walk = null; trip = -1; return; } const r = ui.rumo(); if (!r) return; if (r.r != null) G.travel(r.r); else if (startWalk(r.c)) { walk.corre = true; audio.play('tap'); } },
   /* faz em sequência os passos que faltam para uma peça, enquanto ninguém atrapalhar */
   serie: (id) => { trip = -1; walk = null; fila = []; ferido = false; serie = id; }, dest: () => (walk && sim && walk.reg === G.me().reg ? walk.c : -1),
+  /* o final em vídeo: depois de vencer, e de novo quando o jogador quiser */
+  temCena: (i) => temCena(HEROES[i].key), cena: (i, fim = () => {}) => tocaCena(HEROES[i].key, HEROES[i].wish, cfg.vol, fim),
   /* região segura mais próxima de quem está numa região condenada */
   refuge: () => { const S = sim.S, u = G.me(); if (!S.areas[u.reg]) return -1; const r = route(sim, u.reg, (i) => S.areas[i] === 0) || (S.areas[u.reg] === 2 ? route(sim, u.reg, (i) => S.areas[i] === 0, false) || route(sim, u.reg, (i) => S.areas[i] === 1, false) : null); return r ? r.goal : -1; }, swap: () => ui.swapOpen(), skip: () => { if (intro > 0) { endIntro(); return true; } return false; }, skipIntro: () => { if (intro > 0) endIntro(); }, go: (n) => { document.body.classList.remove('fallen', 'win'); finale = false; intro = 0; ui && ui.intro(null); $('hud').style.visibility = ''; sceneReg = -1; screen = n; sim = null; layout(); view.setMenu(true); ui.screen(n); }, start: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); intro = 6.4; ui.intro(G.me().hero); }, resume: () => { const s = saved || store.get(SAVE); if (s) begin(resumeMatch(s)); else G.go('select'); }, quit: () => { persist(); G.go('title'); }, again: () => { begin(createMatch({ hero: cfg.hero, level: cfg.level })); }, prefs: () => prefs(), watch: () => { const w = sim.champs().sort((a, b) => b.kills - a.kills)[0]; if (w) view.watch = w.id; },
 };
@@ -66,8 +69,8 @@ function stepSerie() { const u = G.me(), p = solve(owned(u), serie); if (ferido 
 function begin(s) { finale = false; conhece = new Set(); fraco = new Set(); avisou = -1; document.body.classList.remove('fallen', 'win'); $('hud').style.visibility = ''; sceneReg = -1; sim = s; screen = 'hud'; endT = -1; counted = false; wait = 0.4; fila = []; segura = []; trip = -1; walk = null; serie = null; layout(); view.setMenu(false); view.setMatch(sim); ui.close(); ui.screen('hud'); audio.unlock(); audio.preparaVoz([HEROES[G.me().hero].key]); flush(); ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
 function persist() { if (screen === 'hud' && sim && G.me().alive && !sim.S.over) { saved = JSON.parse(JSON.stringify(sim.S)); store.set(SAVE, saved); } }
 function endIntro() { intro = 0; audio.fala(HEROES[G.me().hero].key, 'inicio', 0, true); ui.intro(null); view.fade = 1; ui.event({ t: 'enter', reg: G.me().reg }, G.me()); }
-function finish() { const u = G.me(); if (!counted) { counted = true; saved = null; store.del(SAVE); const r = cfg.rec; r.games = (r.games || 0) + 1; if (u.rank === 1) r.wins = (r.wins || 0) + 1; r.best = Math.min(r.best || 99, u.rank); r.h = r.h || {}; const q = (r.h[u.hero] = r.h[u.hero] || { g: 0, w: 0, b: 99 }); q.g++; if (u.rank === 1) q.w++; q.b = Math.min(q.b, u.rank); G.saveCfg(); audio.play(u.rank === 1 ? 'win' : 'lose'); if (u.rank === 1) setTimeout(() => audio.fala(HEROES[u.hero].key, 'vitoria', 0, true), 900); }
-  if (u.rank === 1 && !finale) { finale = true; document.body.classList.add('win'); view.setMenu(true); $('hud').style.visibility = 'hidden'; } ui.open('fim'); }
+function finish() { const u = G.me(); if (!counted) { counted = true; saved = null; store.del(SAVE); const r = cfg.rec; r.games = (r.games || 0) + 1; if (u.rank === 1) r.wins = (r.wins || 0) + 1; r.best = Math.min(r.best || 99, u.rank); r.h = r.h || {}; const q = (r.h[u.hero] = r.h[u.hero] || { g: 0, w: 0, b: 99 }); q.g++; if (u.rank === 1) q.w++; q.b = Math.min(q.b, u.rank); G.saveCfg(); const c = u.rank === 1 && temCena(HEROES[u.hero].key); if (!c) audio.play(u.rank === 1 ? 'win' : 'lose'); if (u.rank === 1 && !c) setTimeout(() => audio.fala(HEROES[u.hero].key, 'vitoria', 0, true), 900); }
+  if (u.rank === 1 && !finale) { finale = true; document.body.classList.add('win'); view.setMenu(true); $('hud').style.visibility = 'hidden'; if (temCena(HEROES[u.hero].key)) return G.cena(u.hero, () => ui.open('fim')); } ui.open('fim'); }
 
 const S_me = () => sim.S.me, FLOOR_ = ['areia', 'pedra', 'grama', 'pedra', 'terra', 'grama', 'grama', 'terra', 'terra', 'pedra', 'pedra', 'grama', 'terra', 'madeira', 'areia', 'pedra'];
 let sceneReg = -1;
@@ -84,7 +87,7 @@ function fala(e, u, me, mine, vis, d, w) {
     if (!mine && u.alive && me.alive && !conhece.has(u.id)) { conhece.add(u.id); const [a, b] = audio.tem(eu, 'encontro') ? [me, u] : [u, me], q = 'encontro_' + chave(b); audio.fala(chave(a), audio.tem(chave(a), q) ? q : 'encontro', a === me ? 0 : d); }
   }
   if (e.t === 'death' && u && e.by && e.by !== e.u) { const a = sim.U(e.by); if (champ && a?.kind === 'c') setTimeout(() => audio.fala(chave(a), 'abate', longe(a, me, w)), 1700); else if (a === me && GRANDES.has(u.mon) && !fraco.has('m')) { fraco.add('m'); ate(1700, 'monstro'); } }
-  if (e.t === 'death' && champ && !mine && me.alive && sim.champs().length === 2) ate(e.by === me.id ? 6000 : 2500, 'final');
+  if (e.t === 'death' && champ && !mine && me.alive && sim.champs().length === 2) preparaCena(HEROES[me.hero].key), ate(e.by === me.id ? 6000 : 2500, 'final');
   if (e.t === 'craft' && mine && ITEMS[e.id].r >= 3) ate(900, 'lendario');
   if (e.t === 'toll' && sim.S.areas[me.reg] === 1 && avisou !== me.reg) { avisou = me.reg; ate(2200, 'nevoa'); }
 }
@@ -97,6 +100,7 @@ function sound(e, u, vis) {
 }
 function tick(t) { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - prev) / 1000 || 0.016); prev = t; advance(dt); }
 function advance(dt) {
+  if (emCena()) return; /* a placa fica livre para o vídeo */
   view.passos = !!cfg.passos; if (screen === 'title' || screen === 'select') { view.menuFrame(dt, cfg.hero, screen); audio.tick(dt, false); return; } if (screen !== 'hud') return; const S = sim.S, me = G.me(); if (finale) { view.menuFrame(dt, me.hero, 'fim'); audio.tick(dt, false); return; } if (intro > 0) { intro -= dt; view.frame(dt); ui.hud(dt); if (intro <= 0) endIntro(); return; } if (view.esperando) { view.frame(dt); ui.hud(dt); audio.tick(dt, false); return; }
   /* com comando na fila, o turno em cena corre mais depressa: quem tem pressa não espera a animação */
   const ritmo = !ui.modal && view.slowT <= 0 && me.alive ? Math.max(cfg.ritmo || 1, fila.length || walk || trip >= 0 ? 1.7 : 1) : 1; view.pressa = ritmo; dt *= ritmo; desde += dt;
