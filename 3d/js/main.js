@@ -120,6 +120,6 @@ async function boot() {
   addEventListener('resize', () => { layout(); view.resize(); }); document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (document.hidden) persist(); }); addEventListener('pagehide', persist); addEventListener('pointerdown', () => audio.unlock(), { capture: true });
   $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); persist(); location.reload(); }); G.go('title'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
   view.quer([HEROES[cfg.hero].key]); view.queroTudo();
-  if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, resumeMatch, regionMap, toward, aberto: 1 }); /* nos testes, ok só com a ilha inteira carregada */ while (view.vindo || view.espera.length) await new Promise((r) => setTimeout(r, 60)); window.ok = 1; } else requestAnimationFrame(tick);
+  if (q.has('teste')) { Object.assign(window, { G, advance, begin, createMatch, resumeMatch, regionMap, toward, aberto: 1 }); /* nos testes, ok só com a ilha inteira carregada */ while (view.vindo || view.espera.length || !view.tem('opera')) await new Promise((r) => setTimeout(r, 60)); window.ok = 1; } else requestAnimationFrame(tick);
 }
 boot();

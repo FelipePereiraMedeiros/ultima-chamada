@@ -7,7 +7,7 @@ import { rngOf } from '../core/util.js';
 import { THEME } from '../render/themes.js';
 import { U } from '../render/materials.js';
 import { C, V3, VP, VC, NV, RU, T0 } from './mat.js';
-import { retrata, usaLuz } from './luz.js';
+import { aosPoucos, usaLuz } from './luz.js';
 const M4 = THREE.Matrix4, UP = new V3(0, 1, 0), HALF = CELL / 2, ESP = 0.14, PI = Math.PI, LONGE = 2.6;
 /* chama de vela e de tocha: mesma conta, tamanhos diferentes */
 const CHAMA = `uniform float uT; uniform highp sampler3D tRu; varying vec2 vU; varying float vB; float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return texture(tRu,vec3((i+f+0.5)/32.0,0.0156)).r; } float fb(vec2 p){ return n(p)*0.5+n(p*2.1+3.0)*0.27+n(p*4.3+7.0)*0.15+n(p*8.7)*0.08; }
@@ -67,11 +67,19 @@ export class Salao {
     const N = this.velas.length * 3 + 12, g = new THREE.InstancedBufferGeometry(); g.index = plano.index; g.setAttribute('position', plano.attributes.position); g.setAttribute('uv', plano.attributes.uv); this.fa = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute('aP', this.fa); g.instanceCount = 0; this.fg = g; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...FOGO, uniforms: { uT: T0, tRu: { value: RU } }, vertexShader: `attribute vec4 aP; varying vec2 vU; varying float vB; void main(){ vU = uv; vB = aP.w; vec3 P = aP.xyz; vec2 S = vec2(0.036,0.115); ${EMPE} }`, fragmentShader: CHAMA.replace('KK', '0.55') })); m.frustumCulled = false; m.renderOrder = 4; this.g.add(m); this.halos = this.velas.map((v) => { const h = halo(v.fl ? 3.2 : 0.95, C(1, 0.5, 0.18), v.fl ? 0.3 : 0.5); h.position.set(v.p.x, v.fl ? 1.1 : 2.35, v.p.z); this.g.add(h); return h; });
   }
   enter(r) {
-    this.monta(r); this.g.visible = true; this.lit = null; this.last = null; this.scene.fog = this.fog; this.scene.background = this.fundo; if (!this.foto) this.retrata(); usaLuz(this.scene, this.foto, 1.55); VC.value.set(7.5, 3.75, 1.5); this.nq = 0;
+    this.monta(r); this.g.visible = true; this.lit = null; this.last = null; this.scene.fog = this.fog; this.scene.background = this.fundo; usaLuz(this.scene, this.foto, 1.55); VC.value.set(7.5, 3.75, 1.5); this.nq = 0;
   }
   leave() { this.g.visible = false; this.scene.background = null; }
-  retrata() {
-    const m = regionMap(this.reg), c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL; this.look([c]); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 46; VP.value.forEach((v) => v.set(0, -1e4, 0)); this.sombra(true); this.foto = retrata(this.r, this.scene, new Set([this.g]), new V3(x + 0.6, 1.75, z + 0.3)); this.sombra(false); this.last = null; this.lit = null;
+  /* monta o salão, compila e fotografa a luz dele antes de alguém chegar, um pedaço por passo: feito tudo na porta, a tela
+     parava por segundos. Entre um passo e outro a cena fica como estava. Devolve, quando há o que esperar, uma promessa */
+  *preparo(r, cam) {
+    this.monta(r); yield;
+    const S = this.scene, m = regionMap(r), c = m.cells.find((q) => m.room[q] && !m.solid[q] && m.deg(q % GS, (q / GS) | 0) > 2) ?? m.cells[0], x = (c % GS) * CELL, z = ((c / GS) | 0) * CELL;
+    const veste = () => { const fog = S.fog, bg = S.background, vc = VC.value.clone(); this.last = null; this.look([c]); this.g.visible = true; S.fog = this.fog; S.background = this.fundo; VC.value.set(7.5, 3.75, 1.5); this.torch.position.set(x - 0.9, 1.95, z - 0.4); this.torch.intensity = 46; VP.value.forEach((v) => v.set(0, -1e4, 0)); this.sombra(true); return () => { this.sombra(false); this.g.visible = false; S.fog = fog; S.background = bg; VC.value.copy(vc); }; };
+    /* fora da cena por um instante, para só contarem as luzes dele */
+    const compila = (luz) => { const volta = veste(), viz = S.children.filter((o) => o !== this.g && o.visible), env = S.environment, a = this.r.getRenderTarget(); viz.forEach((o) => (o.visible = false)); S.environment = luz; S.remove(this.g); this.r.setRenderTarget(alvo); const p = this.r.compileAsync(this.g, cam, S).catch(() => {}); this.r.setRenderTarget(a); S.add(this.g); S.environment = env; viz.forEach((o) => (o.visible = true)); volta(); return p; };
+    const alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); yield compila(null); if (S.environment) yield compila(S.environment); alvo.dispose(); const it = aosPoucos(this.r, S, new Set([this.g]), new V3(x + 0.6, 1.75, z + 0.3), 2, veste, () => true); let s; while (!(s = it.next()).done) yield;
+    this.foto = s.value; this.last = null; this.lit = null;
   }
   look(cells) {
     const key = cells.join(); if (this.last === key) return; this.last = key; const m = regionMap(this.reg), v = (this.vis = new Set()); for (const c of cells) { const x = c % GS, y = (c / GS) | 0; for (let q = 0; q < GS * GS; q++) if (!v.has(q) && sight(m, x, y, q % GS, (q / GS) | 0, 11)) v.add(q); }

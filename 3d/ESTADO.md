@@ -8,6 +8,9 @@ Ler isto primeiro. Em seguida, só o arquivo da tarefa: `README.md` (estrutura e
 ## Pronto
 - Regras, forja, domínio de arma de D a S (substituiu a aptidão 100/75/50), começo de mãos vazias, adversários, salvar e retomar.
 - **Dons** (níveis 6 e 9): uma de duas melhorias por campeão, em `js/core/dons.js`; teste `node tests/dons.mjs 600`.
+- **Mochila**: botão direito ou dedo parado larga, dois toques usam, o que caiu na casa aparece embaixo e volta com um toque; teste `node tests/mochila.mjs`.
+- **Ópera** se monta, compila e fotografa a luz antes da chegada (`Salao.preparo`, `View.aprontaOpera`).
+- Mapas: os 16 labirintos são sempre os mesmos; mudam itens, criaturas, começo e ordem da névoa. Variar corredores por partida foi proposto ao Felipe, sem resposta.
 - **Materiais de lendária**: `certo` e `raro` em `MONS` (data.js), alfa soma `ALFA`; cerca de 0,7 arma ou peça lendária forjada por partida.
 - Dez campeões e nove criaturas em boneco de stop-motion, com pescoço, punho e ombro presos ao esqueleto.
 - Drácula: 24 falas com a voz do Felipe modulada. Gatilhos das 24 situações prontos para todos.

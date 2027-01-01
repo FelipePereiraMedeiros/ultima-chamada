@@ -62,25 +62,30 @@ export class View {
 
   /* ---------- quem está a caminho ----------
      Cada modelo desce uma vez, um depois do outro, na ordem em que o jogador vai precisar dele. Quem ainda não chegou é um vulto. */
-  tem(id) { return id === 'opera' ? !!this.salao : !!this.C[id]; }
+  tem(id) { return id === 'opera' ? !!(this.salao && this.salao.foto) : !!this.C[id]; }
   corpo(id) { return this.tem(id) ? campeao(this.C[id]) : vulto(id); }
   /* põe estes na frente da fila */
   quer(ids) { this.espera = [...new Set([...ids, ...this.espera])].filter((id) => !this.tem(id) && id !== this.vindo); this.anda(); }
-  /* o resto da ilha, enquanto se escolhe: quem falta no menu, os outros campeões, as criaturas e a Ópera */
-  queroTudo() { const k = (i) => HEROES[i].key; this.espera.push(...Object.keys(PALCO[this.portraitMode ? 0 : 1]).map(k), ...HEROES.map((h) => h.key), ...FERAS, 'opera'); this.quer([]); }
+  /* o resto da ilha, enquanto se escolhe: quem falta no menu, os outros campeões, a Ópera (a única que a passagem espera sem prazo) e as criaturas */
+  queroTudo() { const k = (i) => HEROES[i].key; this.espera.push(...Object.keys(PALCO[this.portraitMode ? 0 : 1]).map(k), ...HEROES.map((h) => h.key), 'opera', ...FERAS); this.quer([]); }
   async anda() {
     if (this.vindo) return; let falhas = 0;
     while (this.espera.length) { const id = (this.vindo = this.espera.shift()); try { await this.busca(id); falhas = 0; } catch (e) { console.warn('ainda sem', id, e.message); if (!this.espera.includes(id)) this.espera.push(id); await new Promise((r) => setTimeout(r, Math.min(15, 2 ** ++falhas) * 1000)); } this.vindo = null; }
   }
   async busca(id, soma) {
-    if (id === 'opera') { await this.A.pacote('opera', soma); await this.calmo(); this.salao = new Salao(this.scene, this.Q, this.r, this.A); const L = this.A.G.lustre; this.fx.lustre(this.Q.cheio ? L.cheia : L.leve, L.m.map((k) => this.A.M[k])); return; }
+    if (id === 'opera') { if (this.salao) { this.aprontaOpera(); return; } await this.A.pacote('opera', soma); await this.calmo(); this.salao = new Salao(this.scene, this.Q, this.r, this.A); const L = this.A.G.lustre; this.fx.lustre(this.Q.cheio ? L.cheia : L.leve, L.m.map((k) => this.A.M[k])); this.aprontaOpera(); return; }
     const i = HEROES.findIndex((h) => h.key === id); this.C[id] = await trazer(id, this.Q.cheio, soma);
     /* quem joga com este já pode ver as próprias mãos */ if (i >= 0) this.wtag = null;
     if (i < 0 || !this.mch) return; const v = this.mch[i], c = this.posto(i); await this.monta(c.g, this.cam, this.scene, this.pos.cena); await this.calmo(); c.g.position.copy(v.g.position); c.g.rotation.copy(v.g.rotation); c.home = v.home; c.gira = v.gira; c.near = v.near; c.nasce = 0; this.menu.remove(v.g); v.free(); this.menu.add(c.g); this.mch[i] = c;
   }
+  /* a Ópera se apronta aos pedaços, nos momentos parados e sem segurar a fila dos outros modelos */
+  async aprontaOpera() {
+    if (this.pronta || this.salao.foto) return; this.pronta = true;
+    try { const it = this.salao.preparo(OPERA, this.cam); for (;;) { await this.calmo(); const q = it.next(); if (q.done) break; await q.value; } } catch (e) { console.warn('Ópera', e.message); } this.pronta = false;
+  }
   /* o que uma região mostra assim que se entra nela, e tudo o que vem depois, do mais perto ao mais longe */
   gentes(r) { return [...(r === OPERA ? ['opera'] : []), ...AREAS[r].mons, ...this.sim.champs().filter((u) => u.reg === r && u.id !== this.watch).map((u) => HEROES[u.hero].key)]; }
-  adianta(r) { const nb = [0, 1, 2, 3].map((d) => beside(r, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); this.quer([...new Set([...this.gentes(r), ...nb.flatMap((q) => this.gentes(q)), ...FERAS])]); this.queroTudo(); }
+  adianta(r) { const nb = [0, 1, 2, 3].map((d) => beside(r, d)).filter((q) => q >= 0 && this.sim.S.areas[q] !== 2); this.quer([...new Set([...this.gentes(r), ...nb.flatMap((q) => this.gentes(q)), 'opera', ...FERAS])]); this.queroTudo(); }
   /* na passagem, a tela escura espera quem falta: a Ópera sempre; pessoas e bichos, por até 12 s (depois disso, vultos) */
   get esperando() { if (this.inMenu || !this.sim) return false; const r = this.who().reg; if (r === this.reg) return false; const f = this.gentes(r).filter((id) => !this.tem(id)); return f.includes('opera') || (f.length > 0 && this.time - this.chegou < 12); }
   /* a arma na mão de alguém: divide brilho e transparência com o dono */
