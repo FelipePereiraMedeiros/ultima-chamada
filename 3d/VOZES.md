@@ -32,3 +32,7 @@ Conde. Os aldeões descobriram o que ele era, chamaram-no de demônio e mataram 
 | final | restam dois | Só você... entre mim e ela. | B |
 | morte | morre | Perdoe-me, meu amor... A mesa fica posta. | C |
 | vitoria | vence | Desperte, meu amor. O castelo não está mais vazio. | B |
+
+## Os outros nove
+
+Roteiro completo, para gravar: documento "Última Chama: roteiro de falas" (claude.ai/artifact/XADpYqjCqr4cw2ifxRSYHw). As 24 falas seguem a mesma ordem em todos: escolha, inicio, golpe 1 a 3, magia 1 e 2, dano 1 a 3, fraco, esquiva, encontro, encontro com dois rivais, abate 1 e 2, monstro, lendario, nevoa, final, vitoria, supremo, morte. Voz de mulher a partir de gravação de homem: `moca.py` (mantém a entonação, perde clareza em fala sussurrada).
