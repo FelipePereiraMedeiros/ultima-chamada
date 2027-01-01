@@ -1,7 +1,7 @@
 /* Som sintetizado na hora (Web Audio); só as falas dos campeões vêm de arquivo (voz/<campeão>_<fala>.mp3, baixadas quando ele entra em cena). Volume cai com a distância do jogador. */
 let ac = null, out, fxBus, musBus, rev, noiseBuf, vol = 0.7, musT = 0, tense = 0, chord = 0, lastAt = {}, amb = null, reg = -1, oneT = 5;
 /* quem já tem voz: quantas gravações há de cada fala (voz/dracula_golpe.mp3, _golpe2, _golpe3…). Fala sem gravação não toca. Roteiro em VOZES.md */
-export const VOZES = { dracula: { escolha: 1, inicio: 1, golpe: 1, magia: 1, dano: 1, abate: 1, morte: 1, vitoria: 1 } };
+export const VOZES = { dracula: { escolha: 1, inicio: 1, golpe: 3, magia: 2, supremo: 1, dano: 3, fraco: 1, esquiva: 1, encontro: 1, encontro_helsing: 1, encontro_noiva: 1, abate: 2, monstro: 1, lendario: 1, nevoa: 1, final: 1, morte: 1, vitoria: 1 } };
 const SORTE = { golpe: 0.22, dano: 0.18, magia: 0.7, esquiva: 0.3 }, FORTE = new Set(['morte', 'vitoria', 'escolha', 'supremo', 'final']), ultima = {}, falas = {}; let falando = 0, volVoz = 1, pendente = null;
 const buscaFala = (k, n) => (falas[k + n] ??= fetch(new URL(`../voz/${k}_${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { delete falas[k + n]; return null; }));
 export const audio = {

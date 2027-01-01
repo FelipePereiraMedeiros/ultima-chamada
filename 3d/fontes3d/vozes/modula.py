@@ -2,10 +2,11 @@
 import sys, subprocess, numpy as np, soundfile as sf, parselmouth as pm
 from parselmouth.praat import call
 from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, resample_poly
+TETO=165
 def modula(ent, sai, st, fo, drive, sub, sala, ini=0., dur=None):
     subprocess.run(['ffmpeg','-y','-v','error','-ss',str(ini)]+(['-t',str(dur)] if dur else [])+['-i',ent,'-ac','1','-ar','48000','-c:a','pcm_f32le','-af','highpass=f=70,afftdn=nr=14:nf=-42:tn=1','/tmp/e.wav'],check=True)
-    w,sr=sf.read('/tmp/e.wav'); w/=abs(w).max(); s=pm.Sound(w,sr); p=s.to_pitch_ac(None,65,15,True,.03,.45,.01,.35,.14,400).selected_array['frequency']; med=np.median(p[p>0])
-    f=lambda k,o,t:(lambda x:np.pad(x,(0,max(0,len(w)-len(x))))[:len(w)])(call(s,'Change gender',65,400,o,med*2**(k/12),1.0,t).values[0])
+    w,sr=sf.read('/tmp/e.wav'); w/=abs(w).max(); s=pm.Sound(w,sr); p=s.to_pitch_ac(None,65,15,True,.03,.45,.01,.35,.14,450).selected_array['frequency']; med=np.median(p[p>0]); st=max(st-4.5,min(st,12*np.log2(TETO/med)))     # grito sobe o tom: desce mais, para continuar sendo o mesmo homem
+    f=lambda k,o,t:(lambda x:np.pad(x,(0,max(0,len(w)-len(x))))[:len(w)])(call(s,'Change gender',60,450,o,med*2**(k/12),1.0,t).values[0])
     x=f(st,fo,1.); x/=abs(x).max(); F=lambda b,t,y:sosfiltfilt(butter(2,b,t,fs=sr,output='sos'),y)
     env=np.sqrt(np.maximum(F(18,'low',x**2),1e-9)); n=x/(env+.03)                                        # drive igual no fraco e no forte: rouquidao, nao estouro
     up=resample_poly(n*(1.2+2.2*drive),4,1); d=resample_poly(np.tanh(up+.25)-np.tanh(.25),1,4)[:len(x)]*env; d=F([180,3800],'band',d)

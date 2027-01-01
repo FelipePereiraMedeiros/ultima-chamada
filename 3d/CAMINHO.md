@@ -166,3 +166,4 @@ O que o guia pede e onde fica: ESTILO.md. Aprendido no caminho:
 - Feitas no PC do Felipe com Chatterbox em português (`BlenderMCP/vozes`), voz sintética, sem gravação de ninguém. Fala em `voz/<campeão>_<fala>.mp3`, lista em `VOZES` de `js/audio.js`.
 - Deformar a voz de referência com vocoder de fase faz o modelo engolir palavras; o "Change gender" do Praat preserva.
 - Emoção: intensidade entre 0,8 e 1,4, 16 tomadas por fala, transcritor descarta as erradas e fica a de maior variação de tom.
+- **Virada**: o Felipe achou a voz sintética robótica. A do Drácula passou a ser a dele, gravada e modulada (`lote.py` corta a gravação corrida, `modula.py` baixa tom e formante, soma drive e sala). Grito sobe o tom da voz: baixar mais nesses, senão parece outro homem. Sussurro pede drive leve. Conferir cada fala com transcritor depois do efeito.
