@@ -3,6 +3,7 @@
      alvo   um inimigo ao alcance r            linha  todos em linha reta até r casas
      leque  cone à frente, r casas             volta  todos a até r casas
      area   o alvo e quem estiver a 1 casa     eu     só quem usa
+   dash leva até o alvo; solo: também vale sem alvo nenhum, só pelo efeito em quem usa.
    m multiplica o ataque; tempos em turnos; cd recarga; vg vigor. */
 import { HEROES, WSKILL } from './kits.js';
 export { HEROES };
@@ -46,10 +47,10 @@ const H = {
   lobisomem: { q: A({ d: 'Salta até 3 casas sobre o alvo e faz sangrar por 4 turnos.', cd: 6, vg: 10, at: 'alvo', r: 3, m: 1.65, dash: true, bleed: 4 }), r: A({ d: 'Por 7 turnos: +25% de dano e parte dele vira vida. Atrasa quem está perto.', cd: 26, vg: 18, at: 'volta', r: 1, m: 0.8, slow: 2, buff: ['fera', 7] }) },
   sereia: { q: A({ d: 'Uma nota que fere tudo à frente, até 3 casas.', cd: 6, vg: 10, at: 'leque', r: 3, m: 1.8, slow: 1 }), r: A({ d: 'Uma onda corre até 6 casas, fere e empurra todos.', cd: 24, vg: 20, at: 'linha', r: 6, m: 2.6, push: 2, slow: 2 }) },
   helsing: { q: A({ d: 'Dois disparos que atravessam até 6 casas em linha.', cd: 6, vg: 10, at: 'linha', r: 6, m: 1.75 }), r: A({ d: 'Estilhaça luz do dia no alvo: fere em volta e atordoa por 1 turno.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.1, stun: 1 }) },
-  fantasma: { q: A({ d: 'Laça um alvo a até 4 casas, puxa para perto e faz sangrar.', cd: 7, vg: 10, at: 'alvo', r: 4, m: 1.6, pull: true, bleed: 3 }), r: A({ d: 'O lustre despenca sobre o alvo e atordoa por 1 turno.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.6, stun: 1 }) },
-  medusa: { q: A({ d: 'Petrifica quem estiver à frente, até 2 casas, por 1 turno.', cd: 7, vg: 11, at: 'leque', r: 2, m: 1.3, stun: 1 }), r: A({ d: 'Todos a até 3 casas viram pedra por 2 turnos.', cd: 28, vg: 22, at: 'volta', r: 3, m: 1.85, stun: 2 }) },
+  fantasma: { q: A({ d: 'Laça um alvo a até 4 casas e puxa para perto.', cd: 7, vg: 10, at: 'alvo', r: 4, m: 1.6, pull: true }), r: A({ d: 'O lustre despenca sobre o alvo e fere quem estiver em volta.', cd: 24, vg: 20, at: 'area', r: 5, m: 2.6 }) },
+  medusa: { q: A({ d: 'Petrifica quem estiver à frente, até 3 casas, por 1 turno, e deixa lento por 3.', cd: 7, vg: 11, at: 'leque', r: 3, m: 1.3, stun: 1, slow: 3 }), r: A({ d: 'Todos a até 3 casas viram pedra por 2 turnos.', cd: 28, vg: 22, at: 'volta', r: 3, m: 1.85, stun: 2 }) },
   morgana: { q: A({ d: 'Labaredas brotam sob o alvo e ferem em volta.', cd: 6, vg: 10, at: 'area', r: 5, m: 1.5 }), r: A({ d: 'O céu se fecha sobre a área do alvo e a consome por 4 turnos.', cd: 26, vg: 20, at: 'area', r: 6, zone: { m: 0.85, dur: 4, slow: 1 } }) },
-  noiva: { q: A({ d: 'Fere em volta e corta pela metade o dano recebido por 3 turnos.', cd: 8, vg: 12, at: 'volta', r: 1, m: 1.4, buff: ['escudo', 3, 0.5] }), r: A({ d: 'Almas perseguem todos os inimigos a até 4 casas.', cd: 24, vg: 20, at: 'volta', r: 4, m: 2.3, slow: 2 }) },
+  noiva: { q: A({ d: 'Desliza até 3 casas, fere o alvo e quem estiver junto dele, e corta pela metade o dano recebido por 3 turnos. Sem alvo, só protege.', cd: 8, vg: 12, at: 'area', r: 3, m: 1.4, dash: true, solo: true, buff: ['escudo', 3, 0.5] }), r: A({ d: 'Almas perseguem todos os inimigos a até 4 casas.', cd: 24, vg: 20, at: 'volta', r: 4, m: 2.3, slow: 2 }) },
 };
 /* junta nome e efeito visual */
 for (const k in W) Object.assign(W[k], { n: WSKILL[k].n, fx: WSKILL[k].fx });

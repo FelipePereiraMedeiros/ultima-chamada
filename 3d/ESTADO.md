@@ -8,6 +8,7 @@ Ler isto primeiro. Em seguida, só o arquivo da tarefa: `README.md` (estrutura e
 ## Pronto
 - Regras, forja, domínio de arma de D a S (substituiu a aptidão 100/75/50), começo de mãos vazias, adversários, salvar e retomar.
 - **Dons** (níveis 6 e 9): uma de duas melhorias por campeão, em `js/core/dons.js`; teste `node tests/dons.mjs 600`.
+- **Equilíbrio (01/01/2027)**: 4 mil partidas entre bots, todos entre 8,4% (Van Helsing) e 12,8% (Criatura). O que decide é segurar o alvo, não o dano: o Fantasma perdeu o sangramento do laço e o atordoar do lustre (agora é do dom Queda Dupla); a Noiva ganhou o deslize de 3 casas no Véu do Além (`solo`: vale sem alvo); a Medusa petrifica a 3 casas e atrasa. Medir com `node tests/bal.mjs 2000`.
 - **Mochila**: botão direito ou dedo parado larga, dois toques usam, o que caiu na casa aparece embaixo e volta com um toque; teste `node tests/mochila.mjs`.
 - **Ópera** se monta, compila e fotografa a luz antes da chegada (`Salao.preparo`, `View.aprontaOpera`).
 - **Labirintos sorteados por partida** (`js/core/maps.js`, semente em `S.mapa`): salas e marcos fixos; corredores e recipientes mudam. Nenhuma casa isolada, nenhuma saída fechada e sempre dois caminhos entre as saídas. Teste `node tests/mapas.mjs 1000`; ao mexer em `PLAN`, rodar de novo.

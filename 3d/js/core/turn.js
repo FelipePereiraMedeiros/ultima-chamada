@@ -167,7 +167,7 @@ function makeSim(S) {
   function landing(u, v) { if (gap(u, v) <= 1 && reach(u, v, { rng: 1 })) return [u.x, u.y]; const m = regionMap(u.reg), bl = blocks(u.reg); let best = null, bs = 99; for (let d = 0; d < 4; d++) { const n = pass(m, v.x, v.y, d); if (!Array.isArray(n) || bl.has(at(...n))) continue; const q = Math.abs(n[0] - u.x) + Math.abs(n[1] - u.y); if (q < bs) { bs = q; best = n; } } return best; }
   function castable(u, k) { const ab = abilityOf(u, k); return !!ab && u.level >= UNLOCK[k] && u.cd[k] <= S.t; }
   function cast(u, k, tg) {
-    if (!castable(u, k)) return -1; const ab = abilityOf(u, k); if (needs(ab)) { tg = tg || target(u, ab); if (!tg) return -1; } if (tg) u.dir = dirTo(u, tg);
+    if (!castable(u, k)) return -1; const ab = abilityOf(u, k); if (needs(ab)) { tg = tg || target(u, ab); if (!tg && !ab.solo) return -1; } if (tg) u.dir = dirTo(u, tg);
     const a = stats(u), list = shape(u, ab, tg); u.cd[k] = S.t + Math.max(2, Math.round(ab.cd * a.skillCd * (k === 'w' && a.rk === 4 ? RECARGA_S : 1))); u.cdm = u.cdm || {}; u.cdm[k] = u.cd[k] - S.t; spend(u, ab.vg); u.seenAt = S.t;
     const p0 = [u.x, u.y]; if (ab.dash && tg) { const l = landing(u, tg); if (l) { u.x = l[0]; u.y = l[1]; u.dir = dirTo(u, tg); } }
     if (ab.through) { const bl = blocks(u.reg, u), l = lane(u, ab.r).filter((c) => !bl.has(at(...c))); if (l.length) [u.x, u.y] = l[l.length - 1]; }
